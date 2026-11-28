@@ -16,6 +16,8 @@ pnpm dev          # http://localhost:5173
 pnpm build        # outputs dist/
 ```
 
+Release checklist for website-only, iOS-only, or combined work: [Releases](docs/guides/releases.md). iOS changes require a new versioned and dated IPA in iCloud Drive → Dev/ios.
+
 ## Deploy (Cloudflare Workers static assets)
 
 ```sh
@@ -115,4 +117,4 @@ Free provisioning expires after 7 days. To avoid re-plugging every week, use **S
 - **iloader: Apple Account locked (`-20209`)**: unlock through [Apple](https://iforgot.apple.com/), verify the current password works at Apple's account site, restart iloader, re-enter the current password, and retry once. This resolved our login. Stop repeated attempts if the lock returns.
 - **SideStore phone login: `-80045`, while iloader login works**: the successful sequence was **Settings → User Customizations → On-Device Anisette off**, then **Anisette Servers → Jkcoxson (Mac)** (`https://mac-ani.jkcoxson.com/`) with automatic rotation off. Force-quit and reopen SideStore, keep LocalDevVPN connected, and retry login. This is a [community workaround](https://github.com/SideStore/SideStore/issues/1652), not a guaranteed fix for every build. No pairing-file reset or reinstall was needed.
 
-After web-only changes, the deployed site updates immediately; the iOS app needs `pnpm sync` + a rebuild.
+Web changes and native Expo changes ship independently. Follow the [release checklist](docs/guides/releases.md) for the platforms affected; Expo releases use `mobile/`, not the legacy Capacitor sync command.

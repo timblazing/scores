@@ -74,7 +74,7 @@ export default function SearchScreen() {
     useCallback(() => {
       if (!openedDetail.current) searchBar.current?.focus()
       return () => {
-        openedDetail.current = navigation.getState().routes.length > 1
+        openedDetail.current = (navigation.getState()?.routes.length ?? 0) > 1
       }
     }, [navigation]),
   )

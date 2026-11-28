@@ -1,0 +1,137 @@
+{
+  "statistics": {
+    "displayName": "Career Stats",
+    "categories": [
+      {
+        "name": "receiving",
+        "displayName": "Receiving",
+        "count": 5
+      },
+      {
+        "name": "rushing",
+        "displayName": "Rushing",
+        "count": 5
+      },
+      {
+        "name": "fumbles",
+        "displayName": "Fumbles",
+        "count": 2
+      }
+    ],
+    "labels": [
+      "REC",
+      "YDS",
+      "AVG",
+      "TD",
+      "LNG",
+      "CAR",
+      "YDS",
+      "AVG",
+      "TD",
+      "LNG",
+      "FUM",
+      "LST"
+    ],
+    "names": [
+      "receptions",
+      "receivingYards",
+      "yardsPerReception",
+      "receivingTouchdowns",
+      "longReception",
+      "rushingAttempts",
+      "rushingYards",
+      "yardsPerRushAttempt",
+      "rushingTouchdowns",
+      "longRushing",
+      "fumbles",
+      "fumblesLost"
+    ],
+    "displayNames": [
+      "Receptions",
+      "Receiving Yards",
+      "Yards Per Reception",
+      "Receiving Touchdowns",
+      "Long Reception",
+      "Rushing Attempts",
+      "Rushing Yards",
+      "Yards Per Rush Attempt",
+      "Rushing Touchdowns",
+      "Long Rushing",
+      "Fumbles",
+      "Fumbles Lost"
+    ],
+    "splits": [
+      {
+        "displayName": "2026",
+        "stats": [
+          "49",
+          "626",
+          "12.8",
+          "5",
+          "43",
+          "0",
+          "0",
+          "0.0",
+          "0",
+          "0",
+          "2",
+          "2"
+        ]
+      },
+      {
+        "displayName": "2025",
+        "stats": [
+          "31",
+          "388",
+          "12.5",
+          "7",
+          "48",
+          "0",
+          "0",
+          "0.0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "displayName": "2024",
+        "stats": [
+          "4",
+          "18",
+          "4.5",
+          "1",
+          "8",
+          "0",
+          "0",
+          "0.0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "displayName": "2023",
+        "stats": [
+          "18",
+          "166",
+          "9.2",
+          "1",
+          "32",
+          "0",
+          "0",
+          "0.0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "displayName": "2022"
+      }
+    ]
+  }
+}
