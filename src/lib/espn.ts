@@ -458,7 +458,13 @@ export const getAthlete = (league: LeagueId, id: string) =>
   get(`${COMMON}/${path(league)}/athletes/${id}`).then((d) => d.athlete)
 
 export const getAthleteOverview = (league: LeagueId, id: string) =>
-  get(`${COMMON}/${path(league)}/athletes/${id}/overview`)
+  get(`${COMMON}/${path(league)}/athletes/${id}/overview`).then((d) => {
+    // ESPN includes seasons with no recorded stats (e.g. Rocky Beers, 2022).
+    if (d.statistics?.splits) {
+      d.statistics.splits = d.statistics.splits.filter((s: Any) => Array.isArray(s.stats) && s.stats.length > 0)
+    }
+    return d
+  })
 
 export const getAthleteGamelog = (league: LeagueId, id: string) =>
   get(`${COMMON}/${path(league)}/athletes/${id}/gamelog`)

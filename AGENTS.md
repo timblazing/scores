@@ -1,6 +1,6 @@
 # Agent instructions
 
-Read `README.md` for the active Expo app and build commands. For work in `mobile/`, also read `mobile/AGENTS.md`.
+Read `README.md` for the active Expo app and build commands. Before releasing website-only, iOS-only, or combined changes, follow `docs/guides/releases.md`. Any iOS change requires a fresh IPA copied to iCloud Drive with version, build and date in its filename before handoff. For work in `mobile/`, also read `mobile/AGENTS.md`.
 
 When the owner asks where things left off or what's on the slate, answer from the **Slate** section at the top of `docs/WORKLOG.md`. Update that section at the end of every session.
 
