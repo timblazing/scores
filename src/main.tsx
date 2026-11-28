@@ -4,6 +4,10 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { Layout } from './components/Layout'
 import { GamePage } from './routes/Game'
+import { PicksPage } from './routes/Picks'
+import { FantasyPage } from './routes/Fantasy'
+import { SettingsPage } from './routes/Settings'
+import { SearchPage } from './components/Search'
 import { NewsPage } from './routes/News'
 import { PlayerPage } from './routes/Player'
 import { ScoresPage } from './routes/Scores'
@@ -27,6 +31,10 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <ScoresPage /> },
+      { path: '/fantasy', element: <FantasyPage /> },
+      { path: '/settings', element: <SettingsPage /> },
+      { path: '/search', element: <SearchPage /> },
+      { path: '/picks', element: <PicksPage /> },
       { path: '/standings', element: <StandingsPage /> },
       { path: '/teams', element: <TeamsPage /> },
       { path: '/news', element: <NewsPage /> },

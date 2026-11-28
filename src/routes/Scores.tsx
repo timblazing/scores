@@ -1,14 +1,17 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { GameList } from '@/components/GameRow'
 import { SearchTrigger } from '@/components/Search'
 import { Empty, ErrorState, Loading, PageHeader, Segmented } from '@/components/ui'
-import { getScoreboard, LEAGUE_IDS, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
+import { getScoreboard, getTeamSchedule, LEAGUE_IDS, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { addDays, dayLabel, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
+
+import { buildScoresFeed } from '@/lib/scoresFeed'
+import { useSettings } from '@/lib/settings'
 
 type View = 'all' | LeagueId
 
@@ -45,7 +48,7 @@ export function ScoresPage() {
       <div className="px-3 pb-3 lg:hidden">
         <SearchTrigger />
       </div>
-      {view === 'nfl' || view === 'cfb' ? (
+      {view === 'all' && date === todayYmd() ? <FollowingFeed /> : view === 'nfl' || view === 'cfb' ? (
         <WeekGames key={view} league={view} week={params.get('w')} seasonType={params.get('st')} onWeek={(w, st) => update({ w, st })} />
       ) : (
         <>
@@ -139,7 +142,7 @@ function DayGames({ date, leagues }: { date: string; leagues: LeagueId[] }) {
   return (
     <div className="space-y-5 px-3 lg:px-0">
       {!mine.length && !shown.length && <Empty>No {leagues.length > 1 ? '' : `${LEAGUES[leagues[0]].name} `}games {dayLabel(date) === 'Today' ? 'today' : `on ${shortDate(date)}`}.</Empty>}
-      {mine.length > 0 && <Group title="My Teams" games={mine} />}
+      {mine.length > 0 && <Group title="Following" games={mine} />}
       {live.length > 0 && <Group title="Live" games={live} />}
       {leagues.map((l) => {
         const games = rest.filter((g) => g.league === l)
@@ -150,12 +153,37 @@ function DayGames({ date, leagues }: { date: string; leagues: LeagueId[] }) {
 }
 
 function Group({ title, games }: { title?: string; games: Game[] }) {
-  return (
-    <section>
-      {title && <h2 className="mb-2 px-1 text-[15px] font-semibold">{title}</h2>}
-      <GameList games={games} />
-    </section>
-  )
+  const [expanded, setExpanded] = useState(false)
+  return <section className="overflow-hidden rounded-card bg-surface">
+    {title && <header className="flex items-center justify-between px-4 pt-3 pb-1"><h2 className="text-[15px] font-semibold">{title}</h2>
+      {games.length > 3 && <button className="min-h-10 text-sm text-muted hover:text-fg" aria-expanded={expanded} aria-label={`${expanded ? 'See less' : 'See more'} ${title} games`} onClick={() => setExpanded(!expanded)}>{expanded ? 'See less' : 'See more'}</button>}</header>}
+    <GameList games={expanded ? games : games.slice(0, 3)} />
+  </section>
+}
+
+function FollowingFeed() {
+  const { leagues } = useSettings()
+  const { favs } = useFavorites()
+  const today = todayYmd()
+  const days = Array.from({ length: 9 }, (_, i) => ymd(addDays(new Date(), i - 1)))
+  const feedLeagues = [...new Set([...leagues, ...favs.map(f => f.league)])]
+  const results = useQueries({ queries: feedLeagues.flatMap(league => days.map(date => ({
+    queryKey: ['day', league, date], queryFn: () => getScoreboard(league, { date }),
+    staleTime: date > today ? 300_000 : 30_000, refetchInterval: date > today ? 300_000 : 15_000,
+  }))) })
+  const schedules = useQueries({ queries: favs.flatMap(team => ['2', '3'].map(seasonType => ({
+    queryKey: ['schedule', team.league, team.id, seasonType], queryFn: () => getTeamSchedule(team.league, team.id, seasonType), staleTime: 300_000,
+  }))) })
+  const { following, groups, unscheduled } = buildScoresFeed(results.flatMap(r => r.data?.games ?? []), schedules.flatMap(r => r.data?.games ?? []), favs, leagues, today)
+  const failed = [...results, ...schedules].find(r => r.isError)
+  return <div className="space-y-5 px-3 lg:px-0">
+    {following.length > 0 && <Group title="Following" games={following} />}
+    {!favs.length && <Empty>Follow teams in Settings to see their next games here.</Empty>}
+    {[...results, ...schedules].some(r => r.isPending) && <Loading />}
+    {failed && <ErrorState error={failed.error} retry={() => [...results, ...schedules].forEach(r => r.refetch())} />}
+    {unscheduled.length > 0 && !schedules.some(r => r.isPending || r.isError) && <Empty>{unscheduled.map(f => f.name).join(', ')} · Awaiting the next scheduled game.</Empty>}
+    {groups.map(group => <Group key={group.league} title={LEAGUES[group.league].name} games={group.games} />)}
+  </div>
 }
 
 function WeekGames({
@@ -228,7 +256,7 @@ function WeekGames({
         {q.isPending && <Loading />}
         {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
         {data && !games.length && <Empty>No games scheduled this week.</Empty>}
-        {mine.length > 0 && <Group title="My Teams" games={mine} />}
+        {mine.length > 0 && <Group title="Following" games={mine} />}
         {live.length > 0 && <Group title="Live" games={live} />}
         {top.length > 0 && <Group title="Top 25" games={top} />}
         {[...days].map(([day, gs]) => (

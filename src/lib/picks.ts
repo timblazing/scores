@@ -1,0 +1,29 @@
+export interface PickLeg {
+  kind: 'stat' | 'game' | 'market'; outcome?: string; player?: string; label?: string; side?: string; line?: number; plus?: boolean
+  team?: string; market?: string; text?: string; pick?: string
+}
+export interface Pick {
+  id: string; owner: string; subtitle: string; platform?: string; placed: string; bought: number; toPay: number; legs: PickLeg[]
+  result?: { status: string; payout: number; settledAt: string }
+}
+export interface PickSnapshot {
+  status: string; validUntil: string; sources: Record<string, { failed: boolean }>
+  legs: { status: string; current?: number; note?: string; game?: { detail: string; teams: { abbr: string; score: number }[] } }[]
+}
+export interface PicksFeed { plays: Pick[]; snapshots: Record<string, PickSnapshot>; cursor: string | null; snapshotsUnavailable: boolean; serverTime?: string }
+export const money = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+export function legLabel(leg: PickLeg) {
+  if (leg.kind === 'market') return `${leg.text ?? ''} · ${leg.pick ?? ''}`
+  if (leg.kind === 'stat') return `${leg.player} · ${leg.plus ? `${Number(leg.line) + 0.5}+` : `${leg.side === 'under' ? 'Under' : 'Over'} ${leg.line}`} ${leg.label ?? ''}`
+  if (leg.market === 'moneyline') return `${leg.team} moneyline`
+  if (leg.market === 'total') return `${leg.side === 'under' ? 'Under' : 'Over'} ${leg.line} total`
+  return `${leg.team} ${Number(leg.line) > 0 ? '+' : ''}${leg.line}`
+}
+export async function getPicks(view: string, cursor?: string | null): Promise<PicksFeed> {
+  const params = new URLSearchParams({ view })
+  if (cursor) params.set('cursor', cursor)
+  const res = await fetch(`/api/picks?${params}`)
+  if (!res.ok) throw new Error('Picks is unavailable. Try again shortly.')
+  const data = await res.json() as PicksFeed
+  return { ...data, plays: data.plays.filter(p => typeof p.owner === 'string' && p.owner.toLowerCase() === 'tim') }
+}

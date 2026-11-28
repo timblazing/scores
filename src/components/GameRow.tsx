@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { Link } from 'react-router'
 import { hasPossession, type Game, type Side } from '@/lib/espn'
-import { time } from '@/lib/format'
+import { time, ymd, todayYmd, dayLabel, shortDate } from '@/lib/format'
 import { useFavorites } from '@/lib/favorites'
 import { Logo, Possession } from './ui'
 
@@ -45,6 +45,7 @@ function Status({ game }: { game: Game }) {
   if (game.state === 'post') return <span className="text-[13px] font-semibold">{game.shortDetail}</span>
   return (
     <>
+      {ymd(new Date(game.date)) !== todayYmd() && <span className="text-[11px] text-muted">{dayLabel(ymd(new Date(game.date)))} · {shortDate(ymd(new Date(game.date)))}</span>}
       <span className="text-[14px] font-semibold">
         {game.timeTBD ? 'TBD' : /postponed|canceled|delayed/i.test(game.detail) ? game.shortDetail : time(game.date)}
       </span>
@@ -75,7 +76,7 @@ export function GameList({ games }: { games: Game[] }) {
   return (
     <div className="divide-y divide-line overflow-hidden rounded-card bg-surface">
       {games.map((g) => (
-        <GameRow key={g.id} game={g} />
+        <GameRow key={`${g.league}:${g.id}`} game={g} />
       ))}
     </div>
   )

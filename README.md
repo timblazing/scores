@@ -8,6 +8,8 @@ Live at **https://scores.blasingame.dev**.
 - iOS: a native [Expo](https://expo.dev) / React Native app (`mobile/`) with an iOS 26 Liquid Glass tab bar and native menus, plus a Fantasy tab for Sleeper fantasy football. The older Capacitor wrapper of the web build (`ios/`) is superseded.
 - Data: ESPN's public, unofficial JSON endpoints. On the web, `site.api.espn.com` goes through an edge-caching Worker (`worker/index.ts`, `/api/espn/site/*`); athletes and search, plus everything in the iOS app, call ESPN directly. Reference: [pseudo-r/Public-ESPN-API](https://github.com/pseudo-r/Public-ESPN-API). Not affiliated with ESPN.
 
+Website navigation now matches the native app: Scores, Fantasy, Picks, Search and Settings. [Picks and website guide](docs/guides/picks.md) covers Following, browser preferences, Sleeper and the read-only Tim feed.
+
 ## Develop
 
 ```sh
@@ -28,7 +30,7 @@ Config lives in `cloudflare.config.ts`: the ESPN cache Worker runs only for `/ap
 
 ## iOS app: Expo (`mobile/`)
 
-Expo SDK 58, Expo Router native tabs (Scores, Fantasy, Picks, Search, Settings), SwiftUI controls from `@expo/ui`. Scores is one page of today's and upcoming games for the leagues you follow. Section titles sit inside the cards; each card starts with three games and expands with See more / See less. All five labeled tabs share one native Liquid Glass bar, and Picks is a coming-soon placeholder; the first launch shows onboarding (leagues, teams to follow, Sleeper username). `mobile/ios/` is generated (Continuous Native Generation) and ignored by Git; configure native settings in `mobile/app.json`.
+Expo SDK 58, Expo Router native tabs (Scores, Fantasy, Picks, Search, Settings), SwiftUI controls from `@expo/ui`. Scores is one page of today's and upcoming games for the leagues you follow. Section titles sit inside the cards; each card starts with three games and expands with See more / See less. All five labeled tabs share one native Liquid Glass bar, and Picks shows Tim’s active tickets and settled history; the first launch shows onboarding (leagues, teams to follow, Sleeper username). `mobile/ios/` is generated (Continuous Native Generation) and ignored by Git; configure native settings in `mobile/app.json`.
 
 ```sh
 cd mobile
