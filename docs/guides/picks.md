@@ -22,6 +22,6 @@ Active tracking refreshes every 20 seconds. Results and actual returned amounts 
 
 ## Verification
 
-Run `pnpm build`, `node tests/picks.cjs`, `node tests/playerOverview.cjs`, and native typecheck/lint plus `node mobile/tests/scoresFeed.cjs` (from `mobile/`, use `node tests/scoresFeed.cjs`). The Picks boundary checks cover fixed-owner reads, filtering other owners, history cursors, tracking failures and upstream failures on both clients.
+Run `pnpm build`, `node tests/picks.cjs`, `node tests/playerOverview.cjs`, and native typecheck/lint plus `node mobile/tests/scoresFeed.cjs` (from `mobile/`, use `node tests/scoresFeed.cjs`). To exercise the website feed helper with the same six native scenarios, run `SCORES_FEED_ROOT=src/lib node mobile/tests/scoresFeed.cjs` from the root. The Picks boundary checks cover fixed-owner reads, filtering other owners, history cursors, tracking failures and upstream failures on both clients.
 
 For native delivery follow [Releases](releases.md). Browser screenshots and owner phone acceptance are separate from static checks and archive success.
