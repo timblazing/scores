@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { Search as SearchIcon, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { Headshot, Logo } from '@/components/ui'
+import { Headshot, Logo, PageHeader } from '@/components/ui'
 import { getTeams, LEAGUE_IDS, LEAGUES, searchPlayers, teamLogo, type LeagueId, type TeamLite } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 
@@ -54,10 +54,14 @@ function useDebounced<T>(value: T, ms: number) {
   return v
 }
 
-export function SearchDialog() {
+export function SearchPage() {
+  return <><PageHeader title="Search" /><SearchDialog inline /></>
+}
+
+export function SearchDialog({ inline = false }: { inline?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(inline)
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
   const navigate = useNavigate()
@@ -81,13 +85,14 @@ export function SearchDialog() {
         show()
       }
     }
+    if (inline) { input.current?.focus(); return }
     window.addEventListener(OPEN_EVENT, show)
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener(OPEN_EVENT, show)
       window.removeEventListener('keydown', onKey)
     }
-  }, [])
+  }, [inline])
 
   // Close when the route changes (e.g. browser back while open).
   useEffect(() => {
@@ -200,7 +205,7 @@ export function SearchDialog() {
     )
 
   return (
-    <dialog
+    <SearchContainer inline={inline}
       ref={ref}
       aria-label="Search teams and players"
       onClose={() => {
@@ -210,7 +215,7 @@ export function SearchDialog() {
       onClick={(e) => {
         if (e.target === ref.current) close()
       }}
-      className="m-0 h-dvh p-0 max-h-none w-full max-w-none bg-bg text-fg backdrop:bg-black/70 backdrop:backdrop-blur-sm lg:mx-auto lg:mt-[12vh] lg:h-fit lg:max-h-[70vh] lg:w-[560px] lg:overflow-hidden lg:rounded-card lg:border lg:border-line-strong lg:bg-surface"
+      className={inline ? "mx-3 rounded-card bg-surface text-fg lg:mx-0" : "m-0 h-dvh p-0 max-h-none w-full max-w-none bg-bg text-fg backdrop:bg-black/70 backdrop:backdrop-blur-sm lg:mx-auto lg:mt-[12vh] lg:h-fit lg:max-h-[70vh] lg:w-[560px] lg:overflow-hidden lg:rounded-card lg:border lg:border-line-strong lg:bg-surface"}
     >
       <div className="flex h-full flex-col pt-safe lg:max-h-[70vh] lg:pt-0">
         <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
@@ -229,6 +234,7 @@ export function SearchDialog() {
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
+              aria-label="Search teams and players"
               role="combobox"
               aria-expanded={items.length > 0}
               aria-controls={listId}
@@ -241,25 +247,25 @@ export function SearchDialog() {
               </button>
             )}
           </label>
-          <button type="button" onClick={close} className="px-1 text-[15px] font-medium text-muted hover:text-fg lg:hidden">
+          <button type="button" onClick={close} className={inline ? "hidden" : "px-1 text-[15px] font-medium text-muted hover:text-fg lg:hidden"}>
             Cancel
           </button>
-          <kbd className="hidden rounded-md border border-line-strong px-1.5 font-sans text-[11px] text-faint lg:block">esc</kbd>
+          <kbd className={inline ? "hidden" : "hidden rounded-md border border-line-strong px-1.5 font-sans text-[11px] text-faint lg:block"}>esc</kbd>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
           <div id={listId} role="listbox" aria-label="Results">
-            {section('My Teams', favItems)}
+            {section('Following', favItems)}
             {section('Teams', teamItems)}
             {section('Players', playerItems, searching && <span className="font-normal text-faint">Searching…</span>)}
           </div>
 
           {!term && !favs.length && (
-            <p className="px-3 py-6 text-center text-[14px] text-muted">Search for a team or player. Teams you star show up here.</p>
+            <p className="px-3 py-6 text-center text-[14px] text-muted">Search for a team or player. Teams you follow show up here.</p>
           )}
           {term.length === 1 && !teamItems.length && <p className="px-3 py-6 text-center text-[14px] text-muted">Keep typing to search players.</p>}
           {term.length >= 2 && !searching && playersFresh && !items.length && (
-            <p className="px-3 py-6 text-center text-[14px] text-muted">No NFL or NBA teams or players match “{q.trim()}”.</p>
+            <p className="px-3 py-6 text-center text-[14px] text-muted">No teams or players match “{q.trim()}”.</p>
           )}
           {term.length >= 2 && !playerItems.length && searching && !teamItems.length && (
             <p className="px-3 py-6 text-center text-[14px] text-faint">Searching…</p>
@@ -267,6 +273,8 @@ export function SearchDialog() {
           {players.isError && <p className="px-3 py-3 text-center text-[13px] text-muted">Player search is unavailable right now. Team results still work.</p>}
         </div>
       </div>
-    </dialog>
+    </SearchContainer>
   )
 }
+
+const SearchContainer = ({ inline, children, ...props }: React.ComponentPropsWithRef<'dialog'> & { inline: boolean }) => inline ? <div className={props.className}>{children}</div> : <dialog {...props}>{children}</dialog>

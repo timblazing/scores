@@ -5,7 +5,7 @@ const Module = require('node:module')
 const path = require('node:path')
 const assert = require('node:assert/strict')
 function load(file) {
-  const filename = path.resolve(__dirname, '../src/lib', file)
+  const filename = path.resolve(process.env.SCORES_FEED_ROOT ?? path.resolve(__dirname, '../src/lib'), file)
   const mod = new Module(filename)
   mod.filename = filename
   mod.require = (name) => name === './format' ? load('format.ts') : require(name)

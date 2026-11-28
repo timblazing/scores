@@ -4,7 +4,9 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 16, 2026-11-28.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 17, 2026-11-28.
+
+**Session 17:** Website primary navigation now matches Scores / Fantasy / Picks / Search / Settings, with old league pages retained. Default scores show Following and next games, selected leagues and three-game expandable sections. Browser Settings stores leagues and Sleeper username locally; Fantasy shows current-season matchups and standings. Both website and iOS replace the Picks placeholder with Tim-only Active and paginated History from Picks' public API, with last-reported tracking and delayed/unavailable states. Verification and iOS 1.2.0/build 6 packaging in progress; no production deployment or phone acceptance yet. See [Picks guide](guides/picks.md).
 
 **Session 16:** Fixed Rocky Beers player overview crashes on web and native by omitting ESPN season splits without recorded stats. Website deployed; unsigned native version 1.1.1/build 5 archived and copied to iCloud Drive → Dev/ios/Scores-1.1.1-build5-2026-11-28.ipa. The release checklist now requires a fresh version/build/date IPA in iCloud Drive → Dev/ios for any iOS change. Phone installation and tapping Rocky Beers remain owner checks.
 

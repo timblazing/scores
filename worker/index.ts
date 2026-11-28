@@ -1,3 +1,4 @@
+import { picksFeed } from './picks'
 // Edge cache for ESPN. Proxies /api/espn/site/<path> to site.api.espn.com, caches it
 // with the Cache API, and adds CORS. Only the paths the app uses are allowed; this is
 // not an open proxy. Everything outside /api/* never reaches this Worker
@@ -42,6 +43,7 @@ const fail = (status: number, msg: string) =>
 export default {
   async fetch(request: Request, _env: unknown, ctx: Ctx): Promise<Response> {
     const url = new URL(request.url)
+    if (url.pathname === '/api/picks') return picksFeed(request)
     const m = url.pathname.match(/^\/api\/espn\/(site)(\/.*)$/)
     if (!m) return fail(404, 'Not found')
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
