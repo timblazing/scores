@@ -6,36 +6,34 @@ import { LEAGUES, type Game, type Side } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { dayLabel, shortDate, time, ymd } from '@/lib/format'
 import { Logo, Text, toggleFollow } from './ui'
-import { colors, scoreFont } from '@/theme'
+import { colors } from '@/theme'
 
 const LOST = 'rgba(245,245,245,0.45)'
 
-/** One team line, ESPN-style: logo, rank and name, possession, score on the right. */
+/** One team line, ESPN-style: logo, rank and name, possession, then the score. */
 function Team({ game, side, other }: { game: Game; side: Side; other: Side }) {
   const lost = game.state === 'post' && Number(side.score) < Number(other.score)
   const ball = game.state === 'in' && game.situation?.possessionId === side.id
   const name = game.league === 'cfb' ? side.location || side.name : side.name
   const tone = lost ? LOST : colors.fg
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: 30 }}>
-      <Logo src={side.logo} size={26} />
-      <Text numberOfLines={1} style={{ flexShrink: 1, marginLeft: 10, fontSize: 16, fontWeight: '600', color: tone }}>
-        {side.rank ? <Text tnum style={{ fontSize: 11, fontWeight: '500', color: colors.faint }}>{side.rank} </Text> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 28 }}>
+      <Logo src={side.logo} size={24} />
+      <Text numberOfLines={1} style={{ flexShrink: 1, marginLeft: 12, fontSize: 17, fontWeight: '600', color: tone }}>
+        {side.rank ? <Text tnum style={{ fontSize: 12, fontWeight: '500', color: colors.faint }}>{side.rank} </Text> : null}
         {name}
       </Text>
-      {ball ? <SymbolView name="football.fill" size={11} tintColor={colors.muted} style={{ marginLeft: 6 }} /> : null}
+      {ball ? <SymbolView name="football.fill" size={12} tintColor={colors.muted} style={{ marginLeft: 8 }} /> : null}
       <View style={{ flex: 1, minWidth: 8 }} />
       {game.state !== 'pre' ? (
-        <Text tnum style={{ fontFamily: scoreFont, fontSize: 26, lineHeight: 30, minWidth: 32, textAlign: 'right', color: tone }}>
-          {side.score}
-        </Text>
+        <Text tnum style={{ fontSize: 17, fontWeight: '600', textAlign: 'right', color: tone }}>{side.score}</Text>
       ) : null}
     </View>
   )
 }
 
-const bold = { fontSize: 13, fontWeight: '600', color: colors.fg } as const
-const line = { fontSize: 13, color: colors.muted } as const
+const head = { fontSize: 14, fontWeight: '600', color: '#c7c7c7' } as const
+const line = { fontSize: 14, color: colors.muted } as const
 
 /** Right column: live clock, down and spot; final; or day, kickoff and line. */
 function Status({ game, showDay }: { game: Game; showDay?: boolean }) {
@@ -43,22 +41,24 @@ function Status({ game, showDay }: { game: Game; showDay?: boolean }) {
   if (game.state === 'in')
     return (
       <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-          <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.live }} />
-          <Text numberOfLines={1} style={[bold, { flexShrink: 1 }]}>{game.shortDetail}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: 'rgba(255,69,58,0.25)', alignItems: 'center', justifyContent: 'center', marginRight: 6 }}>
+            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.live }} />
+          </View>
+          <Text numberOfLines={1} style={[head, { flexShrink: 1 }]}>{game.shortDetail}</Text>
         </View>
-        {sit?.downDistance ? <Text numberOfLines={1} style={line}>{sit.downDistance}</Text> : null}
-        {sit?.spot ? <Text numberOfLines={1} style={line}>{sit.spot}</Text> : null}
+        {sit?.downDistance ? <Text numberOfLines={1} style={[line, { marginLeft: 18 }]}>{sit.downDistance}</Text> : null}
+        {sit?.spot ? <Text numberOfLines={1} style={[line, { marginLeft: 18 }]}>{sit.spot}</Text> : null}
       </>
     )
-  if (game.state === 'post') return <Text numberOfLines={1} style={bold}>{game.shortDetail}</Text>
+  if (game.state === 'post') return <Text numberOfLines={1} style={head}>{game.shortDetail}</Text>
   const date = ymd(new Date(game.date))
   const label = dayLabel(date)
   const day = showDay ? (label === 'Today' || label === 'Tomorrow' ? label : `${label}, ${shortDate(date)}`) : 'Today'
   return (
     <>
       {day !== 'Today' ? <Text numberOfLines={1} style={line}>{day}</Text> : null}
-      <Text numberOfLines={1} style={bold}>
+      <Text numberOfLines={1} style={head}>
         {game.timeTBD ? 'TBD' : /postponed|canceled|delayed/i.test(game.detail) ? game.shortDetail : time(game.date)}
       </Text>
       {game.odds?.details ? <Text numberOfLines={1} style={line}>{game.odds.details}</Text> : null}
@@ -80,12 +80,12 @@ export function GameRow({ game, showDay }: { game: Game; showDay?: boolean }) {
       <Link.Trigger>
         {/* Link asChild drops a function style, so layout lives on a plain View. */}
         <Pressable>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }}>
-            <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16 }}>
+            <View style={{ flex: 1, gap: 6 }}>
               <Team game={game} side={game.away} other={game.home} />
               <Team game={game} side={game.home} other={game.away} />
             </View>
-            <View style={{ width: 92, marginLeft: 14, gap: 2, justifyContent: 'center' }}>
+            <View style={{ width: 112, marginLeft: 16, gap: 3, alignSelf: 'flex-start', paddingTop: 5 }}>
               <Status game={game} showDay={showDay} />
             </View>
           </View>
