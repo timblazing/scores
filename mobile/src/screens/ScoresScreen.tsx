@@ -10,6 +10,7 @@ import { useFavorites } from '@/lib/favorites'
 import { buildScoresFeed } from '@/lib/scoresFeed'
 import { addDays, todayYmd, ymd } from '@/lib/format'
 import { useSettings } from '@/lib/settings'
+import { colors } from '@/theme'
 
 const INITIAL_GAMES = 3
 
@@ -21,17 +22,17 @@ function Group({ title, games, children }: { title: string; games: Game[]; child
       games={expanded ? games : games.slice(0, INITIAL_GAMES)}
       showDay
       header={
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 8, minHeight: 52 }}>
-          <Text accessibilityRole="header" style={{ flex: 1, fontSize: 17, fontWeight: '600' }}>{title}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 4, minHeight: 36 }}>
+          <Text accessibilityRole="header" style={{ flex: 1, fontSize: 13, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4 }}>{title}</Text>
           {canExpand && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${expanded ? 'See less' : 'See more'} ${title} games`}
               accessibilityState={{ expanded }}
               onPress={() => setExpanded((value) => !value)}
-              style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
+              style={({ pressed }) => ({ minHeight: 44, paddingLeft: 12, paddingRight: 4, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
             >
-              <Text style={{ fontSize: 14, fontWeight: '500' }}>{expanded ? 'See less' : 'See more'}</Text>
+              <Text style={{ fontSize: 13, fontWeight: '500' }}>{expanded ? 'See less' : 'See more'}</Text>
             </Pressable>
           )}
         </View>
@@ -101,7 +102,7 @@ export default function ScoresScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 120, gap: 20 }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 120, gap: 16 }}>
         <Group title="Following" games={following}>
           {!favs.length && <Empty>Follow teams in Settings to see their next games here.</Empty>}
           {favs.length > 0 && followingPending && <Loading />}
