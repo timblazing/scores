@@ -22,7 +22,7 @@ function Group({ title, games, children }: { title: string; games: Game[]; child
       games={expanded ? games : games.slice(0, INITIAL_GAMES)}
       showDay
       header={
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 4, minHeight: 36 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36 }}>
           <Text accessibilityRole="header" style={{ flex: 1, fontSize: 13, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4 }}>{title}</Text>
           {canExpand && (
             <Pressable
@@ -30,9 +30,9 @@ function Group({ title, games, children }: { title: string; games: Game[]; child
               accessibilityLabel={`${expanded ? 'See less' : 'See more'} ${title} games`}
               accessibilityState={{ expanded }}
               onPress={() => setExpanded((value) => !value)}
-              style={({ pressed }) => ({ minHeight: 44, paddingLeft: 12, paddingRight: 4, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
+              style={({ pressed }) => ({ minHeight: 44, paddingLeft: 12, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
             >
-              <Text style={{ fontSize: 13, fontWeight: '500' }}>{expanded ? 'See less' : 'See more'}</Text>
+              <Text style={{ fontSize: 13, fontWeight: '500', color: colors.muted }}>{expanded ? 'See less' : 'See more'}</Text>
             </Pressable>
           )}
         </View>

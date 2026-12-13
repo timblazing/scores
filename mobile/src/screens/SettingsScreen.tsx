@@ -1,3 +1,4 @@
+import Constants from 'expo-constants'
 import { Link } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useState, type ReactNode } from 'react'
@@ -95,6 +96,9 @@ export default function SettingsScreen() {
             <Text style={{ flex: 1, fontSize: 16 }}>Show onboarding again</Text>
           </Pressable>
         </Section>
+        <Muted style={{ fontSize: 12, color: colors.faint, textAlign: 'center' }}>
+          Scores {Constants.expoConfig?.version} ({Constants.expoConfig?.ios?.buildNumber})
+        </Muted>
       </ScrollView>
     </>
   )

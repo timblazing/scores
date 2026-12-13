@@ -4,7 +4,9 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 18, 2026-12-13.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 19, 2026-12-13.
+
+**Session 19:** PR #44's rows didn't match mockup B on the phone: `Link asChild` drops a `Pressable` function style, so the status column stacked under the teams. PR #46 moves row layout onto a plain View and tightens sizes to mockup B. iOS 1.3.1/build 8 in iCloud Drive → Dev/ios/Scores-1.3.1-build8-2026-12-13.ipa (SHA-256 adb5b80dba8951ae5ca53010c0ca1d3853dd24716de239c6fb273ef5162795b1). Owner checks live, final and upcoming rows on the phone.
 
 **Session 18:** Scores uses flat ESPN-style rows (PR #44): teams stacked with logo, name, possession and score; clock, down and spot in a right column; no cards, no bell, no TV network; smaller type. Typecheck, lint, score-feed and player tests pass. iOS 1.3.0/build 7 copied to iCloud Drive → Dev/ios/Scores-1.3.0-build7-2026-12-13.ipa (SHA-256 e76c30b4092d60a7f8a41e831b6d2de74264543bee2cf0f5be290e1b44b9e64e). Not seen on a device yet: owner installs via SideStore and checks live, final and upcoming rows, college names and See more.
 
