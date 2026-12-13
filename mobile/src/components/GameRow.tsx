@@ -1,52 +1,64 @@
 import type { ReactNode } from 'react'
 import { Link } from 'expo-router'
+import { SymbolView } from 'expo-symbols'
 import { Pressable, Share, View } from 'react-native'
 import { LEAGUES, type Game, type Side } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { dayLabel, shortDate, time, ymd } from '@/lib/format'
 import { Divider, Logo, Text, toggleFollow } from './ui'
-import { BigScore } from './game/GameHeader'
-import { card, radius } from '@/theme'
+import { colors, scoreFont } from '@/theme'
 
-const DIM = 'rgba(245,245,245,0.65)'
+const LOST = 'rgba(245,245,245,0.45)'
 
-/** Logo, rank and abbreviation, and record, laid out like the game page header. */
-function Team({ side }: { side: Side }) {
+/** One team line, ESPN-style: logo, rank and name, possession, score on the right. */
+function Team({ game, side, other }: { game: Game; side: Side; other: Side }) {
+  const lost = game.state === 'post' && Number(side.score) < Number(other.score)
+  const ball = game.state === 'in' && game.situation?.possessionId === side.id
+  const name = game.league === 'cfb' ? side.location || side.name : side.name
   return (
-    <View style={{ width: 64, alignItems: 'center', gap: 3 }}>
-      <Logo src={side.logo} size={40} />
-      <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '700' }}>
-        {side.rank ? <Text tnum style={{ fontSize: 11, fontWeight: '500', color: DIM }}>{side.rank} </Text> : null}
-        {side.abbr}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 30 }}>
+      <Logo src={side.logo} size={24} />
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, fontWeight: '600', color: lost ? LOST : colors.fg }}>
+        {side.rank ? <Text tnum style={{ fontSize: 11, fontWeight: '500', color: colors.muted }}>{side.rank} </Text> : null}
+        {name}
       </Text>
-      {side.record ? <Text style={{ fontSize: 11, color: DIM, marginTop: -2 }}>{side.record}</Text> : null}
+      {ball ? <SymbolView name="football.fill" size={11} tintColor={colors.muted} /> : null}
+      <View style={{ flex: 1 }} />
+      {game.state !== 'pre' ? (
+        <Text tnum style={{ fontFamily: scoreFont, fontSize: 22, lineHeight: 26, minWidth: 28, textAlign: 'right', color: lost ? LOST : colors.fg }}>
+          {side.score}
+        </Text>
+      ) : null}
     </View>
   )
 }
+
+const line = { fontSize: 12, color: colors.muted } as const
 
 function Status({ game, showDay }: { game: Game; showDay?: boolean }) {
   const sit = game.situation
   if (game.state === 'in')
     return (
       <>
-        <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '700' }}>
-          {game.shortDetail}
-        </Text>
-        {sit?.downDistance ? <Text style={{ fontSize: 12, color: DIM }}>{sit.downDistance}</Text> : null}
-        {sit?.spot ? <Text style={{ fontSize: 12, color: DIM }}>{sit.spot}</Text> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.live }} />
+          <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '600', flexShrink: 1 }}>{game.shortDetail}</Text>
+        </View>
+        {sit?.downDistance ? <Text numberOfLines={1} style={line}>{sit.downDistance}</Text> : null}
+        {sit?.spot ? <Text numberOfLines={1} style={line}>{sit.spot}</Text> : null}
       </>
     )
-  if (game.state === 'post') return <Text style={{ fontSize: 14, fontWeight: '700', textAlign: 'center' }}>{game.shortDetail}</Text>
+  if (game.state === 'post') return <Text style={{ fontSize: 13, fontWeight: '600' }}>{game.shortDetail}</Text>
   const date = ymd(new Date(game.date))
   const label = dayLabel(date)
   const day = showDay ? (label === 'Today' || label === 'Tomorrow' ? label : `${label}, ${shortDate(date)}`) : 'Today'
   return (
     <>
-      {day !== 'Today' ? <Text style={{ fontSize: 12, color: DIM }}>{day}</Text> : null}
-      <Text style={{ fontSize: 15, fontWeight: '700', textAlign: 'center' }}>
+      {day !== 'Today' ? <Text numberOfLines={1} style={line}>{day}</Text> : null}
+      <Text style={{ fontSize: 13, fontWeight: '600' }}>
         {game.timeTBD ? 'TBD' : /postponed|canceled|delayed/i.test(game.detail) ? game.shortDetail : time(game.date)}
       </Text>
-      {game.odds?.details ? <Text style={{ fontSize: 12, color: DIM }}>{game.odds.details}</Text> : null}
+      {game.odds?.details ? <Text numberOfLines={1} style={line}>{game.odds.details}</Text> : null}
     </>
   )
 }
@@ -58,21 +70,19 @@ function shareGame(game: Game) {
   Share.share({ message: line, url })
 }
 
-const hasBall = (game: Game, side: Side) => game.state === 'in' && game.situation?.possessionId === side.id
-
 export function GameRow({ game, showDay }: { game: Game; showDay?: boolean }) {
   const { isFav } = useFavorites()
   return (
     <Link href={`/game/${game.league}/${game.id}`} asChild>
       <Link.Trigger>
-        <Pressable style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, paddingVertical: 14, borderRadius: radius }}>
-          <Team side={game.away} />
-          <BigScore side={game.away} other={game.home} game={game} ball={hasBall(game, game.away)} align="left" size={34} />
-          <View style={{ flex: 1, alignItems: 'center', gap: 1, paddingHorizontal: 2 }}>
+        <Pressable style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Team game={game} side={game.away} other={game.home} />
+            <Team game={game} side={game.home} other={game.away} />
+          </View>
+          <View style={{ width: 96, gap: 2 }}>
             <Status game={game} showDay={showDay} />
           </View>
-          <BigScore side={game.home} other={game.away} game={game} ball={hasBall(game, game.home)} align="right" size={34} />
-          <Team side={game.home} />
         </Pressable>
       </Link.Trigger>
       <Link.Preview />
@@ -94,14 +104,14 @@ export function GameRow({ game, showDay }: { game: Game; showDay?: boolean }) {
   )
 }
 
-/** `showDay` labels upcoming games that aren't today with their day. */
+/** Flat ESPN-style list: hairlines between games, no card. `showDay` labels upcoming games that aren't today with their day. */
 export function GameList({ games, showDay, header, footer }: { games: Game[]; showDay?: boolean; header?: ReactNode; footer?: ReactNode }) {
   return (
-    <View style={card}>
+    <View>
       {header}
       {games.map((g, i) => (
         <View key={g.id}>
-          {i > 0 && <View style={{ marginHorizontal: 16 }}><Divider /></View>}
+          {i > 0 && <Divider />}
           <GameRow game={g} showDay={showDay} />
         </View>
       ))}
