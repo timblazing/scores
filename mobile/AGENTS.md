@@ -27,6 +27,7 @@ Run lint and typecheck before declaring any task done.
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
+- `<Link asChild>` drops a child `Pressable`'s function `style` (`style={({ pressed }) => ...}`). Put the layout on a plain `View` inside the `Pressable`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
 ## Building with EAS
