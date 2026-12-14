@@ -18,7 +18,7 @@ pnpm dev          # http://localhost:5173
 pnpm build        # outputs dist/
 ```
 
-Release checklist for website-only, iOS-only, or combined work: [Releases](docs/guides/releases.md). iOS changes require a new versioned and dated IPA in iCloud Drive → Dev/ios.
+Release checklist for website-only, iOS-only, or combined work: [Releases](docs/guides/releases.md). iOS changes ship through proj's SideStore source: bump the version, merge, run `mobile/scripts/publish-ipa.sh`, then tap Update in SideStore.
 
 ## Deploy (Cloudflare Workers static assets)
 
@@ -64,18 +64,13 @@ xcodebuild -workspace Scores.xcworkspace -scheme Scores -configuration Release -
 
 In T3 Code, use the built-in **Device panel** so the owner can watch and interact: call `device_list`, then `device_open` with the chosen `hostId` and `deviceId`. Use the returned device-bound `agent-device` command to launch and interact, and `device_screenshot` to inspect the screen. Builds and installs may use CLI tools; do not launch, tap or capture through `simctl`/`idb`. See `mobile/AGENTS.md` for agent-device gotchas.
 
-Unsigned IPA for SideStore (same bundle ID as the Capacitor build, so it replaces it):
+Ship to the phone through proj's SideStore source, which the phone already has in **SideStore → Sources**:
 
 ```sh
-cd mobile/ios
-xcodebuild -workspace Scores.xcworkspace -scheme Scores -configuration Release -sdk iphoneos \
-  -destination 'generic/platform=iOS' -archivePath build/Scores.xcarchive archive CODE_SIGNING_ALLOWED=NO
-rm -rf build/Payload build/Scores.ipa
-mkdir -p build/Payload && cp -R build/Scores.xcarchive/Products/Applications/Scores.app build/Payload/
-(cd build && COPYFILE_DISABLE=1 zip -qr Scores.ipa Payload -x '*/._*' '*/.DS_Store')
+mobile/scripts/publish-ipa.sh
 ```
 
-Then install `mobile/ios/build/Scores.ipa` through SideStore as described below.
+It builds the unsigned IPA (`mobile/ios/build/Scores.ipa`) and publishes it with proj's `ios/scripts/publish-to-source.sh` (proj checked out at `~/DEV/github/proj`, or set `PROJ_REPO`; needs the `cf` CLI signed in). Then **SideStore → My Apps → Update**. Details: [Releases](docs/guides/releases.md).
 
 See [iOS sideloading options](docs/IOS_SIDELOADING.md) for the current SideStore setup, ArcticSign paid certificates, LiveContainer, and the trade-offs for Scores.
 
