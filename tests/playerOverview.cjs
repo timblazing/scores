@@ -1,15 +1,10 @@
 // API boundary regression for both clients. Run: node tests/playerOverview.cjs
-const ts = require('../mobile/node_modules/typescript')
-const fs = require('node:fs')
-const Module = require('node:module')
-const path = require('node:path')
+const { load } = require('./load.cjs')
 const assert = require('node:assert/strict')
 const fixture = require('./fixtures/rocky-beers-overview.json')
 async function test(file) {
-  const filename = path.resolve(__dirname, '..', file)
-  const mod = new Module(filename)
-  mod.require = name => name === '@capacitor/core' ? { Capacitor: { isNativePlatform: () => false } } : require(name)
-  mod._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, filename)
+  // A fresh module graph per client, so the website's proxy transport doesn't leak into the app's.
+  const mod = { exports: load(file, new Map()) }
   let payload = fixture
   global.fetch = async () => ({ ok: true, json: async () => structuredClone(payload) })
   const overview = () => mod.exports.getAthleteOverview('cfb', '4907786')

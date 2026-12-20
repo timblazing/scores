@@ -2,12 +2,9 @@ import Storage from 'expo-sqlite/kv-store'
 import { useSyncExternalStore } from 'react'
 import type { LeagueId } from './espn'
 
-export interface Favorite {
-  league: LeagueId
-  id: string
-  abbr: string
-  name: string
-}
+import type { Favorite } from './scoresFeed'
+
+export type { Favorite }
 
 const KEY = 'scores.favorites.v1'
 const listeners = new Set<() => void>()

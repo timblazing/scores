@@ -1,18 +1,7 @@
-// Run with node tests/scoresFeed.cjs (uses the app's TypeScript compiler).
-const ts = require('typescript')
-const fs = require('node:fs')
-const Module = require('node:module')
-const path = require('node:path')
+// Score feed scenarios for the code both clients share (shared/scoresFeed.ts). Run: node tests/scoresFeed.cjs
 const assert = require('node:assert/strict')
-function load(file) {
-  const filename = path.resolve(process.env.SCORES_FEED_ROOT ?? path.resolve(__dirname, '../src/lib'), file)
-  const mod = new Module(filename)
-  mod.filename = filename
-  mod.require = (name) => name === './format' ? load('format.ts') : require(name)
-  mod._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, filename)
-  return mod.exports
-}
-const { buildScoresFeed: feed } = load('scoresFeed.ts')
+const { load } = require('./load.cjs')
+const { buildScoresFeed: feed } = load('shared/scoresFeed.ts')
 const today = '20261103'
 const team = { league: 'nfl', id: '1', name: 'Team' }
 const game = (id, league, date, state = 'pre', home = '1', away = '2') => ({ id, league, date: `${date}T18:00:00`, state, home: { id: home }, away: { id: away } })
@@ -34,3 +23,15 @@ assert.deepEqual(result.groups[0].games.map(g => g.id), ['nba', 'later', 'done']
 result = feed([], [], [team], ['nfl'], today)
 assert.equal(result.unscheduled.length, 1, 'offseason does not fabricate a next game')
 console.log('Scores feed: 6 scenarios passed')
+{
+  const { dayRefetchMs, dayStaleMs } = load('shared/scoresFeed.ts')
+  const g = (state) => ({ state })
+  assert.equal(dayRefetchMs('20261102', today, [g('post'), g('post')]), false, 'finished days stop polling')
+  assert.equal(dayRefetchMs('20261102', today, [g('post'), g('in')]), 15_000, 'a game live past midnight keeps polling fast')
+  assert.equal(dayRefetchMs('20261102', today, undefined), 60_000, 'an unloaded past day polls until it loads')
+  assert.equal(dayRefetchMs(today, today, [g('pre')]), 60_000)
+  assert.equal(dayRefetchMs(today, today, [g('in')]), 15_000)
+  assert.equal(dayRefetchMs('20261105', today, [g('pre')]), 300_000)
+  assert.equal(dayStaleMs('20261102', today), 3_600_000)
+  console.log('Scores feed: refresh intervals passed')
+}

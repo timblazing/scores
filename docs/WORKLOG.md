@@ -4,7 +4,9 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 19, 2026-12-13.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 20, 2026-12-20.
+
+**Session 20:** proj is out of the TimBlazing SideStore source (proj's own `publish-ipa.sh` would add it back). Review fixes (PR on `t3/fixes-and-improvements`): website and app share `shared/` (ESPN client, format, score feed); finished days stop polling and only live days poll fast; the week ahead loads after yesterday/today; one failed request no longer hides loaded games; score haptics skip changes that happened while the app was closed; website gets lazy route chunks, a Not found page, immutable `/assets/*` caching, a web manifest and link-preview tags; the Capacitor `ios/` wrapper is gone; CI runs build, typecheck, lint and tests on PRs. iOS 1.4.0/build 10. Owner checks on the phone: Scores loads, live games still update, a score change buzzes only while the app is open, and Fantasy's "Open Settings" switches to the Settings tab (code looks right, never seen on a device). Standings/player-page restyle still waits for the owner's design notes.
 
 **Session 19:** PR #44's rows didn't match mockup B on the phone: `Link asChild` drops a `Pressable` function style, so the status column stacked under the teams. PR #46 moves row layout onto a plain View and tightens sizes to mockup B. iOS 1.3.1/build 8 in iCloud Drive → Dev/ios/Scores-1.3.1-build8-2026-12-13.ipa (SHA-256 adb5b80dba8951ae5ca53010c0ca1d3853dd24716de239c6fb273ef5162795b1). Owner checks live, final and upcoming rows on the phone.
 
