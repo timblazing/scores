@@ -4,7 +4,7 @@ Recorded 2026-10-28. ArcticSign pricing and terms were checked on 2026-10-27; Fe
 
 ## Current app and recommendation
 
-Scores now uses the native Expo / React Native app in `mobile/`. The Capacitor app in `ios/` is legacy. New builds reach the phone through proj's SideStore source: `mobile/scripts/publish-ipa.sh` builds the unsigned IPA and publishes it there, and SideStore offers it under **My Apps → Updates** ([Releases](guides/releases.md)).
+Scores now uses the native Expo / React Native app in `mobile/`. The earlier Capacitor wrapper (`ios/`) was removed on 2026-12-20. New builds reach the phone through proj's SideStore source: `mobile/scripts/publish-ipa.sh` builds the unsigned IPA and publishes it there, and SideStore offers it under **My Apps → Updates** ([Releases](guides/releases.md)).
 
 SideStore installation and seven-day refresh were verified on the owner's iPhone with the earlier Capacitor build. The owner has since installed LiveContainer and successfully installed Scores inside it, finding it useful for quick testing but not the preferred main installation method. This is an owner-reported result, not full functional or compatibility QA. ArcticSign signing, Feather, and AltStore have not been tested for Scores.
 

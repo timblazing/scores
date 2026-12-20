@@ -1,0 +1,43 @@
+# Website build and native checks on every PR and push to main. Builds and device checks for iOS stay on the Mac.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Website build
+        run: pnpm build
+        env:
+          CF_SKIP_TYPES: '1'
+      - name: Native install
+        working-directory: mobile
+        run: npm ci
+      - name: Native typecheck
+        working-directory: mobile
+        run: npm run typecheck
+      - name: Native lint
+        working-directory: mobile
+        run: npm run lint
+      - name: Tests
+        run: |
+          node tests/scoresFeed.cjs
+          node tests/playerOverview.cjs
+          node tests/picks.cjs

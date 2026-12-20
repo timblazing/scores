@@ -3,45 +3,31 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { Layout } from './components/Layout'
-import { GamePage } from './routes/Game'
-import { PicksPage } from './routes/Picks'
-import { FantasyPage } from './routes/Fantasy'
-import { SettingsPage } from './routes/Settings'
 import { SearchPage } from './components/Search'
-import { NewsPage } from './routes/News'
-import { PlayerPage } from './routes/Player'
 import { ScoresPage } from './routes/Scores'
-import { StandingsPage } from './routes/Standings'
-import { TeamPage } from './routes/Team'
-import { TeamsPage } from './routes/Teams'
 import './index.css'
-import { Capacitor } from '@capacitor/core'
-import { StatusBar, Style } from '@capacitor/status-bar'
-
-if (Capacitor.isNativePlatform()) {
-  StatusBar.setStyle({ style: Style.Dark }).catch(() => {})
-}
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true } },
 })
 
+// Scores and Search ship in the main bundle; every other page loads its own chunk on first visit.
 const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
       { path: '/', element: <ScoresPage /> },
-      { path: '/fantasy', element: <FantasyPage /> },
-      { path: '/settings', element: <SettingsPage /> },
       { path: '/search', element: <SearchPage /> },
-      { path: '/picks', element: <PicksPage /> },
-      { path: '/standings', element: <StandingsPage /> },
-      { path: '/teams', element: <TeamsPage /> },
-      { path: '/news', element: <NewsPage /> },
-      { path: '/:league/game/:id', element: <GamePage /> },
-      { path: '/:league/team/:id', element: <TeamPage /> },
-      { path: '/:league/player/:id', element: <PlayerPage /> },
-      { path: '*', element: <ScoresPage /> },
+      { path: '/fantasy', lazy: () => import('./routes/Fantasy').then((m) => ({ Component: m.FantasyPage })) },
+      { path: '/settings', lazy: () => import('./routes/Settings').then((m) => ({ Component: m.SettingsPage })) },
+      { path: '/picks', lazy: () => import('./routes/Picks').then((m) => ({ Component: m.PicksPage })) },
+      { path: '/standings', lazy: () => import('./routes/Standings').then((m) => ({ Component: m.StandingsPage })) },
+      { path: '/teams', lazy: () => import('./routes/Teams').then((m) => ({ Component: m.TeamsPage })) },
+      { path: '/news', lazy: () => import('./routes/News').then((m) => ({ Component: m.NewsPage })) },
+      { path: '/:league/game/:id', lazy: () => import('./routes/Game').then((m) => ({ Component: m.GamePage })) },
+      { path: '/:league/team/:id', lazy: () => import('./routes/Team').then((m) => ({ Component: m.TeamPage })) },
+      { path: '/:league/player/:id', lazy: () => import('./routes/Player').then((m) => ({ Component: m.PlayerPage })) },
+      { path: '*', lazy: () => import('./routes/NotFound').then((m) => ({ Component: m.NotFoundPage })) },
     ],
   },
 ])

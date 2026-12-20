@@ -10,7 +10,7 @@ import { getScoreboard, getTeamSchedule, LEAGUE_IDS, LEAGUES, type Game, type Le
 import { useFavorites } from '@/lib/favorites'
 import { addDays, dayLabel, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
 
-import { buildScoresFeed } from '@/lib/scoresFeed'
+import { buildScoresFeed, dayRefetchMs, dayStaleMs } from '@/lib/scoresFeed'
 import { useSettings } from '@/lib/settings'
 
 type View = 'all' | LeagueId
@@ -127,7 +127,8 @@ function DayGames({ date, leagues }: { date: string; leagues: LeagueId[] }) {
   const q = useQuery({
     queryKey: ['day', date, leagues],
     queryFn: () => Promise.all(leagues.map((l) => getScoreboard(l, { date }))),
-    refetchInterval: (query) => liveInterval(query.state),
+    staleTime: dayStaleMs(date, todayYmd()),
+    refetchInterval: (query) => dayRefetchMs(date, todayYmd(), query.state.data?.flatMap((s) => s.games)),
   })
   const all = (q.data ?? []).flatMap((s) => s.games).sort(byState)
   const { mine, rest: others } = useFavFirst(all)
@@ -165,24 +166,36 @@ function FollowingFeed() {
   const { leagues } = useSettings()
   const { favs } = useFavorites()
   const today = todayYmd()
+  // Yesterday and today load first; the week ahead (for Following's next matchups) follows once they settle.
   const days = Array.from({ length: 9 }, (_, i) => ymd(addDays(new Date(), i - 1)))
   const feedLeagues = [...new Set([...leagues, ...favs.map(f => f.league)])]
-  const results = useQueries({ queries: feedLeagues.flatMap(league => days.map(date => ({
-    queryKey: ['day', league, date], queryFn: () => getScoreboard(league, { date }),
-    staleTime: date > today ? 300_000 : 30_000, refetchInterval: date > today ? 300_000 : 15_000,
-  }))) })
+  const dayQuery = (league: LeagueId, date: string, enabled = true) => ({
+    queryKey: ['day', league, date], queryFn: () => getScoreboard(league, { date }), enabled,
+    staleTime: dayStaleMs(date, today),
+    refetchInterval: (q: { state: { data?: Scoreboard } }) => dayRefetchMs(date, today, q.state.data?.games),
+  })
+  const near = useQueries({ queries: feedLeagues.flatMap(league => days.filter(d => d <= today).map(date => dayQuery(league, date))) })
+  const ahead = useQueries({ queries: feedLeagues.flatMap(league => days.filter(d => d > today).map(date => dayQuery(league, date, near.every(r => !r.isPending)))) })
+  const results = [...near, ...ahead]
   const schedules = useQueries({ queries: favs.flatMap(team => ['2', '3'].map(seasonType => ({
     queryKey: ['schedule', team.league, team.id, seasonType], queryFn: () => getTeamSchedule(team.league, team.id, seasonType), staleTime: 300_000,
   }))) })
   const { following, groups, unscheduled } = buildScoresFeed(results.flatMap(r => r.data?.games ?? []), schedules.flatMap(r => r.data?.games ?? []), favs, leagues, today)
-  const failed = [...results, ...schedules].find(r => r.isError)
+  const queries = [...results, ...schedules]
+  const failed = queries.filter(r => r.isError)
+  const loaded = queries.some(r => r.data)
+  const pending = near.some(r => r.isPending) || schedules.some(r => r.isPending)
+  const retry = () => failed.forEach(r => r.refetch())
   return <div className="space-y-5 px-3 lg:px-0">
+    {failed.length > 0 && !loaded && !pending && <ErrorState error={failed[0].error} retry={retry} />}
     {following.length > 0 && <Group title="Following" games={following} />}
     {!favs.length && <Empty>Follow teams in Settings to see their next games here.</Empty>}
-    {[...results, ...schedules].some(r => r.isPending) && <Loading />}
-    {failed && <ErrorState error={failed.error} retry={() => [...results, ...schedules].forEach(r => r.refetch())} />}
+    {pending && !following.length && !groups.length && <Loading />}
     {unscheduled.length > 0 && !schedules.some(r => r.isPending || r.isError) && <Empty>{unscheduled.map(f => f.name).join(', ')} · Awaiting the next scheduled game.</Empty>}
     {groups.map(group => <Group key={group.league} title={LEAGUES[group.league].name} games={group.games} />)}
+    {failed.length > 0 && loaded && <p className="text-center text-sm text-muted">
+      Some games couldn’t load from ESPN. <button onClick={retry} className="min-h-10 font-medium text-fg hover:underline">Try again</button>
+    </p>}
   </div>
 }
 
