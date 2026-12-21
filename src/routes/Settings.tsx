@@ -51,8 +51,8 @@ export function SettingsPage() {
             ) : (
               <p className="p-4 text-[14px] text-muted">
                 No teams yet.{' '}
-                <Link className="text-fg underline underline-offset-2" to="/nfl/teams">
-                  Browse teams
+                <Link className="text-fg underline underline-offset-2" to="/nfl/standings">
+                  Browse standings
                 </Link>
               </p>
             )}

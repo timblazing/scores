@@ -22,7 +22,7 @@
 ## Features
 
 - **Live scores** that refresh on their own while games are on, by day (NBA) or by week (football).
-- **One page per sport** with tabs: an Overview (games, standings, leaders), Scores, Schedule, Standings, Stats and Teams.
+- **One page per sport** with tabs: Scores, Schedule, Standings and Stats.
 - **Game pages** with line scores, win probability, scoring plays, box scores, play-by-play or drives, team stats, leaders, betting lines and the season series.
 - **Team and player pages** with schedules, records, rosters and stats.
 - **Follow teams** to pin their games to the top of the home page. Preferences stay in your browser; there are no accounts.

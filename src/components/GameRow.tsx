@@ -12,7 +12,7 @@ export const liveClock = (g: Game) => g.shortDetail.replace(/ - /, ' · ')
 
 function TeamLine({ side, other, game }: { side: Side; other: Side; game: Game }) {
   const { isFav } = useFavorites()
-  const lost = game.state === 'post' && (side.winner === false || Number(side.score) < Number(other.score))
+  const lost = game.state === 'post' && Number(side.score) !== Number(other.score) && (side.winner === false || Number(side.score) < Number(other.score))
   return (
     <div className={clsx('flex h-[22px] items-center gap-2.5 text-[14px]', lost ? 'text-dim' : 'text-fg')}>
       <Logo src={side.logo} alt="" size={20} className={clsx(lost && 'opacity-60')} />

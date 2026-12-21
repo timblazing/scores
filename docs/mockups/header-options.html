@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scores — Alternate Header Options</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body {
+    background: transparent;
+    color: var(--foreground, #eeeeee);
+    font-family: var(--font-sans, 'Mona Sans', ui-sans-serif, system-ui, -apple-system, sans-serif);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .option {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 2px;
+  }
+  .meta h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--foreground, #eeeeee);
+    letter-spacing: -0.01em;
+  }
+  .meta span {
+    font-size: 12px;
+    color: var(--muted-foreground, #9a9a9a);
+  }
+  /* Isolated Scores viewport preview */
+  .viewport {
+    background: #181818;
+    color: #eeeeee;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    overflow: hidden;
+    font-family: 'Mona Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+  .mono { font-family: var(--font-mono, 'Geist Mono', ui-monospace, SFMono-Regular, monospace); font-variant-numeric: tabular-nums; }
+
+  /* Shared header bits */
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #eeeeee;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .mark {
+    width: 19px;
+    height: 17px;
+    color: #eeeeee;
+    flex: none;
+  }
+  .nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .pill {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: #a4a4a4;
+  }
+  .pill.on {
+    background: #242424;
+    color: #eeeeee;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+  .icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: inline-grid;
+    place-items: center;
+    color: #a4a4a4;
+  }
+  .icon-btn svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .sep {
+    width: 1px;
+    height: 16px;
+    background: #2c2c2c;
+    margin: 0 4px;
+  }
+
+  /* Page body preview beneath header (aligned to max-w column) */
+  .page-col {
+    max-width: 616px;
+    margin: 0 auto;
+    padding: 18px 20px 16px;
+  }
+  .sport-title {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #eeeeee;
+  }
+  .tabs {
+    display: flex;
+    gap: 18px;
+    margin-top: 8px;
+    border-bottom: 1px solid #282828;
+    font-size: 13px;
+  }
+  .tab {
+    padding: 7px 0;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: #a4a4a4;
+  }
+  .tab.on {
+    border-bottom-color: #eeeeee;
+    color: #eeeeee;
+    font-weight: 500;
+  }
+  .stepper-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 2px;
+    border-radius: 8px;
+    border: 1px solid #282828;
+    background: #1c1c1c;
+    font-size: 12px;
+    font-weight: 500;
+    color: #eeeeee;
+  }
+  .stepper .chev {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    color: #808080;
+  }
+  .stepper .lbl {
+    padding: 0 12px;
+  }
+  .mini-cards {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .mini-card {
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid #282828;
+    background: #1c1c1c;
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #c4c4c4;
+  }
+  .mini-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .mini-row.dim { color: #6e6e6e; }
+
+  /* Option A: Content-aligned bar */
+  .hdr-a {
+    background: #141414;
+    border-bottom: 1px solid #282828;
+  }
+  .hdr-a-inner {
+    max-width: 616px;
+    margin: 0 auto;
+    height: 48px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .hdr-a-inner .icons { margin-left: auto; }
+
+  /* Option B: Floating compact capsule */
+  .hdr-b-wrap {
+    padding: 12px 20px 0;
+    display: flex;
+    justify-content: center;
+  }
+  .hdr-b {
+    height: 42px;
+    padding: 0 8px 0 14px;
+    border-radius: 999px;
+    background: #141414;
+    border: 1px solid #2c2c2c;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.04);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hdr-b .pill { border-radius: 999px; height: 28px; }
+  .hdr-b .icon-btn { border-radius: 999px; width: 28px; height: 28px; }
+
+  /* Option C: Floating content-width island */
+  .hdr-c-wrap {
+    max-width: 616px;
+    margin: 0 auto;
+    padding: 12px 20px 0;
+  }
+  .hdr-c {
+    height: 46px;
+    padding: 0 10px 0 14px;
+    border-radius: 12px;
+    background: #141414;
+    border: 1px solid #282828;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.04);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .hdr-c .icons { margin-left: auto; }
+
+  /* Option D: Frameless split (centered segmented pill on page ground) */
+  .hdr-d {
+    max-width: 616px;
+    margin: 0 auto;
+    height: 54px;
+    padding: 6px 20px 0;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+  .hdr-d .seg-nav {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: #121212;
+    border: 1px solid #282828;
+  }
+  .hdr-d .pill { height: 26px; padding: 0 11px; border-radius: 7px; }
+  .hdr-d .icons { justify-self: end; }
+</style>
+</head>
+<body>
+<div class="stack">
+
+  <!-- Option A -->
+  <div class="option">
+    <div class="meta">
+      <h3>A · Content-Aligned Bar</h3>
+      <span>Same quiet bar surface, inner controls aligned to the content column</span>
+    </div>
+    <div class="viewport">
+      <div class="hdr-a">
+        <div class="hdr-a-inner">
+          <span class="brand">
+            <svg class="mark" viewBox="80 -880 800 720" fill="currentColor"><path fill-rule="evenodd" d="M140-160q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h150v-50q0-13 8.5-21.5T320-880q13 0 21.5 8.5T350-850v50h260v-50q0-13 8.5-21.5T640-880q13 0 21.5 8.5T670-850v50h150q24 0 42 18t18 42v520q0 24-18 42t-42 18H140Zm361.5-371.5Q510-540 510-553t-8.5-21.5Q493-583 480-583t-21.5 8.5Q450-566 450-553t8.5 21.5Q467-523 480-523t21.5-8.5Zm0 146Q510-394 510-407t-8.5-21.5Q493-437 480-437t-21.5 8.5Q450-420 450-407t8.5 21.5Q467-377 480-377t21.5-8.5ZM498-677q7-7 7-18t-7-18q-7-7-18-7t-18 7q-7 7-7 18t7 18q7 7 18 7t18-7Zm0 430q7-7 7-18t-7-18q-7-7-18-7t-18 7q-7 7-7 18t7 18q7 7 18 7t18-7ZM608-365h99q14 0 24.5-10.5T742-400v-160q0-14-10.5-24.5T707-595h-99q-14 0-24.5 10.5T573-560v160q0 14 10.5 24.5T608-365Zm15-50h69v-130h-69v130ZM253 -365 h99 q14 0 24.5 -10.5 T387 -400 v-160 q0 -14 -10.5 -24.5 T352 -595 h-99 q-14 0 -24.5 10.5 T218 -560 v160 q0 14 10.5 24.5 T253 -365 Zm15 -50 h69 v-130 h-69 v130 Z"/></svg>
+            Scores
+          </span>
+          <div class="nav">
+            <span class="pill on">NFL</span>
+            <span class="pill">CFB</span>
+            <span class="pill">NBA</span>
+          </div>
+          <div class="icons">
+            <span class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+            <span class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          </div>
+        </div>
+      </div>
+      <div class="page-col">
+        <div class="sport-title">NFL</div>
+        <div class="tabs"><span class="tab on">Scores</span><span class="tab">Schedule</span><span class="tab">Standings</span><span class="tab">Stats</span></div>
+        <div class="stepper-row"><div class="stepper"><span class="chev">‹</span><span class="lbl">Week 16</span><span class="chev">›</span></div></div>
+        <div class="mini-cards">
+          <div class="mini-card"><div class="mini-row"><span>Bills</span><span class="mono">24</span></div><div class="mini-row dim"><span>Patriots</span><span class="mono">17</span></div></div>
+          <div class="mini-card"><div class="mini-row"><span>Ravens</span><span class="mono">31</span></div><div class="mini-row dim"><span>Steelers</span><span class="mono">14</span></div></div>
+          <div class="mini-card"><div class="mini-row"><span>Lions</span><span class="mono">27</span></div><div class="mini-row dim"><span>Bears</span><span class="mono">20</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option B -->
+  <div class="option">
+    <div class="meta">
+      <h3>B · Floating Capsule</h3>
+      <span>Compact centered pill detached from the top edge; page ground stays open</span>
+    </div>
+    <div class="viewport">
+      <div class="hdr-b-wrap">
+        <div class="hdr-b">
+          <span class="brand">
+            <svg class="mark" viewBox="80 -880 800 720" fill="currentColor"><path fill-rule="evenodd" d="M140-160q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h150v-50q0-13 8.5-21.5T320-880q13 0 21.5 8.5T350-850v50h260v-50q0-13 8.5-21.5T640-880q13 0 21.5 8.5T670-850v50h150q24 0 42 18t18 42v520q0 24-18 42t-42 18H140Zm361.5-371.5Q510-540 510-553t-8.5-21.5Q493-583 480-583t-21.5 8.5Q450-566 450-553t8.5 21.5Q467-523 480-523t21.5-8.5Zm0 146Q510-394 510-407t-8.5-21.5Q493-437 480-437t-21.5 8.5Q450-420 450-407t8.5 21.5Q467-377 480-377t21.5-8.5ZM498-677q7-7 7-18t-7-18q-7-7-18-7t-18 7q-7 7-7 18t7 18q7 7 18 7t18-7Zm0 430q7-7 7-18t-7-18q-7-7-18-7t-18 7q-7 7-7 18t7 18q7 7 18 7t18-7ZM608-365h99q14 0 24.5-10.5T742-400v-160q0-14-10.5-24.5T707-595h-99q-14 0-24.5 10.5T573-560v160q0 14 10.5 24.5T608-365Zm15-50h69v-130h-69v130ZM253 -365 h99 q14 0 24.5 -10.5 T387 -400 v-160 q0 -14 -10.5 -24.5 T352 -595 h-99 q-14 0 -24.5 10.5 T218 -560 v160 q0 14 10.5 24.5 T253 -365 Zm15 -50 h69 v-130 h-69 v130 Z"/></svg>
+            Scores
+          </span>
+          <span class="sep"></span>
+          <div class="nav">
+            <span class="pill on">NFL</span>
+            <span class="pill">CFB</span>
+            <span class="pill">NBA</span>
+          </div>
+          <span class="sep"></span>
+          <div class="icons">
+            <span class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+            <span class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          </div>
+        </div>
+      </div>
+      <div class="page-col">
+        <div class="sport-title">NFL</div>
+        <div class="tabs"><span class="tab on">Scores</span><span class="tab">Schedule</span><span class="tab">Standings</span><span class="tab">Stats</span></div>
+        <div class="stepper-row"><div class="stepper"><span class="chev">‹</span><span class="lbl">Week 16</span><span class="chev">›</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option C -->
+  <div class="option">
+    <div class="meta">
+      <h3>C · Floating Island (Content Width)</h3>
+      <span>Bounded rounded card bar matching max-w-5xl; edges line up with page cards</span>
+    </div>
+    <div class="viewport">
+      <div class="hdr-c-wrap">
+        <div class="hdr-c">
+          <span class="brand">
+            <svg class="mark" viewBox="80 -880 800 720" fill="currentColor"><path fill-rule="evenodd" d="M140-160q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h150v-50q0-13 8.5-21.5T320-880q13 0 21.5 8.5T350-850v50h260v-50q0-13 8.5-21.5T640-880q13 0 21.5 8.5T670-850v50h150q24 0 42 18t18 42v520q0 24-18 42t-42 18H140Zm361.5-371.5Q510-540 510-553t-8.5-21.5Q493-583 480-583t-21.5 8.5Q450-566 450-553t8.5 21.5Q467-523 480-523t21.5-8.5Zm0 146Q510-394 510-407t-8.5-21.5Q493-437 480-437t-21.5 8.5Q450-420 450-407t8.5 21.5Q467-377 480-377t21.5-8.5ZM498-677q7-7 7-18t-7-18q-7-7-18-7t-18 7q-7 7-7 18t7 18q7 7 18 7t18-7Zm0 430q7-7 7-18t-7-18q-7-7-18-7t-18 7q-7 7-7 18t7 18q7 7 18 7t18-7ZM608-365h99q14 0 24.5-10.5T742-400v-160q0-14-10.5-24.5T707-595h-99q-14 0-24.5 10.5T573-560v160q0 14 10.5 24.5T608-365Zm15-50h69v-130h-69v130ZM253 -365 h99 q14 0 24.5 -10.5 T387 -400 v-160 q0 -14 -10.5 -24.5 T352 -595 h-99 q-14 0 -24.5 10.5 T218 -560 v160 q0 14 10.5 24.5 T253 -365 Zm15 -50 h69 v-130 h-69 v130 Z"/></svg>
+            Scores
+          </span>
+          <div class="nav">
+            <span class="pill on">NFL</span>
+            <span class="pill">CFB</span>
+            <span class="pill">NBA</span>
+          </div>
+          <div class="icons">
+            <span class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+            <span class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          </div>
+        </div>
+      </div>
+      <div class="page-col">
+        <div class="sport-title">NFL</div>
+        <div class="tabs"><span class="tab on">Scores</span><span class="tab">Schedule</span><span class="tab">Standings</span><span class="tab">Stats</span></div>
+        <div class="stepper-row"><div class="stepper"><span class="chev">‹</span><span class="lbl">Week 16</span><span class="chev">›</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option D -->
+  <div class="option">
+    <div class="meta">
+      <h3>D · Frameless Split</h3>
+      <span>No top bar at all — brand left, centered segmented sport switcher, actions right</span>
+    </div>
+    <div class="viewport">
+      <div class="hdr-d">
+        <span class="brand">
+          <svg class="mark" viewBox="80 -880 800 720" fill="currentColor"><path fill-rule="evenodd" d="M140-160q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h150v-50q0-13 8.5-21.5T320-880q13 0 21.5 8.5T350-850v50h260v-50q0-13 8.5-21.5T640-880q13 0 21.5 8.5T670-850v50h150q24 0 42 18t18 42v520q0 24-18 42t-42 18H140Zm361.5-371.5Q510-540 510-553t-8.5-21.5Q493-583 480-583t-21.5 8.5Q450-566 450-553t8.5 21.5Q467-523 480-523t21.5-8.5Zm0 146Q510-394 510-407t-8.5-21.5Q493-437 480-437t-21.5 8.5Q450-420 450-407t8.5 21.5Q467-377 480-377t21.5-8.5ZM498-677q7-7 7-18t-7-18q-7-7-18-7t-18 7q-7 7-7 18t7 18q7 7 18 7t18-7Zm0 430q7-7 7-18t-7-18q-7-7-18-7t-18 7q-7 7-7 18t7 18q7 7 18 7t18-7ZM608-365h99q14 0 24.5-10.5T742-400v-160q0-14-10.5-24.5T707-595h-99q-14 0-24.5 10.5T573-560v160q0 14 10.5 24.5T608-365Zm15-50h69v-130h-69v130ZM253 -365 h99 q14 0 24.5 -10.5 T387 -400 v-160 q0 -14 -10.5 -24.5 T352 -595 h-99 q-14 0 -24.5 10.5 T218 -560 v160 q0 14 10.5 24.5 T253 -365 Zm15 -50 h69 v-130 h-69 v130 Z"/></svg>
+          Scores
+        </span>
+        <div class="seg-nav">
+          <span class="pill on">NFL</span>
+          <span class="pill">CFB</span>
+          <span class="pill">NBA</span>
+        </div>
+        <div class="icons">
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        </div>
+      </div>
+      <div class="page-col">
+        <div class="sport-title">NFL</div>
+        <div class="tabs"><span class="tab on">Scores</span><span class="tab">Schedule</span><span class="tab">Standings</span><span class="tab">Stats</span></div>
+        <div class="stepper-row"><div class="stepper"><span class="chev">‹</span><span class="lbl">Week 16</span><span class="chev">›</span></div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

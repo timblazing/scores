@@ -1,10 +1,10 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router'
 import { GameGroup } from '@/components/GameRow'
-import { Empty, ErrorState } from '@/components/ui'
+import { Empty, ErrorState, PeriodStepper } from '@/components/ui'
 import { getScoreboard, getTeamSchedule, isLeague, LEAGUE_IDS, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { addDays, dayLabel, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
@@ -21,7 +21,7 @@ export const liveInterval = (q: { data?: Scoreboard | Scoreboard[] }) => {
 
 const gameHref = (g: Game) => `/${g.league}/game/${g.id}`
 
-/** Home (every followed league) at /, or one sport's scores at /:league/scores. */
+/** Home (every followed league) at /, or one sport's scores at /:league. */
 export function ScoresPage() {
   const { league } = useParams()
   const [params] = useSearchParams()
@@ -30,7 +30,7 @@ export function ScoresPage() {
   if (!league && isLeague(legacy)) {
     const next = new URLSearchParams(params)
     next.delete('league')
-    return <Navigate to={`/${legacy}/scores${next.size ? `?${next}` : ''}`} replace />
+    return <Navigate to={`/${legacy}${next.size ? `?${next}` : ''}`} replace />
   }
   return <Scores key={league ?? 'all'} view={isLeague(league) ? league : 'all'} />
 }
@@ -48,11 +48,18 @@ function Scores({ view }: { view: View }) {
   return (
     <>
       {view === 'all' && <h1 className="sr-only">Scores</h1>}
-      <div className={clsx('sticky top-bar z-30 bg-bg/90 px-3 py-2 backdrop-blur-xl lg:px-0 lg:py-3', view === 'all' && 'lg:pt-6')}>
+      <div className={clsx('px-3 pt-4 pb-1 lg:px-0', view === 'all' ? 'lg:pt-6' : 'lg:pt-5')}>
         {view === 'nfl' || view === 'cfb' ? (
-          <WeekStrip key={view} league={view} week={params.get('w')} seasonType={params.get('st')} onWeek={(w, st) => update({ w, st })} />
+          <WeekNav
+            key={view}
+            league={view}
+            week={params.get('w')}
+            seasonType={params.get('st')}
+            onWeek={(w, st) => update({ w, st })}
+            onReset={() => update({ w: null, st: null })}
+          />
         ) : (
-          <DateStrip value={date} onChange={(d) => update({ d: d === todayYmd() ? null : d })} />
+          <DateNav value={date} onChange={(d) => update({ d: d === todayYmd() ? null : d })} />
         )}
       </div>
       <div className="space-y-2 pb-4">
@@ -68,51 +75,29 @@ function Scores({ view }: { view: View }) {
   )
 }
 
-export function DateStrip({ value, onChange }: { value: string; onChange: (d: string) => void }) {
-  const days = useMemo(() => {
-    const center = fromYmd(value)
-    return Array.from({ length: 15 }, (_, i) => ymd(addDays(center, i - 7)))
-  }, [value])
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>('[aria-selected="true"]')
-    const box = ref.current
-    if (el && box) box.scrollLeft = el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2
-  }, [value])
-
+export function DateNav({ value, onChange }: { value: string; onChange: (d: string) => void }) {
   const step = (n: number) => onChange(ymd(addDays(fromYmd(value), n)))
   const today = todayYmd()
+  const relative = dayLabel(value)
+  const isRelative = relative === 'Today' || relative === 'Yesterday' || relative === 'Tomorrow'
+  const label = isRelative ? (
+    <>
+      <span>{relative}</span>
+      <span className="ml-1.5 font-mono text-[12px] font-normal text-faint">{shortDate(value)}</span>
+    </>
+  ) : (
+    fromYmd(value).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  )
 
   return (
-    <div className="flex items-center gap-1">
-      <button onClick={() => step(-1)} className="grid size-7 shrink-0 place-items-center rounded-md text-faint hover:text-fg" aria-label="Previous day">
-        <ChevronLeft size={16} />
-      </button>
-      <div ref={ref} role="tablist" className="no-scrollbar flex flex-1 gap-0.5 overflow-x-auto scroll-smooth [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)]">
-        {days.map((d) => {
-          const on = d === value
-          return (
-            <button
-              key={d}
-              role="tab"
-              aria-selected={on}
-              aria-label={`${dayLabel(d)}, ${shortDate(d)}`}
-              onClick={() => onChange(d)}
-              className={clsx(
-                'flex min-w-[46px] flex-1 shrink-0 flex-col items-center gap-px rounded-lg py-1.5 text-[11px] transition-colors',
-                on ? 'bg-raised text-fg shadow-thumb' : 'text-faint hover:text-muted',
-              )}
-            >
-              <span className={clsx(d === today && !on && 'text-fg-2')}>{d === today ? 'Today' : fromYmd(d).toLocaleDateString(undefined, { weekday: 'short' })}</span>
-              <span className={clsx('font-mono text-[15px] font-medium', on ? 'text-fg' : 'text-fg-2')}>{fromYmd(d).getDate()}</span>
-            </button>
-          )
-        })}
-      </div>
-      <button onClick={() => step(1)} className="grid size-7 shrink-0 place-items-center rounded-md text-faint hover:text-fg" aria-label="Next day">
-        <ChevronRight size={16} />
-      </button>
-    </div>
+    <PeriodStepper
+      label={label}
+      onPrev={() => step(-1)}
+      onNext={() => step(1)}
+      prevLabel="Previous day"
+      nextLabel="Next day"
+      reset={value !== today ? { label: 'Today', onClick: () => onChange(today) } : undefined}
+    />
   )
 }
 
@@ -258,54 +243,114 @@ export const currentWeekQuery = (league: LeagueId) => ({
   refetchInterval: (q: { state: { data?: Scoreboard } }) => liveInterval(q.state),
 })
 
-export function WeekStrip({ league, week, seasonType, onWeek }: { league: LeagueId; week: string | null; seasonType: string | null; onWeek: (w: string, st: string) => void }) {
+export function WeekNav({
+  league,
+  week,
+  seasonType,
+  onWeek,
+  onReset,
+}: {
+  league: LeagueId
+  week: string | null
+  seasonType: string | null
+  onWeek: (w: string, st: string) => void
+  onReset?: () => void
+}) {
   const current = useQuery(currentWeekQuery(league))
   const weeks = (current.data?.weeks ?? []).filter((w) => w.seasonType !== '1' && w.seasonType !== '4')
-  const activeWeek = week ?? String(current.data?.week ?? '')
-  const activeType = seasonType ?? String(current.data?.seasonType ?? '2')
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>('[aria-selected="true"]')
-    const box = ref.current
-    if (el && box) box.scrollLeft = el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2
-  }, [activeWeek, weeks.length])
+  const currentWeek = String(current.data?.week ?? '')
+  const currentType = String(current.data?.seasonType ?? '2')
+  const activeWeek = week ?? currentWeek
+  const activeType = seasonType ?? currentType
   const at = weeks.findIndex((w) => w.week === activeWeek && w.seasonType === activeType)
+  const active = weeks[at]
+  const isCurrent = !week || (activeWeek === currentWeek && activeType === currentType)
+
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const activeEl = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')
+    activeEl?.scrollIntoView({ block: 'nearest' })
+    const onPointer = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('mousedown', onPointer)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onPointer)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
   const step = (n: number) => {
     const w = weeks[at + n]
     if (w) onWeek(w.week, w.seasonType)
   }
 
+  const text = active?.label ?? (current.isPending ? 'Loading…' : 'This week')
+
   return (
-    <div className="flex items-center gap-1">
-      <button onClick={() => step(-1)} disabled={at <= 0} className="grid size-7 shrink-0 place-items-center rounded-md text-faint hover:text-fg disabled:opacity-30" aria-label="Previous week">
-        <ChevronLeft size={16} />
-      </button>
-      <div ref={ref} role="tablist" className="no-scrollbar flex min-h-[46px] flex-1 gap-0.5 overflow-x-auto [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)]">
-        {weeks.map((w) => {
-          const on = w.week === activeWeek && w.seasonType === activeType
-          return (
-            <button
-              key={w.seasonType + w.week}
-              role="tab"
-              aria-selected={on}
-              onClick={() => onWeek(w.week, w.seasonType)}
-              className={clsx(
-                'flex min-w-[68px] shrink-0 flex-col items-center gap-px rounded-lg px-2 py-1.5 text-[11px] whitespace-nowrap transition-colors',
-                on ? 'bg-raised text-fg shadow-thumb' : 'text-faint hover:text-muted',
-              )}
-            >
-              <span className={clsx('text-[13px] font-medium', on ? 'text-fg' : 'text-fg-2')}>
-                {w.seasonType === '3' ? w.label.replace(' Round', '') : w.label.replace('Week ', 'Wk ')}
-              </span>
-              <span className="font-mono text-[10.5px]">{w.detail}</span>
-            </button>
-          )
-        })}
+    <PeriodStepper
+      onPrev={() => step(-1)}
+      onNext={() => step(1)}
+      canPrev={at > 0}
+      canNext={at >= 0 && at < weeks.length - 1}
+      prevLabel="Previous week"
+      nextLabel="Next week"
+      reset={!isCurrent && currentWeek ? { label: 'This week', onClick: () => (onReset ? onReset() : onWeek(currentWeek, currentType)) } : undefined}
+    >
+      <div ref={wrapRef} className="relative">
+        <button
+          type="button"
+          disabled={!weeks.length}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="flex h-8 min-w-[140px] items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium whitespace-nowrap text-fg transition-colors hover:bg-hover disabled:pointer-events-none"
+        >
+          <span>{text}</span>
+          {weeks.length > 0 && <ChevronDown size={13} className={clsx('text-faint transition-transform', open && 'rotate-180')} />}
+        </button>
+        {open && weeks.length > 0 && (
+          <div
+            ref={listRef}
+            role="listbox"
+            aria-label="Select week"
+            className="thin-scrollbar absolute top-full left-1/2 z-40 mt-2 max-h-72 w-56 -translate-x-1/2 overflow-y-auto rounded-xl border border-line-strong bg-surface p-1 shadow-pop"
+          >
+            {weeks.map((w) => {
+              const on = w.week === activeWeek && w.seasonType === activeType
+              return (
+                <button
+                  key={w.seasonType + w.week}
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  onClick={() => {
+                    setOpen(false)
+                    if (w.week === currentWeek && w.seasonType === currentType && onReset) onReset()
+                    else onWeek(w.week, w.seasonType)
+                  }}
+                  className={clsx(
+                    'flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors',
+                    on ? 'bg-raised font-medium text-fg' : 'text-fg-2 hover:bg-hover hover:text-fg',
+                  )}
+                >
+                  <span className="truncate">{w.label}</span>
+                  <span className="shrink-0 font-mono text-[11px] text-faint">{w.detail}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
-      <button onClick={() => step(1)} disabled={at < 0 || at >= weeks.length - 1} className="grid size-7 shrink-0 place-items-center rounded-md text-faint hover:text-fg disabled:opacity-30" aria-label="Next week">
-        <ChevronRight size={16} />
-      </button>
-    </div>
+    </PeriodStepper>
   )
 }
 

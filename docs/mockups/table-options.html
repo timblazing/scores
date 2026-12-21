@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scores — Uniform Schedule &amp; Standings Table Options</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body {
+    background: transparent;
+    color: var(--foreground, #eeeeee);
+    font-family: var(--font-sans, 'Mona Sans', ui-sans-serif, system-ui, -apple-system, sans-serif);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .option {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 2px;
+  }
+  .meta h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--foreground, #eeeeee);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .meta span {
+    font-size: 12px;
+    color: var(--muted-foreground, #9a9a9a);
+    text-align: right;
+  }
+  .viewport {
+    background: #181818;
+    color: #eeeeee;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 18px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .mono {
+    font-family: var(--font-mono, 'Geist Mono', ui-monospace, SFMono-Regular, monospace);
+    font-variant-numeric: tabular-nums;
+  }
+  .tag {
+    display: inline-block;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #808080;
+    margin-bottom: 6px;
+  }
+  .ext-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 2px 8px;
+  }
+  .ext-head h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #eeeeee;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .ext-head .sub {
+    font-size: 12px;
+    font-weight: 400;
+    color: #808080;
+  }
+  .cnt {
+    font-size: 11px;
+    color: #808080;
+  }
+  /* Team color dots as clean zero-network emblem placeholders */
+  .dot-logo {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    font-size: 8.5px;
+    font-weight: 700;
+    color: #fff;
+    flex: none;
+    letter-spacing: -0.03em;
+  }
+  .live { color: #f0695a; }
+  .win { color: #3ec46d; }
+  .muted { color: #a4a4a4; }
+  .faint { color: #808080; }
+  .dim { color: #686868; }
+  .live-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f0695a;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* =========================================================
+     OPTION 1: External Header + Tinted-Head Card Table
+     ========================================================= */
+  .t1-card {
+    border: 1px solid #282828;
+    border-radius: 12px;
+    background: #1c1c1c;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  }
+  .t1-wrap { overflow-x: auto; }
+  .t1-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .t1-table thead th {
+    background: #161616;
+    border-bottom: 1px solid #282828;
+    padding: 8px 14px;
+    text-align: left;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #808080;
+    white-space: nowrap;
+  }
+  .t1-table thead th.r, .t1-table tbody td.r { text-align: right; }
+  .t1-table tbody td {
+    padding: 10px 14px;
+    border-top: 1px solid #262626;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .t1-table tbody tr:first-child td { border-top: 0; }
+  .t1-table tbody tr:hover td { background: #212121; }
+  .inline-match {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .inline-team {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+  }
+  .sc { font-weight: 600; font-size: 13px; margin-left: 2px; }
+  .at { color: #5e5e5e; font-size: 11px; }
+
+  /* =========================================================
+     OPTION 2: Open Hairline Table (No Card Box)
+     ========================================================= */
+  .t2-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 2px 8px;
+    border-bottom: 1px solid #333333;
+  }
+  .t2-head h4 {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #eeeeee;
+  }
+  .t2-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .t2-table thead th {
+    padding: 8px 10px 7px;
+    text-align: left;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10.5px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #808080;
+    border-bottom: 1px solid #262626;
+    white-space: nowrap;
+  }
+  .t2-table thead th.c, .t2-table tbody td.c { text-align: center; }
+  .t2-table thead th.r, .t2-table tbody td.r { text-align: right; }
+  .t2-table tbody td {
+    padding: 10px 10px;
+    border-bottom: 1px solid #242424;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .t2-table tbody tr:hover td { background: #1e1e1e; }
+  .t2-away {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    font-weight: 500;
+    width: 100%;
+  }
+  .t2-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 500;
+  }
+  .score-pill {
+    display: inline-block;
+    min-width: 78px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #1f1f1f;
+    border: 1px solid #2c2c2c;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .score-pill.is-live {
+    background: rgb(240 105 90 / 0.12);
+    border-color: rgb(240 105 90 / 0.35);
+    color: #f0695a;
+  }
+
+  /* =========================================================
+     OPTION 3: External Header + Clean Flush Rows (Stacked Matchup)
+     ========================================================= */
+  .t3-card {
+    border: 1px solid #282828;
+    border-radius: 12px;
+    background: #1c1c1c;
+    overflow: hidden;
+  }
+  .t3-row {
+    display: grid;
+    grid-template-columns: 1fr 100px 140px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-top: 1px solid #262626;
+  }
+  .t3-row:first-child { border-top: 0; }
+  .t3-row:hover { background: #212121; }
+  .t3-teams {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .t3-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .t3-line .sc {
+    margin-left: auto;
+    padding-right: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .t3-status {
+    font-size: 12px;
+    color: #c4c4c4;
+  }
+  .t3-meta {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .t3-meta .tv { font-size: 12px; color: #c4c4c4; }
+  .t3-meta .ven { font-size: 11px; color: #808080; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .t3-stand-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .t3-stand-table thead th {
+    padding: 9px 12px 7px;
+    text-align: right;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10.5px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #808080;
+    border-bottom: 1px solid #262626;
+  }
+  .t3-stand-table thead th:first-child { text-align: left; padding-left: 14px; }
+  .t3-stand-table tbody td {
+    padding: 9px 12px;
+    text-align: right;
+    border-top: 1px solid #262626;
+  }
+  .t3-stand-table tbody tr:first-child td { border-top: 0; }
+  .t3-stand-table tbody td:first-child { text-align: left; padding-left: 14px; }
+  .t3-stand-table tbody tr:hover td { background: #212121; }
+
+  .team-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+  }
+  .rk { width: 14px; text-align: right; font-size: 11px; color: #808080; }
+</style>
+</head>
+<body>
+<div class="stack">
+
+  <!-- OPTION 1 -->
+  <div class="option">
+    <div class="meta">
+      <h3>1 · External Heading + Tinted-Header Card</h3>
+      <span>Day / division outside card, subtle #161616 thead strip, Status first on Schedule</span>
+    </div>
+    <div class="viewport">
+      <div>
+        <div class="tag">Schedule</div>
+        <div class="ext-head">
+          <h4>Sunday, December 21 <span class="sub">Today</span></h4>
+          <span class="cnt mono">3 games</span>
+        </div>
+        <div class="t1-card">
+          <div class="t1-wrap">
+            <table class="t1-table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Matchup</th>
+                  <th>TV</th>
+                  <th class="r">Venue</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono muted">Final</td>
+                  <td>
+                    <span class="inline-match">
+                      <span class="inline-team"><span class="dot-logo" style="background:#00338d">BUF</span> Bills <span class="mono sc">24</span></span>
+                      <span class="at">@</span>
+                      <span class="inline-team dim"><span class="dot-logo" style="background:#1c2d4a;opacity:.7">NE</span> Patriots <span class="mono sc">17</span></span>
+                    </span>
+                  </td>
+                  <td class="muted">CBS</td>
+                  <td class="r faint">Gillette Stadium</td>
+                </tr>
+                <tr>
+                  <td class="mono live"><span class="live-dot"></span>Q3 4:12</td>
+                  <td>
+                    <span class="inline-match">
+                      <span class="inline-team"><span class="dot-logo" style="background:#241773">BAL</span> Ravens <span class="mono sc">21</span></span>
+                      <span class="at">@</span>
+                      <span class="inline-team"><span class="dot-logo" style="background:#a67c00">PIT</span> Steelers <span class="mono sc">17</span></span>
+                    </span>
+                  </td>
+                  <td class="muted">FOX</td>
+                  <td class="r faint">Acrisure Stadium</td>
+                </tr>
+                <tr>
+                  <td class="mono">4:25 PM</td>
+                  <td>
+                    <span class="inline-match">
+                      <span class="inline-team"><span class="dot-logo" style="background:#0076b6">DET</span> Lions</span>
+                      <span class="at">@</span>
+                      <span class="inline-team"><span class="dot-logo" style="background:#c83803">CHI</span> Bears</span>
+                    </span>
+                  </td>
+                  <td class="muted">FOX</td>
+                  <td class="r faint">Soldier Field</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="tag">Standings (matching treatment)</div>
+        <div class="ext-head"><h4>AFC East</h4></div>
+        <div class="t1-card">
+          <div class="t1-wrap">
+            <table class="t1-table">
+              <thead>
+                <tr><th>Team</th><th class="r">W</th><th class="r">L</th><th class="r">PCT</th><th class="r">DIFF</th><th class="r">STRK</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="team-cell"><span class="rk mono">1</span><span class="dot-logo" style="background:#00338d">BUF</span> Bills</span></td>
+                  <td class="r mono muted">12</td><td class="r mono muted">3</td><td class="r mono">.800</td><td class="r mono win">+142</td><td class="r mono muted">W4</td>
+                </tr>
+                <tr>
+                  <td><span class="team-cell"><span class="rk mono">2</span><span class="dot-logo" style="background:#008e97">MIA</span> Dolphins</span></td>
+                  <td class="r mono muted">8</td><td class="r mono muted">7</td><td class="r mono">.533</td><td class="r mono live">-11</td><td class="r mono muted">W1</td>
+                </tr>
+                <tr>
+                  <td><span class="team-cell"><span class="rk mono">3</span><span class="dot-logo" style="background:#125740">NYJ</span> Jets</span></td>
+                  <td class="r mono muted">5</td><td class="r mono muted">10</td><td class="r mono">.333</td><td class="r mono live">-64</td><td class="r mono muted">L2</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION 2 -->
+  <div class="option">
+    <div class="meta">
+      <h3>2 · Open Hairline Tables</h3>
+      <span>No card box — centered Away · Score/Time · Home on page ground</span>
+    </div>
+    <div class="viewport">
+      <div>
+        <div class="tag">Schedule</div>
+        <div class="t2-head">
+          <h4>Sunday, December 21</h4>
+          <span class="cnt mono">3 games</span>
+        </div>
+        <div class="t1-wrap">
+          <table class="t2-table">
+            <thead>
+              <tr>
+                <th class="r" style="width:30%">Away</th>
+                <th class="c" style="width:20%">Score / Time</th>
+                <th style="width:30%">Home</th>
+                <th class="r">TV</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="r"><span class="t2-away">Bills <span class="dot-logo" style="background:#00338d">BUF</span></span></td>
+                <td class="c"><span class="score-pill mono">24 – 17</span></td>
+                <td><span class="t2-home dim"><span class="dot-logo" style="background:#1c2d4a;opacity:.7">NE</span> Patriots</span></td>
+                <td class="r muted">CBS</td>
+              </tr>
+              <tr>
+                <td class="r"><span class="t2-away">Ravens <span class="dot-logo" style="background:#241773">BAL</span></span></td>
+                <td class="c"><span class="score-pill is-live mono">21–17 · Q3</span></td>
+                <td><span class="t2-home"><span class="dot-logo" style="background:#a67c00">PIT</span> Steelers</span></td>
+                <td class="r muted">FOX</td>
+              </tr>
+              <tr>
+                <td class="r"><span class="t2-away">Lions <span class="dot-logo" style="background:#0076b6">DET</span></span></td>
+                <td class="c"><span class="score-pill mono muted">4:25 PM</span></td>
+                <td><span class="t2-home"><span class="dot-logo" style="background:#c83803">CHI</span> Bears</span></td>
+                <td class="r muted">FOX</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="tag">Standings (matching treatment)</div>
+        <div class="t2-head"><h4>AFC East</h4></div>
+        <div class="t1-wrap">
+          <table class="t2-table">
+            <thead>
+              <tr><th>Team</th><th class="r">W</th><th class="r">L</th><th class="r">PCT</th><th class="r">DIFF</th><th class="r">STRK</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="team-cell"><span class="rk mono">1</span><span class="dot-logo" style="background:#00338d">BUF</span> Bills</span></td>
+                <td class="r mono muted">12</td><td class="r mono muted">3</td><td class="r mono">.800</td><td class="r mono win">+142</td><td class="r mono muted">W4</td>
+              </tr>
+              <tr>
+                <td><span class="team-cell"><span class="rk mono">2</span><span class="dot-logo" style="background:#008e97">MIA</span> Dolphins</span></td>
+                <td class="r mono muted">8</td><td class="r mono muted">7</td><td class="r mono">.533</td><td class="r mono live">-11</td><td class="r mono muted">W1</td>
+              </tr>
+              <tr>
+                <td><span class="team-cell"><span class="rk mono">3</span><span class="dot-logo" style="background:#125740">NYJ</span> Jets</span></td>
+                <td class="r mono muted">5</td><td class="r mono muted">10</td><td class="r mono">.333</td><td class="r mono live">-64</td><td class="r mono muted">L2</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION 3 -->
+  <div class="option">
+    <div class="meta">
+      <h3>3 · Stacked Matchup Rows</h3>
+      <span>Day/division outside card; 2-line team rows + TV/venue metadata</span>
+    </div>
+    <div class="viewport">
+      <div>
+        <div class="tag">Schedule</div>
+        <div class="ext-head">
+          <h4>Sunday, December 21 <span class="sub">Today</span></h4>
+          <span class="cnt mono">3 games</span>
+        </div>
+        <div class="t3-card">
+          <div class="t3-row">
+            <div class="t3-teams">
+              <div class="t3-line"><span class="dot-logo" style="background:#00338d">BUF</span> Bills <span class="mono sc">24</span></div>
+              <div class="t3-line dim"><span class="dot-logo" style="background:#1c2d4a;opacity:.7">NE</span> Patriots <span class="mono sc">17</span></div>
+            </div>
+            <div class="t3-status mono muted">Final</div>
+            <div class="t3-meta"><span class="tv">CBS</span><span class="ven">Gillette Stadium</span></div>
+          </div>
+          <div class="t3-row">
+            <div class="t3-teams">
+              <div class="t3-line"><span class="dot-logo" style="background:#241773">BAL</span> Ravens <span class="mono sc">21</span></div>
+              <div class="t3-line"><span class="dot-logo" style="background:#a67c00">PIT</span> Steelers <span class="mono sc">17</span></div>
+            </div>
+            <div class="t3-status mono live"><span class="live-dot"></span>Q3 4:12</div>
+            <div class="t3-meta"><span class="tv">FOX</span><span class="ven">Acrisure Stadium</span></div>
+          </div>
+          <div class="t3-row">
+            <div class="t3-teams">
+              <div class="t3-line"><span class="dot-logo" style="background:#0076b6">DET</span> Lions <span class="mono sc faint" style="font-size:11px;font-weight:400">12-2</span></div>
+              <div class="t3-line"><span class="dot-logo" style="background:#c83803">CHI</span> Bears <span class="mono sc faint" style="font-size:11px;font-weight:400">4-10</span></div>
+            </div>
+            <div class="t3-status mono">4:25 PM</div>
+            <div class="t3-meta"><span class="tv">FOX</span><span class="ven">Soldier Field</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="tag">Standings (matching treatment)</div>
+        <div class="ext-head"><h4>AFC East</h4></div>
+        <div class="t3-card">
+          <div class="t1-wrap">
+            <table class="t3-stand-table">
+              <thead>
+                <tr><th>Team</th><th>W</th><th>L</th><th>PCT</th><th>DIFF</th><th>STRK</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="team-cell"><span class="rk mono">1</span><span class="dot-logo" style="background:#00338d">BUF</span> Bills</span></td>
+                  <td class="mono muted">12</td><td class="mono muted">3</td><td class="mono">.800</td><td class="mono win">+142</td><td class="mono muted">W4</td>
+                </tr>
+                <tr>
+                  <td><span class="team-cell"><span class="rk mono">2</span><span class="dot-logo" style="background:#008e97">MIA</span> Dolphins</span></td>
+                  <td class="mono muted">8</td><td class="mono muted">7</td><td class="mono">.533</td><td class="mono live">-11</td><td class="mono muted">W1</td>
+                </tr>
+                <tr>
+                  <td><span class="team-cell"><span class="rk mono">3</span><span class="dot-logo" style="background:#125740">NYJ</span> Jets</span></td>
+                  <td class="mono muted">5</td><td class="mono muted">10</td><td class="mono">.333</td><td class="mono live">-64</td><td class="mono muted">L2</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

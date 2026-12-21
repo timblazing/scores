@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Card, ErrorState, Loading, Logo, Segmented } from '@/components/ui'
+import { ErrorState, Loading, Logo, Segmented } from '@/components/ui'
 import { getStandings, type LeagueId, type StandingGroup, type StandingRow } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { useLeague } from '@/lib/sports'
@@ -57,7 +57,7 @@ function Standings({ league }: { league: LeagueId }) {
   const shown: View = seeded ? view : 'divisions'
 
   return (
-    <div className="space-y-4 px-3 pt-4 lg:px-0 lg:pt-6">
+    <div className="space-y-6 px-3 pt-4 lg:px-0 lg:pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {q.data && q.data.length > 1 && (
           <Segmented className="max-sm:w-full" value={String(conf)} onChange={(v) => setConf(Number(v))} options={q.data.map((c, i) => ({ value: String(i), label: c.short }))} />
@@ -91,27 +91,28 @@ function Seeds({ conf, league }: { conf: StandingGroup; league: LeagueId }) {
 function Conference({ conf, league }: { conf?: StandingGroup; league: LeagueId }) {
   if (!conf) return null
   return (
-    <>
+    <div className="space-y-8">
       {conf.groups.map((g) => (
-        <Card key={g.name} title={conf.groups.length > 1 ? g.name : undefined}>
+        <section key={g.name}>
+          {conf.groups.length > 1 && <h2 className="border-b border-line-strong px-1 pb-2 text-[14px] font-semibold text-fg">{g.name}</h2>}
           <Table rows={g.rows} league={league} cut={league === 'nba' ? 6 : undefined} />
-        </Card>
+        </section>
       ))}
-    </>
+    </div>
   )
 }
 
 function Table({ rows, league, cut }: { rows: StandingRow[]; league: LeagueId; cut?: number }) {
   const { isFav } = useFavorites()
   const cols = COLS[league]
-  const table = (
-    <div className="no-scrollbar overflow-x-auto pb-1.5">
+  return (
+    <div className="no-scrollbar overflow-x-auto">
       <table className="w-full text-[14px]">
         <thead>
-          <tr className="font-mono text-[11px] text-faint">
-            <th className="py-2 pl-4 text-left font-normal">Team</th>
+          <tr className="border-b border-line font-mono text-[11px] tracking-[0.04em] text-faint uppercase">
+            <th className="py-2.5 pl-1 text-left font-normal">Team</th>
             {cols.map((c) => (
-              <th key={c.key} className={clsx('w-14 px-2 py-2 text-right font-normal last:w-16 last:pr-4', c.wide && 'hidden sm:table-cell')}>
+              <th key={c.key} className={clsx('w-14 px-2 py-2.5 text-right font-normal last:w-16 last:pr-1', c.wide && 'hidden sm:table-cell')}>
                 {c.label}
               </th>
             ))}
@@ -122,10 +123,16 @@ function Table({ rows, league, cut }: { rows: StandingRow[]; league: LeagueId; c
             const line = cut != null && i === cut
             const diff = Number(r.stats.differential)
             return (
-              <tr key={r.team.id} className={clsx('border-t hover:bg-hover', line ? 'border-dashed border-[#4a4a4a]' : 'border-line')}>
-                <td className="py-2 pl-4">
+              <tr
+                key={r.team.id}
+                className={clsx(
+                  'border-t transition-colors hover:bg-surface/80 last:border-b last:border-b-line',
+                  line ? 'border-dashed border-t-[#4a4a4a]' : 'border-t-line',
+                )}
+              >
+                <td className="py-2.5 pl-1">
                   <Link to={`/${league}/team/${r.team.id}`} className="flex items-center gap-2.5">
-                    <span className="w-4 text-right font-mono text-[11px] text-faint">{i + 1}</span>
+                    <span className="w-4 text-right font-mono text-[11px] text-faint tnum">{i + 1}</span>
                     <Logo src={r.team.logo} alt="" size={20} />
                     <span className="font-medium whitespace-nowrap">
                       <span className="sm:hidden">{r.team.abbr}</span>
@@ -139,7 +146,7 @@ function Table({ rows, league, cut }: { rows: StandingRow[]; league: LeagueId; c
                   <td
                     key={c.key}
                     className={clsx(
-                      'px-2 py-2 text-right font-mono text-[13px] whitespace-nowrap text-muted last:pr-4',
+                      'px-2 py-2.5 text-right font-mono text-[13px] whitespace-nowrap text-muted tnum last:pr-1',
                       c.wide && 'hidden sm:table-cell',
                       (c.key === 'winPercent' || c.key === 'vs. Conf.') && 'text-fg',
                       c.key === 'differential' && (diff > 0 ? 'text-win' : diff < 0 ? 'text-live' : ''),
@@ -155,5 +162,4 @@ function Table({ rows, league, cut }: { rows: StandingRow[]; league: LeagueId; c
       </table>
     </div>
   )
-  return cut === 7 ? <Card>{table}</Card> : table
 }
