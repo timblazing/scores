@@ -63,7 +63,7 @@ export function MoreLink({ label, onPress }: { label: string; onPress: () => voi
     <>
       <Divider />
       <Pressable onPress={onPress} style={({ pressed }) => ({ paddingVertical: 13, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: '#5aa9ff' }}>{label}</Text>
+        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.live }}>{label}</Text>
       </Pressable>
     </>
   )
@@ -564,7 +564,7 @@ export function LastFive({ raw, game }: { raw: Any; game: Game }) {
                     <Logo src={teamLogo(game.league, e.opponent?.abbreviation, 32, e.opponent?.id)} size={18} />
                     <Text style={{ flex: 1, marginLeft: 6, fontSize: 13 }}>{e.opponent?.abbreviation}</Text>
                     <Text tnum style={{ fontSize: 13 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: e.gameResult === 'W' ? colors.win : e.gameResult === 'L' ? colors.live : colors.muted }}>{e.gameResult}</Text> {e.score}
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: e.gameResult === 'W' ? colors.win : e.gameResult === 'L' ? colors.bad : colors.muted }}>{e.gameResult}</Text> {e.score}
                     </Text>
                   </Pressable>
                 </Link>
@@ -644,7 +644,7 @@ export function Injuries({ raw, game }: { raw: Any; game: Game }) {
                       <Muted numberOfLines={1} style={{ fontSize: 12 }}>{[i.details?.type, i.details?.detail].filter(Boolean).join(' · ') || i.type?.description}</Muted>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={{ fontSize: 13, fontWeight: '500', color: /out|injured reserve/i.test(i.status) ? colors.live : colors.warn }}>{i.status}</Text>
+                      <Text style={{ fontSize: 13, fontWeight: '500', color: /out|injured reserve/i.test(i.status) ? colors.bad : colors.warn }}>{i.status}</Text>
                       {i.details?.returnDate ? <Text style={{ fontSize: 11, color: colors.faint }}>Est. {monthDay(i.details.returnDate)}</Text> : null}
                     </View>
                   </Pressable>

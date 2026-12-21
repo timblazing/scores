@@ -1,10 +1,9 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { ChevronDown } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router'
-import { GameGroup } from '@/components/GameRow'
-import { Empty, ErrorState, PeriodStepper } from '@/components/ui'
+import { cardGrid, GameGroup, gameKey } from '@/components/GameRow'
+import { Empty, ErrorState, PageHeader, PeriodStepper } from '@/components/ui'
 import { getScoreboard, getTeamSchedule, isLeague, LEAGUE_IDS, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { addDays, dayLabel, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
@@ -45,49 +44,61 @@ function Scores({ view }: { view: View }) {
     setParams(next, { replace: true })
   }
 
+  const stepper =
+    view === 'nfl' || view === 'cfb' ? (
+      <WeekNav
+        key={view}
+        league={view}
+        week={params.get('w')}
+        seasonType={params.get('st')}
+        onWeek={(w, st) => update({ w, st })}
+        onReset={() => update({ w: null, st: null })}
+      />
+    ) : (
+      <DateNav value={date} onChange={(d) => update({ d: d === todayYmd() ? null : d })} />
+    )
+  // Home gets a page title for the day; a sport page already has its name and tabs above.
+  const header =
+    view === 'all' ? (
+      <PageHeader title={dayTitle(date)}>
+        {stepper}
+      </PageHeader>
+    ) : (
+      <div className="px-4 pt-5 pb-6 lg:px-0 lg:pt-8 lg:pb-10">{stepper}</div>
+    )
+
+  return view === 'all' && date === todayYmd() ? (
+    <FollowingFeed header={header} />
+  ) : view === 'nfl' || view === 'cfb' ? (
+    <WeekGames key={view} league={view} week={params.get('w')} seasonType={params.get('st')} header={header} />
+  ) : (
+    <DayGames date={date} leagues={view === 'all' ? LEAGUE_IDS : [view]} header={header} />
+  )
+}
+
+type Header = ReactNode
+type GroupProps = { title: string; games: Game[]; live?: boolean; action?: ReactNode }
+
+const dayTitle = (date: string) => {
+  const label = dayLabel(date)
+  return label === 'Today' || label === 'Yesterday' || label === 'Tomorrow' ? label : fromYmd(date).toLocaleDateString(undefined, { weekday: 'long' })
+}
+
+/** The page's sections, one per row, 48px apart on desktop. */
+function Sections({ groups }: { groups: GroupProps[] }) {
   return (
-    <>
-      {view === 'all' && <h1 className="sr-only">Scores</h1>}
-      <div className={clsx('px-3 pt-4 pb-1 lg:px-0', view === 'all' ? 'lg:pt-6' : 'lg:pt-5')}>
-        {view === 'nfl' || view === 'cfb' ? (
-          <WeekNav
-            key={view}
-            league={view}
-            week={params.get('w')}
-            seasonType={params.get('st')}
-            onWeek={(w, st) => update({ w, st })}
-            onReset={() => update({ w: null, st: null })}
-          />
-        ) : (
-          <DateNav value={date} onChange={(d) => update({ d: d === todayYmd() ? null : d })} />
-        )}
-      </div>
-      <div className="space-y-2 pb-4">
-        {view === 'all' && date === todayYmd() ? (
-          <FollowingFeed />
-        ) : view === 'nfl' || view === 'cfb' ? (
-          <WeekGames key={view} league={view} week={params.get('w')} seasonType={params.get('st')} />
-        ) : (
-          <DayGames date={date} leagues={view === 'all' ? LEAGUE_IDS : [view]} />
-        )}
-      </div>
-    </>
+    <div className="space-y-10 lg:space-y-12">
+      {groups.map((g) => (
+        <Group key={g.title} {...g} />
+      ))}
+    </div>
   )
 }
 
 export function DateNav({ value, onChange }: { value: string; onChange: (d: string) => void }) {
   const step = (n: number) => onChange(ymd(addDays(fromYmd(value), n)))
   const today = todayYmd()
-  const relative = dayLabel(value)
-  const isRelative = relative === 'Today' || relative === 'Yesterday' || relative === 'Tomorrow'
-  const label = isRelative ? (
-    <>
-      <span>{relative}</span>
-      <span className="ml-1.5 font-mono text-[12px] font-normal text-faint">{shortDate(value)}</span>
-    </>
-  ) : (
-    fromYmd(value).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-  )
+  const label = fromYmd(value).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 
   return (
     <PeriodStepper
@@ -115,7 +126,7 @@ const byState = (a: Game, b: Game) => {
   return rank[a.state] - rank[b.state] || a.date.localeCompare(b.date)
 }
 
-function DayGames({ date, leagues }: { date: string; leagues: LeagueId[] }) {
+function DayGames({ date, leagues, header }: { date: string; leagues: LeagueId[]; header: Header }) {
   const q = useQuery({
     queryKey: ['day', date, leagues],
     queryFn: () => Promise.all(leagues.map((l) => getScoreboard(l, { date }))),
@@ -133,25 +144,34 @@ function DayGames({ date, leagues }: { date: string; leagues: LeagueId[] }) {
     { title: 'Live', games: live, live: true },
     ...leagues.map((l) => ({ title: leagues.length > 1 ? LEAGUES[l].name : 'Games', games: rest.filter((g) => g.league === l) })),
   ].filter((g) => g.games.length)
-  if (q.isPending) return <ListLoading />
-  if (q.isError) return <div className="p-3 lg:px-0"><ErrorState error={q.error} retry={q.refetch} /></div>
-  if (!groups.length)
-    return <div className="p-3 lg:px-0"><Empty>No {leagues.length > 1 ? '' : `${LEAGUES[leagues[0]].name} `}games {dayLabel(date) === 'Today' ? 'today' : `on ${shortDate(date)}`}.</Empty></div>
-  return <>{groups.map((g) => <Group key={g.title} {...g} />)}</>
+  return (
+    <>
+      {header}
+      {q.isPending ? (
+        <ListLoading />
+      ) : q.isError ? (
+        <div className="px-3 lg:px-0"><ErrorState error={q.error} retry={q.refetch} /></div>
+      ) : !groups.length ? (
+        <div className="px-3 lg:px-0"><Empty>No {leagues.length > 1 ? '' : `${LEAGUES[leagues[0]].name} `}games {dayLabel(date) === 'Today' ? 'today' : `on ${shortDate(date)}`}.</Empty></div>
+      ) : (
+        <Sections groups={groups} />
+      )}
+    </>
+  )
 }
 
 export function ListLoading() {
   return (
-    <div className="grid gap-1 p-3 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 lg:px-0" aria-busy="true" aria-label="Loading">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="h-[66px] animate-pulse rounded-card bg-surface" />
+    <div className={clsx(cardGrid, 'px-3 lg:px-0')} aria-busy="true" aria-label="Loading">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="h-[123px] animate-pulse rounded-card border border-line bg-panel" />
       ))}
     </div>
   )
 }
 
 /** Phones show three games a group with "See all"; wider screens show every game. */
-function Group({ title, games, live }: { title?: string; games: Game[]; live?: boolean }) {
+function Group({ title, games, live, action }: GroupProps) {
   const desktop = useIsDesktop()
   const [expanded, setExpanded] = useState(false)
   const collapsible = !desktop && games.length > 4
@@ -161,18 +181,21 @@ function Group({ title, games, live }: { title?: string; games: Game[]; live?: b
       live={live}
       games={collapsible && !expanded ? games.slice(0, 3) : games}
       href={gameHref}
+      columns={clsx(cardGrid, 'px-3 lg:px-0')}
       action={
         collapsible ? (
-          <button className="-my-2 min-h-8 text-[12px] text-muted hover:text-fg" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <button className="-my-2 min-h-8" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             {expanded ? 'See less' : `See all ${games.length}`}
           </button>
-        ) : undefined
+        ) : (
+          action
+        )
       }
     />
   )
 }
 
-function FollowingFeed() {
+function FollowingFeed({ header }: { header: Header }) {
   const { leagues } = useSettings()
   const { favs } = useFavorites()
   const today = todayYmd()
@@ -212,22 +235,28 @@ function FollowingFeed() {
   const loaded = queries.some((r) => r.data)
   const pending = near.some((r) => r.isPending) || schedules.some((r) => r.isPending)
   const retry = () => failed.forEach((r) => r.refetch())
+  // Live games lift out of their sports into their own section, after Following.
+  const followingKeys = new Set(following.map(gameKey))
+  const live = groups.flatMap((g) => g.games).filter((g) => g.state === 'in' && !followingKeys.has(gameKey(g)))
+  const sections: GroupProps[] = [
+    { title: 'Following', games: following },
+    { title: 'Live', games: live, live: true },
+    ...groups.map((group) => ({ title: LEAGUES[group.league].name, games: group.games.filter((g) => !live.includes(g)) })),
+  ].filter((g) => g.games.length)
   return (
     <>
-      {failed.length > 0 && !loaded && !pending && <div className="p-3 lg:px-0"><ErrorState error={failed[0].error} retry={retry} /></div>}
-      {following.length > 0 && <Group title="Following" games={following} />}
-      {pending && !following.length && !groups.length && <ListLoading />}
+      {header}
+      {failed.length > 0 && !loaded && !pending && <div className="px-3 lg:px-0"><ErrorState error={failed[0].error} retry={retry} /></div>}
+      {pending && !sections.length && <ListLoading />}
+      <Sections groups={sections} />
       {unscheduled.length > 0 && !schedules.some((r) => r.isPending || r.isError) && (
-        <p className="px-5 pt-3 text-[12px] text-faint lg:px-1">{unscheduled.map((f) => f.name).join(', ')} · Awaiting the next scheduled game.</p>
+        <p className="px-4 pt-6 text-label text-ink-muted lg:px-0">{unscheduled.map((f) => f.name).join(', ')} · Awaiting the next scheduled game.</p>
       )}
-      {groups.map((group) => (
-        <Group key={group.league} title={LEAGUES[group.league].name} games={group.games} />
-      ))}
-      {!favs.length && !pending && <p className="px-5 pt-4 text-[12px] text-faint lg:px-1">Follow teams in Settings to pin their games to the top.</p>}
+      {!favs.length && !pending && <p className="px-4 pt-6 text-label text-ink-muted lg:px-0">Follow teams in Settings to pin their games to the top.</p>}
       {failed.length > 0 && loaded && (
-        <p className="px-5 pt-4 text-[12px] text-muted lg:px-1">
+        <p className="px-4 pt-6 text-label text-ink-soft lg:px-0">
           Some games couldn’t load from ESPN.{' '}
-          <button onClick={retry} className="font-medium text-fg hover:underline">
+          <button onClick={retry} className="font-medium text-ink hover:underline">
             Try again
           </button>
         </p>
@@ -266,37 +295,16 @@ export function WeekNav({
   const active = weeks[at]
   const isCurrent = !week || (activeWeek === currentWeek && activeType === currentType)
 
-  const [open, setOpen] = useState(false)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const activeEl = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')
-    activeEl?.scrollIntoView({ block: 'nearest' })
-    const onPointer = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('mousedown', onPointer)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('mousedown', onPointer)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
   const step = (n: number) => {
     const w = weeks[at + n]
     if (w) onWeek(w.week, w.seasonType)
   }
 
-  const text = active?.label ?? (current.isPending ? 'Loading…' : 'This week')
+  const label = active?.label ?? (current.isPending ? 'Loading…' : 'This week')
 
   return (
     <PeriodStepper
+      label={label}
       onPrev={() => step(-1)}
       onNext={() => step(1)}
       canPrev={at > 0}
@@ -304,57 +312,11 @@ export function WeekNav({
       prevLabel="Previous week"
       nextLabel="Next week"
       reset={!isCurrent && currentWeek ? { label: 'This week', onClick: () => (onReset ? onReset() : onWeek(currentWeek, currentType)) } : undefined}
-    >
-      <div ref={wrapRef} className="relative">
-        <button
-          type="button"
-          disabled={!weeks.length}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="flex h-8 min-w-[140px] items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium whitespace-nowrap text-fg transition-colors hover:bg-hover disabled:pointer-events-none"
-        >
-          <span>{text}</span>
-          {weeks.length > 0 && <ChevronDown size={13} className={clsx('text-faint transition-transform', open && 'rotate-180')} />}
-        </button>
-        {open && weeks.length > 0 && (
-          <div
-            ref={listRef}
-            role="listbox"
-            aria-label="Select week"
-            className="thin-scrollbar absolute top-full left-1/2 z-40 mt-2 max-h-72 w-56 -translate-x-1/2 overflow-y-auto rounded-xl border border-line-strong bg-surface p-1 shadow-pop"
-          >
-            {weeks.map((w) => {
-              const on = w.week === activeWeek && w.seasonType === activeType
-              return (
-                <button
-                  key={w.seasonType + w.week}
-                  type="button"
-                  role="option"
-                  aria-selected={on}
-                  onClick={() => {
-                    setOpen(false)
-                    if (w.week === currentWeek && w.seasonType === currentType && onReset) onReset()
-                    else onWeek(w.week, w.seasonType)
-                  }}
-                  className={clsx(
-                    'flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors',
-                    on ? 'bg-raised font-medium text-fg' : 'text-fg-2 hover:bg-hover hover:text-fg',
-                  )}
-                >
-                  <span className="truncate">{w.label}</span>
-                  <span className="shrink-0 font-mono text-[11px] text-faint">{w.detail}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
-      </div>
-    </PeriodStepper>
+    />
   )
 }
 
-function WeekGames({ league, week, seasonType }: { league: LeagueId; week: string | null; seasonType: string | null }) {
+function WeekGames({ league, week, seasonType, header }: { league: LeagueId; week: string | null; seasonType: string | null; header: Header }) {
   const current = useQuery(currentWeekQuery(league))
   const selected = useQuery({
     queryKey: ['sb', league, week, seasonType, current.data?.year],
@@ -383,8 +345,18 @@ function WeekGames({ league, week, seasonType }: { league: LeagueId; week: strin
   ].filter((g) => g.games.length)
 
   const q = week ? selected : current
-  if (q.isPending) return <ListLoading />
-  if (q.isError) return <div className="p-3 lg:px-0"><ErrorState error={q.error} retry={q.refetch} /></div>
-  if (!groups.length) return <div className="p-3 lg:px-0"><Empty>No games scheduled this week.</Empty></div>
-  return <>{groups.map((g) => <Group key={g.title} {...g} />)}</>
+  return (
+    <>
+      {header}
+      {q.isPending ? (
+        <ListLoading />
+      ) : q.isError ? (
+        <div className="px-3 lg:px-0"><ErrorState error={q.error} retry={q.refetch} /></div>
+      ) : !groups.length ? (
+        <div className="px-3 lg:px-0"><Empty>No games scheduled this week.</Empty></div>
+      ) : (
+        <Sections groups={groups} />
+      )}
+    </>
+  )
 }

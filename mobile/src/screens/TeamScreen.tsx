@@ -129,7 +129,7 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '600' }}>{opp.abbr}</Text>
         {g.state === 'post' ? (
           <Text tnum style={{ fontSize: 14 }}>
-            <Text style={{ fontWeight: '700', color: won ? colors.win : colors.live }}>{won ? 'W' : 'L'} </Text>
+            <Text style={{ fontWeight: '700', color: won ? colors.win : colors.bad }}>{won ? 'W' : 'L'} </Text>
             {us.score}-{opp.score}
           </Text>
         ) : g.state === 'in' ? (
@@ -172,7 +172,7 @@ function Roster({ league, id, nonce }: { league: LeagueId; id: string; nonce: nu
                   <View style={{ flex: 1 }}>
                     <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '500' }}>
                       {a.displayName}
-                      {a.injuries?.length > 0 ? <Text style={{ fontSize: 11, fontWeight: '700', color: colors.live }}>  {a.injuries[0].status === 'Out' ? 'O' : a.injuries[0].status?.[0]}</Text> : null}
+                      {a.injuries?.length > 0 ? <Text style={{ fontSize: 11, fontWeight: '700', color: colors.bad }}>  {a.injuries[0].status === 'Out' ? 'O' : a.injuries[0].status?.[0]}</Text> : null}
                     </Text>
                     <Muted style={{ fontSize: 12 }}>{[a.jersey && `#${a.jersey}`, a.position?.abbreviation, a.displayHeight, a.displayWeight].filter(Boolean).join(' · ')}</Muted>
                   </View>

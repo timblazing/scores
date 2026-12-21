@@ -69,7 +69,7 @@ export default function PlayerScreen() {
               <Text style={{ fontSize: 13, color: 'rgba(245,245,245,0.7)' }}>{[a.jersey && `#${a.jersey}`, a.position?.displayName ?? a.position?.abbreviation].filter(Boolean).join(' · ')}</Text>
             </View>
             {injury ? (
-              <Text style={{ marginTop: 6, fontSize: 12, fontWeight: '500', color: colors.live }}>
+              <Text style={{ marginTop: 6, fontSize: 12, fontWeight: '500', color: colors.bad }}>
                 {injury.status}
                 {injury.details?.type ? ` · ${injury.details.type}` : ''}
               </Text>

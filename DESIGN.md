@@ -1,91 +1,180 @@
-# Scores website design
+---
+version: alpha
+name: Scores
+description: Dark scoreboard for NFL, college football and NBA. Black ground, flat outlined panels, white ink in steps, one blue accent that also marks live games.
+colors:
+  ground: "#000000"
+  panel: "#111111"
+  raised: "#171717"
+  control: "rgba(255,255,255,0.1)"
+  selected: "#242424"
+  hover: "rgba(255,255,255,0.04)"
+  line: "rgba(255,255,255,0.07)"
+  line-strong: "rgba(255,255,255,0.14)"
+  ink: "#ffffff"
+  ink-soft: "rgba(255,255,255,0.6)"
+  ink-muted: "#999999"
+  ink-faint: "#666666"
+  on-ink: "#000000"
+  accent: "#0099ff"
+  accent-hover: "#33adff"
+  accent-soft: "rgba(0,153,255,0.12)"
+  live: "{colors.accent}"
+  good: "#00bb88"
+  good-soft: "rgba(0,187,136,0.12)"
+  warn: "#f7b95c"
+  bad: "#ff5a4f"
+typography:
+  display:
+    fontFamily: Outfit
+    fontSize: 54px
+    fontWeight: 500
+    lineHeight: 1.1
+    letterSpacing: -0.03em
+  sans:
+    fontFamily: Inter
+    fontFeature: '"cv05", "cv11", "ss03", "ss07"'
+  mono:
+    fontFamily: JetBrains Mono
+  title:
+    fontFamily: Outfit
+    fontSize: 24px
+    fontWeight: 500
+    lineHeight: 1.1
+    letterSpacing: -0.03em
+  section:
+    fontFamily: Outfit
+    fontSize: 20px
+    fontWeight: 500
+    lineHeight: 1.1
+    letterSpacing: -0.03em
+  score:
+    fontFamily: Outfit
+    fontSize: 28px
+    fontWeight: 500
+    lineHeight: 1
+    letterSpacing: -0.03em
+  lead:
+    fontFamily: Inter
+    fontSize: 18px
+    letterSpacing: -0.011em
+  body:
+    fontFamily: Inter
+    fontSize: 15px
+    lineHeight: 22px
+    letterSpacing: -0.007em
+  ui:
+    fontFamily: Inter
+    fontSize: 14px
+    lineHeight: 1.4
+    letterSpacing: -0.007em
+  label:
+    fontFamily: Inter
+    fontSize: 13px
+  caption:
+    fontFamily: JetBrains Mono
+    fontSize: 12px
+  heading:
+    fontFamily: Outfit
+    fontSize: 44px
+    fontWeight: 500
+    lineHeight: 1.1
+    letterSpacing: -0.03em
+rounded:
+  chip: 6px
+  control: 8px
+  card: 15px
+  frame: 20px
+  pill: 100px
+components:
+  game-card:
+    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.card}"
+  page-title:
+    typography: "{typography.title}"
+  section-heading:
+    typography: "{typography.section}"
+  score:
+    typography: "{typography.score}"
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.on-ink}"
+    rounded: "{rounded.control}"
+  button-secondary:
+    backgroundColor: "{colors.control}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+  button-accent:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+omitted:
+  - section: spacing
+    reason: "Layout uses Tailwind's default spacing scale; the canvas spacing steps are applied as values, not tokens."
+---
 
-The website (`src/`) is a dark, quiet scoreboard: charcoal surfaces, near-white text, monospace numbers, and color used only for meaning (live, win, team colors). Tokens live in `src/index.css` (`@theme`). Components live in `src/components/ui.tsx` and `src/components/Layout.tsx`. The iOS app (`mobile/`) has its own native look and isn't covered here.
+# Scores design
 
-## Tokens
+## Overview
 
-### Color
+Scores is a dark, quiet scoreboard for the website (`src/`) and the iOS app (`mobile/`). It follows the Scores design system canvas: a black ground, flat panels outlined by a hairline, white ink stepped down for hierarchy, Outfit for titles and scores, Inter for everything else, and JetBrains Mono for clocks and small numbers. Colour carries meaning only. The website uses the tokens directly (Tailwind `@theme` in `src/index.css`, same names as the canvas). The iOS app uses the same colours (`mobile/src/theme.ts`) but keeps native fonts and controls.
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `bg` | #181818 | Page ground |
-| `sidebar` | #141414 | Top bar, Team split-view list pane |
-| `well` | #121212 | Inputs, inset areas |
-| `surface` | #1c1c1c | Cards |
-| `raised` | #242424 | Active pill, selected item, avatar fallback |
-| `hover` | #1f1f1f | Row hover |
-| `line` | #282828 | Card borders, dividers |
-| `line-strong` | #333333 | Inputs, menus, dashed empty states |
-| `fg` | #eeeeee | Primary text |
-| `fg-2` | #c4c4c4 | Secondary values |
-| `muted` | #a4a4a4 | Inactive nav, losing team |
-| `faint` | #808080 | Captions, column headers, metadata |
-| `dim` | #5e5e5e | Disabled, chart guides |
-| `live` | #f0695a | Live clock and live dot only |
-| `win` | #3ec46d | Positive results |
-| `warn` | #f0943c | Warnings |
-| `accent` | #3b7bff | Focus rings, links that need one |
+## Colors
 
-Don't add one-off hexes. A new color becomes a token here and in `@theme`. Team colors come from ESPN data, run through `readable()`.
+- `ground` is the page; `panel` is every card, the app bar and the split-view list pane; `raised` is a field inside a panel; `selected` is the active pill or row; `control` fills secondary buttons, the day stepper and segmented tracks.
+- Text steps down through `ink`, `ink-soft` (secondary text, inactive nav, the losing team after the final), `ink-muted` (metadata, captions) and `ink-faint` (records, broadcast names, disabled).
+- `accent` is the one accent in a view: live games (`live` is an alias), focus rings, and commit actions. Don't add a second accent colour.
+- `good`, `warn` and `bad` are for status only: wins and positive margins, warnings and questionable players, losses, injuries, errors and destructive actions. Never use `live` for a loss.
+- Team colours stay out of the chrome. They appear only in data (the field graphic, team and player page headers) through `readable()`.
+- Don't add one-off hexes. A new colour becomes a token on the canvas, in `@theme` and in `mobile/src/theme.ts`.
 
-### Type
+## Typography
 
-Mona Sans for text and Geist Mono for numbers, clocks, column headers and small labels. Sizes are px:
+- Inter is set with stylistic sets `cv05`, `cv11`, `ss03` and `ss07` on the root; the self-hosted Inter subset keeps them.
+- Page titles use `title` (the `PageHeader`, a sport's name). Section headings use `section`. Product pages never use `heading` or `display` sizes; those are for marketing only.
+- Scores and big stat values use the `score` utility (Outfit, tabular figures). Game cards set scores at `score` size; the game hero scales them up.
+- Clocks, records, broadcast names and table headers are mono at `caption` size.
+- Weights never go above 600. Titles are 500; card titles are 600 Inter.
+- Headings carry no game counts and no links to other pages. The only control beside a section heading is the phone "See all".
 
-| Size | Use |
-| --- | --- |
-| 24 | Page title (`PageHeader`, the sport's name on desktop), tracking −0.02em |
-| 22–30 | Big numbers (scores, leader values), mono, `tabular-nums` |
-| 15 | Prominent names (lead row, list rows on phone) |
-| 14 | Card titles (semibold), body rows |
-| 13 | Secondary rows, controls, sub-lines |
-| 12 | Metadata, team abbreviations |
-| 11 | Mono column headers and ranks, uppercase captions |
+## Layout
 
-Weights: 600 for titles and emphasis, 500 for names and nav, 400 for the rest.
-
-### Shape and depth
-
-- Radius: `rounded-card` (12px) for cards, 8px (`rounded-lg`) for buttons and inputs, 12px (`rounded-xl`) for menus.
-- Shadows: `shadow-card` on every card; `shadow-thumb` on the active segment or pill; `shadow-btn` through the `btn` utility; `shadow-pop` on menus and popovers.
-- Every card has a 1px `line` border.
-
-### Spacing and layout
-
-- Content column: `max-w-5xl`, `lg:px-8`. Phone gutters are 12px (`px-3`) around cards and 16px (`px-4`) inside them.
-- Gaps of 16px between cards (`gap-4`, `space-y-4`).
-- One bar: a floating content-width island inside `--app-bar` (60px phone, 64px desktop), aligned with `max-w-5xl` (`lg:px-8`) on desktop and 12px gutters on phone. A sticky row under it (Game/Team/Player tabs) uses the `top-bar` utility.
-- Lists of games are card grids: one card with dividers on phones, 2 columns from 640px, 3 from 1024px. A game opens its own page.
+- Content sits in the `page` container (`max-w-page`) with 40px desktop gutters and 12–16px phone gutters.
+- Home and sport Scores pages: `PageHeader` (Home only, the day's name with no lead line), then Following, Live, then each sport (or each day for football). Every section starts its own row; sections are 48px apart on desktop and 40px on phones.
+- Game cards are 4 across on desktop with 15px gaps, 2 across on tablets, and stacked one per row 8px apart on phones.
+- On phones a section with more than four games shows three and a "See all N" button.
+- Schedule lists each day under a `section` heading as compact matchup cards, two across on desktop: teams and scores on the left, status and channel in a narrow column on the right.
 - Only Team is a split view (list left, detail right from 1024px). No page has a sidebar.
+- Routes: `/:league` (Scores), `/:league/:section` (Schedule, Standings, Stats), `/:league/game/:id`, `/:league/team/:id`, `/:league/player/:id`.
 
-## Navigation
+## Elevation & Depth
 
-- **Top bar:** a floating rounded island (`rounded-card`, `bg-sidebar/95`, `border-line`) matching the content column width: the borderless Scores scoreboard mark (home: today's games across followed leagues), one link per sport (NFL, CFB, NBA) as pills, and search and settings on the right as ghost icons (no fill or border until hover). Search is an icon because it only opens the ⌘K dialog. On phones, the same island shows the logo mark. There is no bottom tab bar.
-- **Sport page:** each sport link opens one page, `/:league`, headed by the sport's name (desktop) and underline tabs for Scores, Schedule, Standings and Stats. The tabs sit in the page, not in a second bar, and scroll with it. Scores is the default tab.
-- Routes: `/:league` (Scores), `/:league/:section`, plus `/:league/game/:id`, `/:league/team/:id` and `/:league/player/:id`. Old `/:league/scores` and `/:league/teams` paths redirect to `/:league` and `/:league/standings`.
-- **Logo:** a white scoreboard reading 0:0 (`public/icon.svg` on a black rounded square for favicon/app icons; rendered directly without background or border in the web top bar).
+- Cards are flat: a 1px `line` border on `panel`, no drop shadow. Hover raises the border to `line-strong` or the fill one step; there is no hover transition.
+- Only menus and popovers cast a shadow (`shadow-pop`).
+- Focus is a 2px `accent` outline with a 2px offset.
+
+## Shapes
+
+- `card` for cards and the phone app bar, `frame` for the desktop app bar, `control` for buttons, pills, inputs and the day stepper, `chip` for segments and small inner buttons, `pill` for round icon buttons.
+- Team logos stand on their own with no backing circle or border; a missing logo leaves its space empty.
 
 ## Components
 
-- **PageHeader:** a 24px h1 with controls on the right, for pages outside a sport (Settings, Not found). Sport tabs don't repeat the tab's name as a title.
-- **PeriodStepper:** a compact single-period navigator (`< Label >`) used for day navigation on Home and NBA Scores and week navigation on football Scores and Schedule (with a dropdown week picker and an optional `Today` / `This week` reset button when navigated away).
-- **Game hero:** one card with both teams, each end tinted with its team colour; logos, names and scores step down on phones (scores 34px, 52px from 640px). Under it, underline tabs once the game starts. Before it starts, a Matchup card joins win chance and the lines (spread, total, moneyline).
-- **Tables:** Standings uses open hairline tables directly on `bg` (no outer card box), with division headings above a `line-strong` rule, uppercase 11px mono `thead` labels, `line` row dividers, and subtle `hover:bg-surface/80` highlights.
-- **Schedule:** day headings sit outside above quiet `rounded-card` surfaces (`bg-surface`, `border-line`, `divide-y divide-line`) with stacked 2-line matchup rows (teams + scores/records, centered status/time, right-aligned TV and venue) and no column headers or extra badges.
-- **Card:** a bordered surface with an optional 14px semibold title row and an action on the right (a count, a link). Lists inside use `divide-y divide-line` and 16px side padding.
-- **Rows:** hover is `bg-hover`. Numbers are mono. A losing side is `muted`. The live clock is `live`. A followed team gets a small ★.
-- **Segmented and Tabs:** segmented for 2–4 view switches inside a page; underline tabs for page sections (sport page, Game, Team, Player). Standings switches conference and Divisions/Playoff seeds with segmented controls.
-- **Buttons:** `btn` utility, 32px tall (`h-8` or `size-8`), 13px medium label.
-- **Inputs:** `well` fill, `line-strong` border, 36px tall, leading search icon in `faint`.
-- **States:** `Loading` skeleton blocks the height of rows; `ErrorState` names ESPN and offers Retry; `Empty` is a dashed box with one short sentence.
+- **App bar:** a floating `panel` bar the width of the content column: scoreboard mark with the "Scores" wordmark, NFL/CFB/NBA pills (`selected` when active), then a search icon (it opens the search dialog; "/" and ⌘K also open it) and a settings icon. The scoreboard mark is small, about the wordmark's cap height. On phones the wordmark hides. There is no bottom tab bar.
+- **PageHeader:** a `title` heading with controls on the right. No lead line.
+- **Day stepper (`PeriodStepper`):** a `control` pill with previous and next arrows around a 14px medium label ("Mon, Dec 21"). Football uses the same stepper with the week label ("Week 15"), with no dropdown; a grey Today / This week button appears when navigated away.
+- **Game card:** a status row (mono caption: time in `ink-muted`, live clock in `live` with a glowing dot, final in `ink-soft`; broadcast or down-and-distance on the right in `ink-faint`) over two team lines. A team line is a 28px logo, 15px medium name, mono record (hidden while live), and the score on the right. The team with the ball gets a small triangle after its name pointing back at it. Only after the final does the losing team's name and score drop to `ink-soft` and its logo to 60% opacity; nothing dims while a game is live.
+- **Section heading (`SectionHeader`):** a `section` title only. The Live heading has a live dot.
+- **Game hero:** one plain `panel` card. Each side packs toward the middle (logo, name with its follow star, then the score), so scores sit beside their teams and spare width goes to the edges. No team-colour shading.
+- **Tabs:** pills in the app bar and for small view switches (`Segmented`); underline tabs for page sections (sport page, Game, Team, Player).
+- **Buttons:** white primary (`btn-primary`), grey secondary (`btn`), accent for commit actions. 34px tall, 14px medium label.
+- **Tables:** Standings uses open hairline tables on `ground` with no outer card, division headings above a `line-strong` rule, and mono column headers.
+- **States:** `Loading` skeletons match the card height; `ErrorState` names ESPN and offers Try again; `Empty` is a dashed box with one short sentence.
 
-## Writing
+## Do's and Don'ts
 
-- Say less. A title, at most one sub-line, then the data. No explanatory paragraphs.
-- Sentence case for everything except league abbreviations.
-- Times are local (`time()`), dates read "Sunday, December 21".
-- Never show ESPN's name, logo or copy in the UI except in error messages that say where data failed to load.
-
-## Check
-
-Look at changes at 1440×900 and 393×852 with `ui-check` before calling them done.
+- Do say less: a title, then the data. Use sentence case except for league abbreviations.
+- Do show local times (`time()`).
+- Don't show ESPN's name, logo or copy in the UI except in error messages that say where data failed to load.
+- Don't put drop shadows on cards or animate hover states.
+- Check changes at 1440×900 and 393×852 with `ui-check` before calling them done.

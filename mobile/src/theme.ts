@@ -1,15 +1,21 @@
+/**
+ * Colours from the Scores design system (https://doop.design/c/QxslUxzSDu), the same tokens the
+ * website uses: black ground, flat #111 panels, white ink in steps, blue for live, green/amber/red
+ * for status only. The app keeps native fonts and controls.
+ */
 export const colors = {
-  bg: '#000000',
-  surface: '#121212',
-  raised: '#1c1c1c',
-  line: 'rgba(255,255,255,0.08)',
-  lineStrong: 'rgba(255,255,255,0.16)',
-  fg: '#f5f5f5',
-  muted: '#a1a1a1',
-  faint: '#6b6b6b',
-  live: '#ff453a',
-  win: '#30d158',
-  warn: '#fcba00',
+  bg: '#000000', // ground
+  surface: '#111111', // panel
+  raised: '#171717',
+  line: 'rgba(255,255,255,0.07)',
+  lineStrong: 'rgba(255,255,255,0.14)',
+  fg: '#ffffff', // ink
+  muted: '#999999', // ink-muted
+  faint: '#666666', // ink-faint
+  live: '#0099ff', // accent: live games
+  win: '#00bb88', // good
+  warn: '#f7b95c',
+  bad: '#ff5a4f', // losses, injuries, errors, destructive actions
 }
 
 /** Position badge colors, from sleeper-fantasy-dashboard's dark position tokens. */

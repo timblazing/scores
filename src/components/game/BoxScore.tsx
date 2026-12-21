@@ -61,14 +61,14 @@ function StatTable({ group, league, title }: { group: Any; league: string; title
   const rows = (list: Any[]) =>
     list.map((a) => (
       <tr key={a.athlete?.id} className="border-t border-line">
-        <td className="sticky left-0 z-10 max-w-[150px] bg-surface py-2 pr-2 pl-4">
+        <td className="sticky left-0 z-10 max-w-[150px] bg-panel py-2 pr-2 pl-4">
           <Link to={`/${league}/player/${a.athlete?.id}`} className="block truncate">
             <span className="font-medium">{a.athlete?.shortName ?? a.athlete?.displayName}</span>
-            <span className="ml-1.5 text-[11px] text-faint">{a.athlete?.position?.abbreviation ?? (a.athlete?.jersey ? `#${a.athlete.jersey}` : '')}</span>
+            <span className="ml-1.5 text-[11px] text-ink-muted">{a.athlete?.position?.abbreviation ?? (a.athlete?.jersey ? `#${a.athlete.jersey}` : '')}</span>
           </Link>
         </td>
         {a.didNotPlay || !a.stats?.length ? (
-          <td colSpan={labels.length} className="py-2 pr-4 text-left text-[12px] text-faint">
+          <td colSpan={labels.length} className="py-2 pr-4 text-left text-[12px] text-ink-muted">
             {a.reason ? titleCase(a.reason) : 'Did not play'}
           </td>
         ) : (
@@ -86,8 +86,8 @@ function StatTable({ group, league, title }: { group: Any; league: string; title
       <div className="no-scrollbar overflow-x-auto pb-2">
         <table className="w-full min-w-max text-[13px]">
           <thead>
-            <tr className="text-[11px] text-faint">
-              <th className="sticky left-0 z-10 bg-surface py-1.5 pl-4 text-left font-normal">{isNba ? 'Starters' : ''}</th>
+            <tr className="text-[11px] text-ink-muted">
+              <th className="sticky left-0 z-10 bg-panel py-1.5 pl-4 text-left font-normal">{isNba ? 'Starters' : ''}</th>
               {labels.map((l) => (
                 <th key={l} className="px-2 py-1.5 font-normal last:pr-4">
                   {l}
@@ -98,8 +98,8 @@ function StatTable({ group, league, title }: { group: Any; league: string; title
           <tbody>
             {rows(starters)}
             {bench.length > 0 && (
-              <tr className="border-t border-line text-[11px] text-faint">
-                <td className="sticky left-0 bg-surface pt-3 pb-1 pl-4" colSpan={1}>
+              <tr className="border-t border-line text-[11px] text-ink-muted">
+                <td className="sticky left-0 bg-panel pt-3 pb-1 pl-4" colSpan={1}>
                   Bench
                 </td>
                 <td colSpan={labels.length} />
@@ -108,7 +108,7 @@ function StatTable({ group, league, title }: { group: Any; league: string; title
             {rows(bench)}
             {group.totals?.some(Boolean) && (
               <tr className="border-t border-line-strong font-semibold">
-                <td className="sticky left-0 bg-surface py-2 pl-4">Team</td>
+                <td className="sticky left-0 bg-panel py-2 pl-4">Team</td>
                 {group.totals.map((v: string, i: number) => (
                   <td key={i} className="px-2 py-2 text-center tnum last:pr-4">
                     {v}

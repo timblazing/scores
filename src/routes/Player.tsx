@@ -41,11 +41,11 @@ export function PlayerPage() {
         <div className="relative flex items-end gap-2 px-4">
           <img src={headshot(league, id, 180)} alt={a.displayName} className="h-40 w-auto shrink-0 object-contain sm:h-48" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
           <div className="min-w-0 pb-5">
-            <div className="text-[15px] leading-tight text-fg/80">{a.firstName}</div>
-            <h1 className="text-[28px] leading-none font-semibold tracking-tight">{a.lastName}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-fg/70">
+            <div className="text-[15px] leading-tight text-ink/80">{a.firstName}</div>
+            <h1 className="font-display text-[28px] leading-none font-medium tracking-display">{a.lastName}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-ink/70">
               {a.team && (
-                <Link to={`/${league}/team/${a.team.id}`} className="flex items-center gap-1.5 font-medium text-fg">
+                <Link to={`/${league}/team/${a.team.id}`} className="flex items-center gap-1.5 font-medium text-ink">
                   <Logo src={teamLogo(league, a.team.abbreviation, 40, a.team.id)} alt="" size={18} />
                   {a.team.abbreviation}
                 </Link>
@@ -53,7 +53,7 @@ export function PlayerPage() {
               <span className="whitespace-nowrap">{[a.jersey && `#${a.jersey}`, a.position?.displayName ?? a.position?.abbreviation].filter(Boolean).join(' · ')}</span>
             </div>
             {injury && (
-              <div className="mt-1.5 text-[12px] font-medium text-live">
+              <div className="mt-1.5 text-[12px] font-medium text-bad">
                 {injury.status}
                 {injury.details?.type ? ` · ${injury.details.type}` : ''}
               </div>
@@ -61,7 +61,7 @@ export function PlayerPage() {
           </div>
         </div>
       </header>
-      <div className="sticky top-bar z-30 mb-3 bg-bg/85 backdrop-blur-xl">
+      <div className="sticky top-bar z-30 mb-3 bg-ground/85 backdrop-blur-xl">
         <Tabs
           value={tab}
           onChange={setTab}
@@ -81,7 +81,7 @@ export function PlayerPage() {
               <dl className="divide-y divide-line px-4 pb-2 text-[14px]">
                 {bio.map(([k, v]) => (
                   <div key={k} className="flex gap-4 py-2.5">
-                    <dt className="w-28 shrink-0 text-muted">{k}</dt>
+                    <dt className="w-28 shrink-0 text-ink-soft">{k}</dt>
                     <dd>{v}</dd>
                   </div>
                 ))}
@@ -107,17 +107,17 @@ function StatSplits({ stats }: { stats: Any }) {
     <Card title={stats.displayName ?? 'Stats'}>
       <div className="grid grid-cols-4 gap-2 px-4 pb-3">
         {keyIdx.map((i) => (
-          <div key={i} className="rounded-xl bg-raised px-2 py-2.5 text-center">
-            <div className="font-score text-[26px] leading-none font-medium tnum">{headline.stats[i]}</div>
-            <div className="mt-1 text-[11px] text-muted">{labels[i]}</div>
+          <div key={i} className="rounded-card bg-selected px-2 py-2.5 text-center">
+            <div className="score text-[26px]">{headline.stats[i]}</div>
+            <div className="mt-1 text-[11px] text-ink-soft">{labels[i]}</div>
           </div>
         ))}
       </div>
       <div className="no-scrollbar overflow-x-auto pb-2">
         <table className="w-full min-w-max text-[13px]">
           <thead>
-            <tr className="text-[11px] text-faint">
-              <th className="sticky left-0 bg-surface py-1.5 pl-4 text-left font-normal" />
+            <tr className="text-[11px] text-ink-muted">
+              <th className="sticky left-0 bg-panel py-1.5 pl-4 text-left font-normal" />
               {labels.map((l, i) => (
                 <th key={i} className="px-2 py-1.5 font-normal last:pr-4">
                   {l}
@@ -128,7 +128,7 @@ function StatSplits({ stats }: { stats: Any }) {
           <tbody>
             {splits.map((s) => (
               <tr key={s.displayName} className="border-t border-line">
-                <td className="sticky left-0 bg-surface py-2 pr-3 pl-4 font-medium whitespace-nowrap">{s.displayName}</td>
+                <td className="sticky left-0 bg-panel py-2 pr-3 pl-4 font-medium whitespace-nowrap">{s.displayName}</td>
                 {s.stats.map((v: string, i: number) => (
                   <td key={i} className="px-2 py-2 text-center tnum last:pr-4">
                     {v}
@@ -175,8 +175,8 @@ function GameLog({ league, id }: { league: LeagueId; id: string }) {
             <div className="no-scrollbar overflow-x-auto pb-2">
               <table className="w-full min-w-max text-[13px]">
                 <thead>
-                  <tr className="text-[11px] text-faint">
-                    <th className="sticky left-0 bg-surface py-1.5 pl-4 text-left font-normal">Game</th>
+                  <tr className="text-[11px] text-ink-muted">
+                    <th className="sticky left-0 bg-panel py-1.5 pl-4 text-left font-normal">Game</th>
                     <th className="px-2 py-1.5 text-left font-normal">Result</th>
                     {labels.map((l, i) => (
                       <th key={i} className="px-2 py-1.5 font-normal last:pr-4">
@@ -190,16 +190,16 @@ function GameLog({ league, id }: { league: LeagueId; id: string }) {
                     const e = events[r.eventId] ?? {}
                     return (
                       <tr key={r.eventId} className="border-t border-line">
-                        <td className="sticky left-0 bg-surface py-2 pr-2 pl-4 whitespace-nowrap">
+                        <td className="sticky left-0 bg-panel py-2 pr-2 pl-4 whitespace-nowrap">
                           <Link to={`/${league}/game/${r.eventId}`} className="flex items-center gap-1.5">
-                            <span className="w-10 text-faint tnum">{e.gameDate ? new Date(e.gameDate).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }) : ''}</span>
-                            <span className="w-3 text-faint">{e.atVs}</span>
+                            <span className="w-10 text-ink-muted tnum">{e.gameDate ? new Date(e.gameDate).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }) : ''}</span>
+                            <span className="w-3 text-ink-muted">{e.atVs}</span>
                             <Logo src={teamLogo(league, e.opponent?.abbreviation, 32, e.opponent?.id)} alt="" size={16} />
                             <span className="font-medium">{e.opponent?.abbreviation}</span>
                           </Link>
                         </td>
                         <td className="px-2 py-2 whitespace-nowrap tnum">
-                          <span className={clsx('mr-1 font-semibold', e.gameResult === 'W' ? 'text-win' : 'text-live')}>{e.gameResult}</span>
+                          <span className={clsx('mr-1 font-semibold', e.gameResult === 'W' ? 'text-good' : 'text-bad')}>{e.gameResult}</span>
                           {e.score}
                         </td>
                         {r.stats.map((v: string, i: number) => (
@@ -227,11 +227,11 @@ function PlayerNews({ news }: { news?: Any[] }) {
       <ul className="divide-y divide-line">
         {news.map((n) => (
           <li key={n.id ?? n.headline}>
-            <a href={n.links?.web?.href} target="_blank" rel="noreferrer" className="flex gap-3 px-4 py-3 hover:bg-raised/60">
-              {n.images?.[0]?.url && <img src={n.images[0].url} alt="" loading="lazy" className="aspect-video w-28 shrink-0 rounded-lg object-cover" />}
+            <a href={n.links?.web?.href} target="_blank" rel="noreferrer" className="flex gap-3 px-4 py-3 hover:bg-selected/60">
+              {n.images?.[0]?.url && <img src={n.images[0].url} alt="" loading="lazy" className="aspect-video w-28 shrink-0 rounded-control object-cover" />}
               <div className="min-w-0">
                 <div className="text-[14px] leading-snug font-medium">{n.headline}</div>
-                {n.published && <div className="mt-1 text-[12px] text-faint">{ago(n.published)}</div>}
+                {n.published && <div className="mt-1 text-[12px] text-ink-muted">{ago(n.published)}</div>}
               </div>
             </a>
           </li>
