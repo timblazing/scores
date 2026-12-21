@@ -76,13 +76,13 @@ export function Gamecast({ league, id, pane }: { league: LeagueId; id: string; p
   const cols = pane ? 'xl:grid-cols-[1.15fr_1fr]' : 'lg:grid-cols-[1.15fr_1fr]'
 
   return (
-    <div className={clsx('pb-8', pane ? 'pt-5' : 'pt-safe lg:pt-6')}>
+    <div className={clsx('pb-8', pane ? 'pt-5' : 'lg:pt-6')}>
       <div className={clsx('space-y-5 max-lg:pt-3', pad)}>
         <Meta game={game} pane={pane} />
         <Scoreboard game={game} />
         <Field game={game} raw={raw} />
       </div>
-      <div className={clsx('sticky z-20 mt-4 bg-bg/90 backdrop-blur-xl', pane ? 'top-0' : 'top-[env(safe-area-inset-top)] lg:top-[52px]', pad)}>
+      <div className={clsx('sticky z-20 mt-4 bg-bg/90 backdrop-blur-xl', pane ? 'top-0' : 'top-bar', pad)}>
         <Tabs value={tab} onChange={setTab} options={tabs} className="!px-0" />
       </div>
       <div className={clsx('pt-4', pad)}>

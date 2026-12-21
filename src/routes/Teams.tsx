@@ -1,87 +1,71 @@
-import { useQueries } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Card, Empty, ErrorState, FavButton, Loading, Logo, PageHeader } from '@/components/ui'
-import { getTeams, LEAGUE_IDS, LEAGUES, teamLogo, type LeagueId, type TeamLite } from '@/lib/espn'
-import { useFavorites } from '@/lib/favorites'
+import { getStandings, type LeagueId, type StandingRow } from '@/lib/espn'
+import { useLeague } from '@/lib/sports'
 
+/** One sport's teams, grouped the way its standings are: by division, or by conference in college. */
 export function TeamsPage() {
-  const results = useQueries({ queries: LEAGUE_IDS.map((l) => ({ queryKey: ['teams', l], queryFn: () => getTeams(l), staleTime: Infinity })) })
-  const { favs } = useFavorites()
-  const [q, setQ] = useState('')
-  const term = q.trim().toLowerCase()
-  const match = (t: TeamLite) => !term || [t.displayName, t.abbr, t.name].some((s) => s.toLowerCase().includes(term))
+  const league = useLeague()
+  return <Teams key={league} league={league} />
+}
+
+function Teams({ league }: { league: LeagueId }) {
+  const q = useQuery({ queryKey: ['standings', league], queryFn: () => getStandings(league), staleTime: 10 * 60_000 })
+  const [term, setTerm] = useState('')
+  const t = term.trim().toLowerCase()
+  const match = (r: StandingRow) => !t || [r.team.displayName, r.team.abbr, r.team.name].some((s) => s?.toLowerCase().includes(t))
+  const groups = (q.data ?? [])
+    .flatMap((conf) =>
+      conf.groups.map((g) => ({
+        key: conf.name + g.name,
+        // A division name already carries its conference ("AFC East"); a college conference has no divisions here.
+        title: g.name,
+        rows: [...g.rows].sort((a, b) => a.team.displayName.localeCompare(b.team.displayName)).filter(match),
+      })),
+    )
+    .filter((g) => g.rows.length)
 
   return (
     <div>
-      <PageHeader title="Teams" />
-      <div className="space-y-5 px-3 lg:px-0">
-        <label className="flex items-center gap-2 rounded-xl border border-line-strong bg-well px-3 py-2.5 shadow-[inset_0_1px_2px_rgba(0,0,0,.3)]">
-          <Search size={17} className="text-faint" />
+      <PageHeader title="Teams">
+        <label className="flex h-9 w-full items-center gap-2 rounded-lg border border-line-strong bg-well px-3 sm:w-60">
+          <Search size={15} className="text-faint" />
           <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search NFL, college, and NBA teams"
-            className="w-full bg-transparent text-[15px] outline-none placeholder:text-faint"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            placeholder="Filter teams"
+            aria-label="Filter teams"
+            className="w-full bg-transparent text-[13px] outline-none placeholder:text-faint"
             type="search"
             autoComplete="off"
           />
         </label>
-
-        {!term && (
-          <section>
-            <h2 className="mb-2 px-1 text-[15px] font-semibold">My Teams</h2>
-            {favs.length ? (
-              <Card>
-                <ul className="divide-y divide-line">
-                  {favs.map((f) => (
-                    <TeamItem key={f.league + f.id} league={f.league} id={f.id} abbr={f.abbr} name={f.name} sub={LEAGUES[f.league].name} />
-                  ))}
-                </ul>
-              </Card>
-            ) : (
-              <Empty>Star a team to pin its games to the top of Scores.</Empty>
-            )}
-          </section>
-        )}
-
-        {LEAGUE_IDS.map((l, i) => {
-          const r = results[i]
-          const teams = (r.data ?? []).filter(match)
-          if (r.data && !teams.length) return null
-          return (
-            <section key={l}>
-              <h2 className="mb-2 px-1 text-[15px] font-semibold">{LEAGUES[l].name}</h2>
-              {r.isPending && <Loading rows={3} />}
-              {r.isError && <ErrorState error={r.error} retry={r.refetch} />}
-              {teams.length > 0 && (
-                <Card>
-                  <ul className="grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0 sm:[&>li]:border-b sm:[&>li]:border-line sm:[&>li:last-child]:border-b-0 sm:[&>li:nth-last-child(2):nth-child(odd)]:border-b-0">
-                    {teams.map((t) => (
-                      <TeamItem key={t.id} league={l} id={t.id} abbr={t.abbr} name={t.displayName} />
-                    ))}
-                  </ul>
-                </Card>
-              )}
-            </section>
-          )
-        })}
-        {term && results.every((r) => r.data && !r.data.some(match)) && <Empty>No teams match "{q}".</Empty>}
+      </PageHeader>
+      <div className="px-3 lg:px-0">
+        {q.isPending && <Loading rows={6} />}
+        {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
+        {q.data && !groups.length && <Empty>No teams match "{term}".</Empty>}
+        <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {groups.map((g) => (
+            <Card key={g.key} title={g.title}>
+              <ul className="divide-y divide-line border-t border-line">
+                {g.rows.map((r) => (
+                  <li key={r.team.id} className="flex items-center">
+                    <Link to={`/${league}/team/${r.team.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 transition-colors hover:text-fg">
+                      <Logo src={r.team.logo} alt="" size={24} />
+                      <span className="truncate text-[14px] font-medium">{r.team.displayName}</span>
+                    </Link>
+                    <FavButton fav={{ league, id: r.team.id, abbr: r.team.abbr, name: r.team.displayName }} size={16} className="mr-2" />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
       </div>
     </div>
-  )
-}
-
-function TeamItem({ league, id, abbr, name, sub }: { league: LeagueId; id: string; abbr: string; name: string; sub?: string }) {
-  return (
-    <li className="flex items-center">
-      <Link to={`/${league}/team/${id}`} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4">
-        <Logo src={teamLogo(league, abbr, 64, id)} alt="" size={28} />
-        <span className="truncate text-[15px] font-medium">{name}</span>
-        {sub && <span className="text-[12px] text-faint">{sub}</span>}
-      </Link>
-      <FavButton fav={{ league, id, abbr, name }} className="mr-2" />
-    </li>
   )
 }

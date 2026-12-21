@@ -8,7 +8,7 @@ Live at **https://scores.blasingame.dev**.
 - iOS: a native [Expo](https://expo.dev) / React Native app (`mobile/`) with an iOS 26 Liquid Glass tab bar and native menus, plus a Fantasy tab for Sleeper fantasy football.
 - Data: ESPN's public, unofficial JSON endpoints. On the web, `site.api.espn.com` goes through an edge-caching Worker (`worker/index.ts`, `/api/espn/site/*`); athletes and search, plus everything in the iOS app, call ESPN directly. Both clients share the ESPN client and score feed in `shared/`. Reference: [pseudo-r/Public-ESPN-API](https://github.com/pseudo-r/Public-ESPN-API). Not affiliated with ESPN.
 
-Website navigation now matches the native app: Scores, Fantasy, Picks, Search and Settings. [Picks and website guide](docs/guides/picks.md) covers Following, browser preferences, Sleeper and the read-only Tim feed.
+The website's top bar has one menu per sport (NFL, CFB, NBA), each with Scores, Schedule, Standings, Stats and Teams at `/:league/:section`. The Scores logo goes home: today's games for the leagues you follow. Fantasy, Picks and News are iOS-only. UI work follows [DESIGN.md](DESIGN.md).
 
 ## Develop
 

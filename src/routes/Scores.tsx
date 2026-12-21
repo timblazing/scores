@@ -1,12 +1,11 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Navigate, useParams, useSearchParams } from 'react-router'
 import { gameKey, GameGroup } from '@/components/GameRow'
 import { SplitView } from '@/components/Layout'
-import { openSearch } from '@/components/Search'
-import { Empty, ErrorState, Segmented } from '@/components/ui'
+import { Empty, ErrorState } from '@/components/ui'
 import { getScoreboard, getTeamSchedule, isLeague, LEAGUE_IDS, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { addDays, dayLabel, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
@@ -42,11 +41,23 @@ function useReport(games: Game[]) {
   }, [keys])
 }
 
+/** Home (every followed league) at /, or one sport's scores at /:league/scores. */
 export function ScoresPage() {
+  const { league } = useParams()
+  const [params] = useSearchParams()
+  // Old links kept the sport in the query: /?league=nba.
+  const legacy = params.get('league')
+  if (!league && isLeague(legacy)) {
+    const next = new URLSearchParams(params)
+    next.delete('league')
+    return <Navigate to={`/${legacy}/scores${next.size ? `?${next}` : ''}`} replace />
+  }
+  return <Scores key={league ?? 'all'} view={isLeague(league) ? league : 'all'} />
+}
+
+function Scores({ view }: { view: View }) {
   const [params, setParams] = useSearchParams()
   const desktop = useIsDesktop()
-  const param = params.get('league')
-  const view: View = LEAGUE_IDS.find((l) => l === param) ?? 'all'
   const date = params.get('d') || todayYmd()
   const [fallback, setFallback] = useState<string>()
 
@@ -75,19 +86,8 @@ export function ScoresPage() {
 
   const list = (
     <>
-      <div className="flex items-center justify-between px-4 pt-4 pb-3 lg:hidden">
-        <h1 className="text-[30px] font-semibold tracking-[-0.02em]">Scores</h1>
-        <button onClick={openSearch} aria-label="Search" className="btn grid size-9 place-items-center rounded-full text-muted">
-          <Search size={17} />
-        </button>
-      </div>
-      <div className="sticky top-[env(safe-area-inset-top)] z-30 space-y-2.5 border-b border-line bg-bg/90 px-3 pt-1 pb-2.5 backdrop-blur-xl lg:top-0 lg:bg-sidebar/95 lg:px-4 lg:pt-4">
-        <Segmented
-          className="w-full"
-          value={view}
-          onChange={(v) => update({ league: v === 'all' ? null : v, w: null, st: null, g: null })}
-          options={[{ value: 'all', label: 'All' }, ...LEAGUE_IDS.map((l) => ({ value: l, label: LEAGUES[l].name }))]}
-        />
+      {view === 'all' && <h1 className="sr-only">Scores</h1>}
+      <div className="sticky top-bar z-30 border-b border-line bg-bg/90 px-3 py-2 backdrop-blur-xl lg:top-0 lg:bg-sidebar/95 lg:px-4 lg:py-3">
         {view === 'nfl' || view === 'cfb' ? (
           <WeekStrip key={view} league={view} week={params.get('w')} seasonType={params.get('st')} onWeek={(w, st) => update({ w, st, g: null })} />
         ) : (
@@ -138,7 +138,7 @@ export function DetailSkeleton() {
   )
 }
 
-function DateStrip({ value, onChange }: { value: string; onChange: (d: string) => void }) {
+export function DateStrip({ value, onChange }: { value: string; onChange: (d: string) => void }) {
   const days = useMemo(() => {
     const center = fromYmd(value)
     return Array.from({ length: 15 }, (_, i) => ymd(addDays(center, i - 7)))
@@ -227,7 +227,7 @@ function DayGames({ date, leagues }: { date: string; leagues: LeagueId[] }) {
   return <>{groups.map((g) => <Group key={g.title} {...g} />)}</>
 }
 
-function ListLoading() {
+export function ListLoading() {
   return (
     <div className="space-y-1 p-3" aria-busy="true" aria-label="Loading">
       {Array.from({ length: 6 }).map((_, i) => (
@@ -327,13 +327,13 @@ function FollowingFeed() {
 }
 
 /** The current-week call also carries the season calendar the week strip is built from. */
-const currentWeekQuery = (league: LeagueId) => ({
+export const currentWeekQuery = (league: LeagueId) => ({
   queryKey: ['sb', league, 'current'],
   queryFn: () => getScoreboard(league),
   refetchInterval: (q: { state: { data?: Scoreboard } }) => liveInterval(q.state),
 })
 
-function WeekStrip({ league, week, seasonType, onWeek }: { league: LeagueId; week: string | null; seasonType: string | null; onWeek: (w: string, st: string) => void }) {
+export function WeekStrip({ league, week, seasonType, onWeek }: { league: LeagueId; week: string | null; seasonType: string | null; onWeek: (w: string, st: string) => void }) {
   const current = useQuery(currentWeekQuery(league))
   const weeks = (current.data?.weeks ?? []).filter((w) => w.seasonType !== '1' && w.seasonType !== '4')
   const activeWeek = week ?? String(current.data?.week ?? '')
