@@ -17,7 +17,7 @@ export function TeamsPage() {
     <div>
       <PageHeader title="Teams" />
       <div className="space-y-5 px-3 lg:px-0">
-        <label className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2.5">
+        <label className="flex items-center gap-2 rounded-xl border border-line-strong bg-well px-3 py-2.5 shadow-[inset_0_1px_2px_rgba(0,0,0,.3)]">
           <Search size={17} className="text-faint" />
           <input
             value={q}

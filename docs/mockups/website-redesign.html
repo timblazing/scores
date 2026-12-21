@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scores website redesign — mockups</title>
+<style>
+@font-face { font-family: 'Mona Sans'; src: url(fonts/mona-sans-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Mona Sans'; src: url(fonts/mona-sans-500.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Mona Sans'; src: url(fonts/mona-sans-600.woff2) format('woff2'); font-weight: 600 700; }
+@font-face { font-family: 'Geist Mono'; src: url(fonts/geist-mono-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Geist Mono'; src: url(fonts/geist-mono-500.woff2) format('woff2'); font-weight: 500 600; }
+
+/* Tokens from components.blasingame.dev (.dark) */
+:root {
+  --bg: #181818; --sidebar: #141414; --surface: #0f0f0f; --card: #1c1c1c; --raised: #222222; --hover: #1e1e1e;
+  --pill: #242424; --edge-pill: #2e2e2e;
+  --border: #282828; --border-strong: #333333; --rule: #232323;
+  --fg: #eeeeee; --fg-2: #c4c4c4; --muted: #a4a4a4; --faint: #808080; --dim: #5e5e5e;
+  --blue: #3b7bff; --ring: #6a9bff; --live: #f0695a; --win: #3ec46d; --warn: #f0943c;
+  --btn: linear-gradient(#272727, #1d1d1d);
+  --inset-btn: inset 0 -1px 0 rgb(0 0 0 / .25), inset 0 1px 0 rgb(255 255 255 / .08);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / .5);
+  --sans: 'Mona Sans', ui-sans-serif, system-ui, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+html { background: #0b0b0b; color: var(--fg); font-family: var(--sans); -webkit-font-smoothing: antialiased; font-feature-settings: 'tnum' 1; }
+body { padding: 72px 24px 48px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+img { display: block; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); } .faint { color: var(--faint); }
+
+/* ---------- Switcher (not part of the design) ---------- */
+.switcher { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #1a1a1a; border: 1px solid var(--border-strong); box-shadow: 0 8px 24px rgb(0 0 0 / .5); }
+.switcher button { padding: 6px 14px; border-radius: 999px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.switcher button[aria-pressed=true] { background: var(--pill); color: var(--fg); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 0 0 1px rgb(255 255 255 / .06); }
+.frame { width: 1280px; margin: 0 auto; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg); box-shadow: 0 30px 80px rgb(0 0 0 / .6); }
+.caption { width: 1280px; margin: 0 auto 14px; display: flex; justify-content: space-between; align-items: baseline; }
+.caption h2 { font-size: 15px; font-weight: 600; }
+.caption p { font-size: 13px; color: var(--muted); max-width: 820px; text-align: right; }
+section[data-dir] { display: none; } section[data-dir].on { display: block; }
+
+/* ---------- Shared bits ---------- */
+.logo { width: var(--s, 24px); height: var(--s, 24px); object-fit: contain; flex: none; }
+.kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--edge-pill); background: var(--raised); color: var(--muted); }
+.search { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: #121212; color: var(--faint); font-size: 13px; width: 260px; box-shadow: inset 0 1px 2px rgb(0 0 0 / .45); }
+.search span:first-of-type { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--btn); box-shadow: var(--inset-btn), 0 2px 2px rgb(0 0 0 / .35); font-size: 13px; font-weight: 500; }
+.btn.icon { width: 32px; padding: 0; justify-content: center; }
+.btn-primary { display: inline-flex; align-items: center; height: 40px; padding: 0 20px; border-radius: 999px; background: #e9e9e9; color: #151515; font-weight: 500; font-size: 15px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 500; border: 1px solid var(--edge-pill); color: var(--fg-2); white-space: nowrap; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--live); flex: none; }
+.live { color: var(--live); }
+.live .dot { animation: pulse 2s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); }
+.seg button { height: 28px; padding: 0 12px; border-radius: 6px; font-size: 13px; color: var(--muted); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.seg button.on { background: var(--pill); color: var(--fg); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 0 0 1px rgb(255 255 255 / .06); }
+.count { font-family: var(--mono); font-size: 11px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--raised); color: var(--muted); display: inline-grid; place-items: center; }
+.seg button.on .count { background: #333; color: var(--fg); }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.lost { color: var(--dim); }
+
+/* ---------- A: Workspace ---------- */
+.a { display: grid; grid-template-columns: 236px 1fr; min-height: 900px; }
+.a-side { background: var(--sidebar); border-right: 1px solid var(--rule); padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; padding: 4px 8px 16px; }
+.brand img { width: 24px; height: 24px; border-radius: 6px; outline: 1px solid var(--border-strong); }
+.nav { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px; color: var(--fg-2); font-size: 14px; }
+.nav.on { background: var(--pill); color: var(--fg); }
+.nav .count { margin-left: auto; }
+.nav .count.live { background: rgb(240 105 90 / .14); color: var(--live); }
+.side-label { font-size: 12px; color: var(--faint); padding: 18px 10px 6px; }
+.a-main { min-width: 0; }
+.a-top { height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 24px; border-bottom: 1px solid var(--rule); }
+.a-top .sep { width: 1px; height: 18px; background: var(--border-strong); }
+.a-top h1 { font-size: 15px; font-weight: 500; }
+.a-top .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.a-body { padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.row-between { display: flex; align-items: center; justify-content: space-between; }
+.h-sec { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.h-sec .sub { color: var(--faint); font-weight: 400; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.gcard { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-card); overflow: hidden; }
+.gcard .top { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; font-size: 12px; }
+.gcard .teams { padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+.trow { display: flex; align-items: center; gap: 10px; }
+.trow .nm { font-size: 15px; font-weight: 500; }
+.trow .rec { font-size: 12px; color: var(--faint); font-family: var(--mono); }
+.trow .sc { margin-left: auto; font-family: var(--mono); font-size: 30px; font-weight: 500; letter-spacing: -.02em; line-height: 1; }
+.poss { width: 0; height: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-right: 6px solid var(--fg); margin-left: 2px; }
+.gcard .foot { border-top: 1px solid var(--border); background: #191919; padding: 12px 16px 14px; }
+.gcard .foot b { font-size: 14px; font-weight: 500; }
+.gcard .foot p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.wp { margin-top: 10px; height: 4px; border-radius: 4px; background: #2c2c2c; overflow: hidden; display: flex; }
+.wp i { background: var(--fg); }
+.tbl { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--card); }
+.tbl table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th { text-align: left; font-weight: 500; color: var(--muted); font-size: 13px; background: #1f1f1f; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.tbl td { padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl tr:hover td { background: var(--hover); }
+.mu { display: flex; flex-direction: column; gap: 6px; }
+.mu div { display: flex; align-items: center; gap: 8px; }
+.mu .s { font-family: var(--mono); font-weight: 500; width: 26px; text-align: right; margin-left: auto; }
+.tbl .num { font-family: var(--mono); color: var(--fg-2); font-size: 13px; }
+.status-chip { font-family: var(--mono); font-size: 12px; }
+
+/* ---------- B: Editorial ---------- */
+.b-top { height: 64px; display: flex; align-items: center; gap: 36px; padding: 0 40px; border-bottom: 1px solid var(--rule); background: #0d0d0d; }
+.b-top .brand { padding: 0; font-weight: 500; font-size: 17px; }
+.b-top nav { display: flex; gap: 28px; font-size: 15px; color: var(--muted); }
+.b-top nav .on { color: var(--fg); }
+.b-top .right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.theme { display: flex; padding: 3px; gap: 2px; border-radius: 999px; border: 1px solid var(--border-strong); }
+.theme span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.theme span.on { background: var(--pill); color: var(--fg); }
+.b { background: #0d0d0d; }
+.hero { position: relative; padding: 72px 120px 56px; border-bottom: 1px solid var(--rule); background-image: radial-gradient(rgb(255 255 255 / .07) 1px, transparent 1px); background-size: 22px 22px; }
+.hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, #0d0d0d 95%); pointer-events: none; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--faint); text-transform: uppercase; }
+.hero h1 { font-size: 76px; line-height: .98; letter-spacing: -.035em; font-weight: 500; margin: 18px 0 20px; }
+.hero p { font-size: 19px; color: var(--muted); max-width: 560px; line-height: 1.5; }
+.hero .ctas { display: flex; gap: 28px; align-items: center; margin-top: 30px; position: relative; z-index: 1; }
+.hero .ctas a { font-weight: 500; }
+.hero-side { position: absolute; right: 120px; top: 72px; z-index: 1; width: 340px; }
+.b-sec { padding: 40px 120px 8px; }
+.b-sec .lab { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--border); border-radius: 2px; }
+.grid3 > div { padding: 22px 24px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.grid3 > div:nth-child(3n) { border-right: 0; }
+.grid3 > div:nth-last-child(-n+3) { border-bottom: 0; }
+.cell-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--faint); margin-bottom: 16px; }
+.cell-team { display: flex; align-items: center; gap: 12px; padding: 5px 0; }
+.cell-team .nm { font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
+.cell-team .sc { margin-left: auto; font-size: 34px; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
+.cell-team .ln { margin-left: auto; font-family: var(--mono); font-size: 13px; color: var(--faint); }
+.cell-foot { margin-top: 14px; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
+
+/* ---------- C: Split ---------- */
+.c { display: grid; grid-template-rows: 52px 1fr; height: 900px; }
+.c-top { display: flex; align-items: center; gap: 28px; padding: 0 20px; border-bottom: 1px solid var(--rule); background: var(--sidebar); }
+.c-top nav { display: flex; gap: 4px; font-size: 14px; }
+.c-top nav a { padding: 6px 10px; border-radius: 8px; color: var(--muted); }
+.c-top nav a.on { color: var(--fg); background: var(--pill); }
+.c-top .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.c-cols { display: grid; grid-template-columns: 384px 1fr; min-height: 0; }
+.c-list { border-right: 1px solid var(--rule); background: var(--sidebar); overflow: hidden; display: flex; flex-direction: column; }
+.c-list .ctrl { padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 10px; }
+.days { display: flex; gap: 2px; }
+.days button { flex: 1; padding: 6px 0; border-radius: 8px; font-size: 12px; color: var(--faint); display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.days button b { font-size: 15px; font-weight: 500; color: var(--fg-2); font-family: var(--mono); }
+.days button.on { background: var(--pill); color: var(--fg); }
+.days button.on b { color: var(--fg); }
+.grp { font-size: 12px; color: var(--faint); padding: 14px 18px 6px; display: flex; justify-content: space-between; }
+.crow { display: grid; grid-template-columns: 1fr 76px; gap: 8px; padding: 9px 14px 9px 16px; margin: 0 6px; border-radius: 10px; }
+.crow.sel { background: var(--raised); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.crow .t { display: flex; align-items: center; gap: 9px; font-size: 14px; height: 22px; }
+.crow .t .s { margin-left: auto; font-family: var(--mono); font-weight: 500; font-size: 15px; }
+.crow .st { font-family: var(--mono); font-size: 12px; text-align: right; display: flex; flex-direction: column; justify-content: center; gap: 2px; color: var(--muted); }
+.c-detail { overflow: hidden; padding: 28px 36px; display: flex; flex-direction: column; gap: 22px; }
+.sb { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.sb .side { display: flex; align-items: center; gap: 16px; }
+.sb .side.r { flex-direction: row-reverse; text-align: right; }
+.sb .nm { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.sb .rec { font-size: 13px; color: var(--faint); font-family: var(--mono); }
+.sb .big { font-family: var(--mono); font-size: 64px; font-weight: 500; letter-spacing: -.04em; line-height: 1; margin: 0 10px; }
+.sb .mid { text-align: center; padding: 0 28px; }
+.field { position: relative; height: 54px; border-radius: 10px; background: #151515; border: 1px solid var(--border); overflow: hidden; display: grid; grid-template-columns: 8% repeat(10, 1fr) 8%; }
+.field > i { border-right: 1px solid #262626; }
+.field > i:first-child { background: rgb(0 51 141 / .35); } .field > i:last-child { background: rgb(0 34 68 / .55); border: 0; }
+.field .ball { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 14px; height: 9px; border-radius: 50%; background: #c58a4a; box-shadow: 0 0 0 3px rgb(0 0 0 / .5); }
+.field .los { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--blue); }
+.field .ftd { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); }
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-card); }
+.panel .ph { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 0; }
+.panel .ph h3 { font-size: 14px; font-weight: 600; }
+.two { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
+.play { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--rule); font-size: 13px; }
+.play:first-of-type { border-top: 0; }
+.play .k { font-family: var(--mono); color: var(--faint); font-size: 12px; padding-top: 1px; }
+.stat { padding: 9px 18px; display: grid; grid-template-columns: 44px 1fr 44px; gap: 12px; align-items: center; font-family: var(--mono); font-size: 13px; }
+.stat .lbl { font-family: var(--sans); text-align: center; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+.bars { display: flex; gap: 3px; height: 5px; }
+.bars i { border-radius: 3px; background: var(--fg); }
+.bars i + i { background: #444; }
+</style>
+</head>
+<body>
+<div class="switcher" role="group" aria-label="Design direction">
+  <button data-go="a" aria-pressed="true">A · Workspace</button>
+  <button data-go="b" aria-pressed="false">B · Editorial</button>
+  <button data-go="c" aria-pressed="false">C · Split view</button>
+</div>
+
+<section data-dir="a" class="on">
+  <div class="caption"><h2>A · Workspace</h2><p>The dashboard block from components: sidebar, stat-card games for live action, and a data table for everything else. Most information per screen; closest to the design system.</p></div>
+  <div class="frame"><div class="a" id="A"></div></div>
+</section>
+<section data-dir="b">
+  <div class="caption"><h2>B · Editorial</h2><p>The components home page: top nav, dot-grid hero with a big date headline and a one-line summary of the day, then games in a shared-border grid. Calmer, more personality, less dense.</p></div>
+  <div class="frame"><div class="b" id="B"></div></div>
+</section>
+<section data-dir="c">
+  <div class="caption"><h2>C · Split view</h2><p>Mail-style master/detail: a dense game list on the left and a live Gamecast on the right (field position, win probability, plays, team stats). Built for watching on a laptop.</p></div>
+  <div class="frame"><div class="c" id="C"></div></div>
+</section>
+
+<script>
+const L = (lg, ab) => `https://a.espncdn.com/i/teamlogos/${lg}/500/${ab}.png`
+const T = {
+  buf: ['Bills', '11-3'], ne: ['Patriots', '9-5'], gb: ['Packers', '8-6'], chi: ['Bears', '9-5'], bal: ['Ravens', '10-4'], pit: ['Steelers', '9-5'],
+  phi: ['Eagles', '11-3'], wsh: ['Commanders', '5-9'], det: ['Lions', '10-4'], min: ['Vikings', '9-5'], cin: ['Bengals', '7-7'], cle: ['Browns', '3-11'],
+  lar: ['Rams', '10-4'], sea: ['Seahawks', '10-4'], dal: ['Cowboys', '7-7'], sf: ['49ers', '9-5'], kc: ['Chiefs', '8-6'], den: ['Broncos', '11-3'],
+  bos: ['Celtics', '20-8'], ny: ['Knicks', '19-9'], okc: ['Thunder', '25-4'], dnv: ['Nuggets', '18-10'], lal: ['Lakers', '17-11'], gs: ['Warriors', '15-13'],
+}
+const lg = (ab) => (['bos', 'ny', 'okc', 'dnv', 'lal', 'gs'].includes(ab) ? 'nba' : 'nfl')
+const logo = (ab, s = 24) => `<img class="logo" style="--s:${s}px" src="${L(lg(ab), ab === 'dnv' ? 'den' : ab)}" alt="">`
+const nm = (ab) => T[ab][0], rec = (ab) => T[ab][1]
+
+const LIVE = [
+  { a: 'buf', h: 'ne', as: 20, hs: 17, clock: 'Q4 4:12', poss: 'buf', sit: '2nd & 6 at NE 34', note: 'Bills ball · drive 7 plays, 41 yds', wp: 71, wpTeam: 'BUF', tv: 'CBS' },
+  { a: 'bal', h: 'pit', as: 24, hs: 24, clock: 'Q4 1:55', poss: 'pit', sit: '3rd & 2 at BAL 41', note: 'Steelers ball · 1 timeout left', wp: 58, wpTeam: 'PIT', tv: 'CBS' },
+  { a: 'gb', h: 'chi', as: 10, hs: 14, clock: 'Q3 0:48', poss: 'chi', sit: '1st & 10 at CHI 22', note: 'Bears ball · after a GB punt', wp: 64, wpTeam: 'CHI', tv: 'FOX' },
+]
+const FINAL = [
+  { a: 'phi', h: 'wsh', as: 31, hs: 13, st: 'Final', sp: 'PHI −7.5', ou: 'O/U 44.5', tv: 'FOX' },
+  { a: 'det', h: 'min', as: 27, hs: 30, st: 'Final/OT', sp: 'DET −2.5', ou: 'O/U 51.5', tv: 'FOX' },
+  { a: 'cin', h: 'cle', as: 21, hs: 6, st: 'Final', sp: 'CIN −4', ou: 'O/U 41', tv: 'CBS' },
+]
+const LATER = [
+  { a: 'kc', h: 'den', t: '4:05 PM', sp: 'DEN −3', ou: 'O/U 42.5', tv: 'CBS' },
+  { a: 'lar', h: 'sea', t: '4:25 PM', sp: 'SEA −2.5', ou: 'O/U 47', tv: 'FOX' },
+  { a: 'dal', h: 'sf', t: '8:20 PM', sp: 'SF −4.5', ou: 'O/U 48.5', tv: 'NBC' },
+]
+const NBA = [
+  { a: 'dnv', h: 'okc', t: '6:00 PM', sp: 'OKC −6.5', ou: 'O/U 229.5', tv: 'NBA TV' },
+  { a: 'bos', h: 'ny', t: '7:30 PM', sp: 'NY −1.5', ou: 'O/U 221', tv: 'ESPN' },
+  { a: 'lal', h: 'gs', t: '9:00 PM', sp: 'GS −2', ou: 'O/U 226.5', tv: 'ESPN' },
+]
+
+const I = {
+  scores: '<path d="M3 5h18v14H3z"/><path d="M12 5v14M3 12h18"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  table: '<path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18"/>',
+  news: '<path d="M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+  left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" fill="currentColor" stroke="none"/>',
+}
+const icon = (n, s = 16) => `<svg class="i" viewBox="0 0 24 24" style="width:${s}px;height:${s}px">${I[n]}</svg>`
+const search = (w) => `<div class="search" style="${w ? `width:${w}px` : ''}">${icon('search', 15)}<span>Search teams and players</span><span class="kbd">⌘</span><span class="kbd">K</span></div>`
+const sc = (g, side) => { const me = g[side + 's'], them = g[(side === 'a' ? 'h' : 'a') + 's']; return g.st && me < them ? 'lost' : '' }
+
+/* ---------- A ---------- */
+document.getElementById('A').innerHTML = `
+<aside class="a-side">
+  <div class="brand"><img src="../../public/icon.svg" alt="">Scores</div>
+  <a class="nav on">${icon('scores')}Scores</a>
+  <a class="nav">${icon('trophy')}Fantasy</a>
+  <a class="nav">${icon('list')}Picks</a>
+  <a class="nav">${icon('table')}Standings</a>
+  <a class="nav">${icon('news')}News</a>
+  <div class="side-label">Leagues</div>
+  <a class="nav"><img class="logo" style="--s:16px" src="https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png" alt="">NFL<span class="count live">3</span></a>
+  <a class="nav"><img class="logo" style="--s:16px" src="https://a.espncdn.com/redesign/assets/img/icons/ESPN-icon-football-college.png" alt="">College Football<span class="count">0</span></a>
+  <a class="nav"><img class="logo" style="--s:16px" src="https://a.espncdn.com/i/teamlogos/leagues/500/nba.png" alt="">NBA<span class="count">3</span></a>
+  <div class="side-label">Following</div>
+  <a class="nav">${logo('kc', 16)}Chiefs<span class="mono faint" style="margin-left:auto;font-size:12px">4:05</span></a>
+  <a class="nav">${logo('okc', 16)}Thunder<span class="mono faint" style="margin-left:auto;font-size:12px">6:00</span></a>
+  <a class="nav">${logo('det', 16)}Lions<span class="mono faint" style="margin-left:auto;font-size:12px">L 27–30</span></a>
+  <div style="margin-top:auto"></div>
+  <a class="nav">${icon('gear')}Settings</a>
+  <a class="nav">${icon('search')}Search<span class="kbd" style="margin-left:auto">⌘K</span></a>
+</aside>
+<div class="a-main">
+  <div class="a-top">
+    <span class="muted">${icon('panel')}</span><span class="sep"></span><h1>Scores</h1>
+    <div class="right">
+      <button class="btn icon">${icon('left', 15)}</button>
+      <button class="btn">Sunday, Dec 21</button>
+      <button class="btn icon">${icon('right', 15)}</button>
+    </div>
+  </div>
+  <div class="a-body">
+    <div class="row-between">
+      <div class="seg"><button class="on">All <span class="count">12</span></button><button>NFL <span class="count">9</span></button><button>NCAAF <span class="count">0</span></button><button>NBA <span class="count">3</span></button></div>
+      <button class="btn">Week 16 ${icon('down', 14)}</button>
+    </div>
+
+    <div class="row-between"><div class="h-sec"><span class="chip live" style="border-color:rgb(240 105 90 / .3)"><span class="dot"></span>Live</span>3 games</div><span class="faint" style="font-size:13px">Updates every 15 seconds</span></div>
+    <div class="cards">${LIVE.map((g) => `
+      <div class="gcard">
+        <div class="top"><span class="muted">NFL · ${g.tv}</span><span class="chip live mono">${g.clock}</span></div>
+        <div class="teams">
+          ${['a', 'h'].map((s) => `<div class="trow">${logo(g[s], 26)}<span class="nm">${nm(g[s])}</span><span class="rec">${rec(g[s])}</span>${g.poss === g[s] ? '<span class="poss"></span>' : ''}<span class="sc">${g[s + 's']}</span></div>`).join('')}
+        </div>
+        <div class="foot"><b>${g.sit}</b><p>${g.note}</p>
+          <div class="row-between" style="margin-top:10px;font-size:12px"><span class="faint">Win probability</span><span class="mono">${g.wpTeam} ${g.wp}%</span></div>
+          <div class="wp" style="margin-top:6px"><i style="width:${g.wp}%"></i></div>
+        </div>
+      </div>`).join('')}
+    </div>
+
+    <div class="h-sec">Later today <span class="sub">· 6 games</span></div>
+    <div class="tbl"><table>
+      <thead><tr><th style="width:34%">Matchup</th><th>Kickoff</th><th>Spread</th><th>Total</th><th>TV</th><th style="width:40px"></th></tr></thead>
+      <tbody>${[...LATER, ...NBA].map((g) => `<tr>
+        <td><div class="mu">${['a', 'h'].map((s) => `<div>${logo(g[s], 20)}<span>${nm(g[s])}</span><span class="rec mono faint" style="font-size:12px">${rec(g[s])}</span></div>`).join('')}</div></td>
+        <td><span class="status-chip">${g.t}</span></td><td class="num">${g.sp}</td><td class="num">${g.ou}</td><td class="muted" style="font-size:13px">${g.tv}</td>
+        <td class="faint">${icon('right', 15)}</td></tr>`).join('')}</tbody>
+    </table></div>
+
+    <div class="h-sec">Final <span class="sub">· 3 games</span></div>
+    <div class="tbl"><table>
+      <thead><tr><th style="width:34%">Matchup</th><th>Result</th><th>Spread</th><th>Total</th><th>TV</th><th style="width:40px"></th></tr></thead>
+      <tbody>${FINAL.map((g) => `<tr>
+        <td><div class="mu">${['a', 'h'].map((s) => `<div class="${sc(g, s)}">${logo(g[s], 20)}<span>${nm(g[s])}</span><span class="s">${g[s + 's']}</span></div>`).join('')}</div></td>
+        <td><span class="status-chip">${g.st}</span></td><td class="num">${g.sp}</td><td class="num">${g.ou}</td><td class="muted" style="font-size:13px">${g.tv}</td>
+        <td class="faint">${icon('right', 15)}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </div>
+</div>`
+
+/* ---------- B ---------- */
+const cellLive = (g) => `<div>
+  <div class="cell-top"><span class="live" style="display:flex;gap:6px;align-items:center"><span class="dot"></span>${g.clock}</span><span>NFL · ${g.tv}</span></div>
+  ${['a', 'h'].map((s) => `<div class="cell-team">${logo(g[s], 30)}<span class="nm">${nm(g[s])}</span>${g.poss === g[s] ? '<span class="poss"></span>' : ''}<span class="sc">${g[s + 's']}</span></div>`).join('')}
+  <div class="cell-foot"><span>${g.sit}</span><span class="mono faint">${g.wpTeam} ${g.wp}%</span></div></div>`
+const cellFinal = (g) => `<div>
+  <div class="cell-top"><span style="color:var(--fg-2)">${g.st}</span><span>NFL · ${g.tv}</span></div>
+  ${['a', 'h'].map((s) => `<div class="cell-team ${sc(g, s)}">${logo(g[s], 30)}<span class="nm">${nm(g[s])}</span><span class="sc">${g[s + 's']}</span></div>`).join('')}
+  <div class="cell-foot"><span>${g.sp} · ${g.ou}</span><span class="faint">Recap →</span></div></div>`
+const cellLater = (g, league = 'NFL') => `<div>
+  <div class="cell-top"><span style="color:var(--fg)">${g.t}</span><span>${league} · ${g.tv}</span></div>
+  ${['a', 'h'].map((s) => `<div class="cell-team">${logo(g[s], 30)}<span class="nm">${nm(g[s])}</span><span class="ln">${rec(g[s])}</span></div>`).join('')}
+  <div class="cell-foot"><span>${g.sp}</span><span class="mono faint">${g.ou}</span></div></div>`
+document.getElementById('B').innerHTML = `
+<header class="b-top">
+  <div class="brand"><img src="../../public/icon.svg" alt="">scores</div>
+  <nav><a class="on">Scores</a><a>Fantasy</a><a>Picks</a><a>Standings</a><a>News</a></nav>
+  <div class="right">${search(300)}<div class="theme"><span>${icon('sun', 15)}</span><span class="on">${icon('moon', 14)}</span></div></div>
+</header>
+<div class="hero">
+  <div class="eyebrow">NFL · Week 16 &nbsp;/&nbsp; NBA</div>
+  <h1>Sunday,<br>December 21.</h1>
+  <p>Three games live, three final, and six still to come. Chiefs at Broncos kicks off at 4:05.</p>
+  <div class="ctas"><a class="btn-primary">Jump to live</a><a>Full schedule</a><a class="muted">${icon('left', 14)} Saturday</a></div>
+  <div class="hero-side">
+    <div class="eyebrow" style="margin-bottom:12px">Following</div>
+    ${[['kc', 'at Broncos', '4:05 PM'], ['okc', 'vs Nuggets', '6:00 PM'], ['det', 'Lost 27–30 (OT)', 'Final']].map(([ab, txt, t]) => `
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)">${logo(ab, 28)}
+        <div><div style="font-weight:500">${nm(ab)}</div><div class="muted" style="font-size:13px">${txt}</div></div>
+        <span class="mono" style="margin-left:auto;font-size:13px">${t}</span></div>`).join('')}
+  </div>
+</div>
+<div class="b-sec"><div class="lab"><span class="eyebrow live" style="display:flex;gap:8px;align-items:center"><span class="dot"></span>Live now</span><span class="eyebrow">3</span></div>
+  <div class="grid3">${LIVE.map(cellLive).join('')}${FINAL.map(cellFinal).join('')}</div></div>
+<div class="b-sec" style="padding-bottom:48px"><div class="lab"><span class="eyebrow">Later today</span><span class="eyebrow">6</span></div>
+  <div class="grid3">${LATER.map((g) => cellLater(g)).join('')}${NBA.map((g) => cellLater(g, 'NBA')).join('')}</div></div>`
+
+/* ---------- C ---------- */
+const wp = [50, 52, 49, 55, 58, 54, 47, 44, 48, 52, 60, 63, 59, 55, 61, 66, 62, 58, 64, 69, 65, 61, 67, 72, 70, 66, 71]
+const W = 560, H = 215
+const pts = wp.map((v, i) => [(i / (wp.length - 1)) * W, H - (v / 100) * H])
+const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('')
+const chart = `<svg viewBox="0 0 ${W} ${H + 20}" style="width:100%;height:auto;display:block">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eee" stop-opacity=".32"/><stop offset="1" stop-color="#eee" stop-opacity="0"/></linearGradient></defs>
+  ${[0, .25, .5, .75, 1].map((f) => `<line x1="0" x2="${W}" y1="${f * H}" y2="${f * H}" stroke="${f === .5 ? '#3a3a3a' : '#232323'}" ${f === .5 ? 'stroke-dasharray="3 4"' : ''}/>`).join('')}
+  ${[0.25, .5, .75].map((f) => `<line y1="0" y2="${H}" x1="${f * W}" x2="${f * W}" stroke="#232323"/>`).join('')}
+  <path d="${line}L${W},${H}L0,${H}Z" fill="url(#g)"/><path d="${line}" fill="none" stroke="#eee" stroke-width="1.75"/>
+  <circle cx="${W}" cy="${pts.at(-1)[1]}" r="4" fill="#eee" stroke="#1c1c1c" stroke-width="2"/>
+  ${['Q1', 'Q2', 'Q3', 'Q4'].map((q, i) => `<text x="${(i + .5) * W / 4}" y="${H + 16}" fill="#808080" font-size="11" text-anchor="middle" font-family="Geist Mono">${q}</text>`).join('')}
+</svg>`
+const crow = (g, sel) => `<div class="crow ${sel ? 'sel' : ''}"><div>
+  ${['a', 'h'].map((s) => `<div class="t ${sc(g, s)}">${logo(g[s], 20)}<span>${nm(g[s])}</span>${g.poss === g[s] ? '<span class="poss"></span>' : ''}<span class="s">${g[s + 's'] ?? `<span class="faint" style="font-size:12px;font-weight:400">${rec(g[s])}</span>`}</span></div>`).join('')}
+  </div><div class="st">${g.clock ? `<span class="live">${g.clock}</span><span class="faint">${g.sit.split(' at ')[0]}</span>` : g.st ? `<span style="color:var(--fg-2)">${g.st}</span>` : `<span style="color:var(--fg)">${g.t}</span><span class="faint">${g.tv}</span>`}</div></div>`
+const pct = (n) => `${n}%`
+document.getElementById('C').innerHTML = `
+<header class="c-top">
+  <div class="brand" style="padding:0"><img src="../../public/icon.svg" alt="">Scores</div>
+  <nav><a class="on">Scores</a><a>Fantasy</a><a>Picks</a><a>Standings</a><a>News</a></nav>
+  <div class="right">${search(280)}<button class="btn icon">${icon('gear', 15)}</button></div>
+</header>
+<div class="c-cols">
+  <div class="c-list">
+    <div class="ctrl">
+      <div class="seg" style="display:flex"><button class="on" style="flex:1">All</button><button style="flex:1">NFL</button><button style="flex:1">NCAAF</button><button style="flex:1">NBA</button></div>
+      <div class="days">${[['Fri', 19], ['Sat', 20], ['Sun', 21], ['Mon', 22], ['Tue', 23], ['Wed', 24]].map(([d, n]) => `<button class="${n === 21 ? 'on' : ''}">${d}<b>${n}</b></button>`).join('')}</div>
+    </div>
+    <div class="grp"><span class="live">● Live</span><span class="mono">3</span></div>
+    ${LIVE.map((g, i) => crow(g, i === 0)).join('')}
+    <div class="grp"><span>Later today</span><span class="mono">3</span></div>
+    ${LATER.map((g) => crow(g)).join('')}
+    <div class="grp"><span>Final</span><span class="mono">3</span></div>
+    ${FINAL.slice(0, 2).map((g) => crow(g)).join('')}
+  </div>
+  <div class="c-detail">
+    <div class="row-between" style="font-size:13px"><span class="muted">NFL · Week 16 · Gillette Stadium · CBS</span><span class="chip">Spread BUF −3 · O/U 44.5</span></div>
+    <div class="sb">
+      <div class="side">${logo('buf', 64)}<div><div class="nm">Bills</div><div class="rec">11-3 · 2 TO left</div></div><span class="big" style="margin-left:auto">20</span></div>
+      <div class="mid"><div class="mono live" style="font-size:15px;display:flex;gap:7px;align-items:center;justify-content:center"><span class="dot"></span>Q4 · 4:12</div><div style="font-size:14px;margin-top:6px;font-weight:500">2nd &amp; 6</div><div class="muted" style="font-size:13px">at NE 34</div></div>
+      <div class="side r">${logo('ne', 64)}<div><div class="nm">Patriots</div><div class="rec">9-5 · 3 TO left</div></div><span class="big" style="margin-right:auto">17</span></div>
+    </div>
+    <div>
+      <div class="field">${Array.from({ length: 12 }, () => '<i></i>').join('')}<span class="los" style="left:62.6%"></span><span class="ftd" style="left:67.4%"></span><span class="ball" style="left:62.6%"></span></div>
+      <div class="row-between mono faint" style="font-size:11px;margin-top:6px"><span>BUF</span><span>Drive: 7 plays · 41 yds · 3:26</span><span>NE</span></div>
+    </div>
+    <div class="two">
+      <div class="panel"><div class="ph"><h3>Win probability</h3><span class="mono" style="font-size:13px">BUF 71%</span></div><div style="padding:14px 18px 12px">${chart}</div></div>
+      <div class="panel"><div class="ph" style="padding-bottom:6px"><h3>Team stats</h3><div class="seg" style="transform:scale(.9);transform-origin:right"><button class="on">Stats</button><button>Box</button></div></div>
+        ${[['Total yards', 362, 298], ['Passing', 241, 205], ['Rushing', 121, 93], ['1st downs', 21, 17], ['Possession', '31:02', '24:46', 56]].map(([l, a, b, p]) => {
+          const pa = p ?? Math.round((a / (a + b)) * 100)
+          return `<div class="stat"><span>${a}</span><div><div class="lbl">${l}</div><div class="bars"><i style="width:${pa}%"></i><i style="width:${100 - pa}%"></i></div></div><span style="text-align:right">${b}</span></div>`
+        }).join('')}
+      </div>
+    </div>
+    <div class="panel"><div class="ph" style="padding-bottom:6px"><h3>Plays</h3><span class="faint" style="font-size:13px">Current drive</span></div>
+      ${[['Q4 4:12', '<b style="font-weight:500">J. Cook run up the middle for 4 yards</b> to NE 34'], ['Q4 4:49', 'J. Allen pass short right to K. Coleman for 13 yards to NE 38'], ['Q4 5:31', 'J. Allen scramble for 9 yards to NE 49, out of bounds']].map(([k, p]) => `<div class="play"><span class="k">${k}</span><span>${p}</span></div>`).join('')}
+    </div>
+  </div>
+</div>`
+
+/* switcher */
+const go = (d) => {
+  document.querySelectorAll('section[data-dir]').forEach((s) => s.classList.toggle('on', s.dataset.dir === d))
+  document.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.go === d))
+  history.replaceState(null, '', '#' + d)
+}
+document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)))
+go(location.hash.slice(1) || 'a')
+</script>
+</body>
+</html>

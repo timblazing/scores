@@ -33,7 +33,7 @@ export function PlayerPage() {
 
   return (
     <div>
-      <header className="relative overflow-hidden pt-safe lg:mt-4 lg:rounded-card" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 60%, black) 0%, #000 90%)` }}>
+      <header className="relative overflow-hidden pt-safe lg:mt-4 lg:rounded-card lg:border lg:border-line" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 45%, #1c1c1c) 0%, #1c1c1c 75%)` }}>
         <Watermark src={a.team && teamLogo(league, a.team.abbreviation, 400, a.team.id)} />
         <div className="relative flex items-center px-3 pt-3">
           <Back />
@@ -42,7 +42,7 @@ export function PlayerPage() {
           <img src={headshot(league, id, 180)} alt={a.displayName} className="h-40 w-auto shrink-0 object-contain sm:h-48" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
           <div className="min-w-0 pb-5">
             <div className="text-[15px] leading-tight text-fg/80">{a.firstName}</div>
-            <h1 className="text-[28px] leading-none font-bold tracking-tight">{a.lastName}</h1>
+            <h1 className="text-[28px] leading-none font-semibold tracking-tight">{a.lastName}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-fg/70">
               {a.team && (
                 <Link to={`/${league}/team/${a.team.id}`} className="flex items-center gap-1.5 font-medium text-fg">
@@ -108,7 +108,7 @@ function StatSplits({ stats }: { stats: Any }) {
       <div className="grid grid-cols-4 gap-2 px-4 pb-3">
         {keyIdx.map((i) => (
           <div key={i} className="rounded-xl bg-raised px-2 py-2.5 text-center">
-            <div className="font-score text-[26px] leading-none font-semibold tnum">{headline.stats[i]}</div>
+            <div className="font-score text-[26px] leading-none font-medium tnum">{headline.stats[i]}</div>
             <div className="mt-1 text-[11px] text-muted">{labels[i]}</div>
           </div>
         ))}

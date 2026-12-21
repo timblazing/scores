@@ -21,13 +21,19 @@ export function SearchTrigger({ className, shortcut, label = 'Search teams and p
       onClick={openSearch}
       aria-haspopup="dialog"
       className={clsx(
-        'flex w-full items-center gap-2.5 rounded-xl bg-surface px-3 py-2.5 text-left text-[15px] text-faint transition-colors hover:text-muted',
+        'flex h-10 w-full items-center gap-2.5 rounded-full border border-line-strong bg-well px-3 text-left text-[14px] text-faint shadow-[inset_0_1px_2px_rgb(0_0_0/.45)] transition-colors hover:text-muted',
         className,
       )}
     >
-      <SearchIcon size={17} strokeWidth={2} />
+      <SearchIcon size={15} strokeWidth={2} />
       <span className="flex-1 truncate">{label}</span>
-      {shortcut && <kbd className="rounded-md border border-line-strong px-1.5 font-sans text-[11px] text-faint">{isMac ? '⌘K' : 'Ctrl K'}</kbd>}
+      {shortcut && (
+        <span className="flex gap-1">
+          {(isMac ? ['⌘', 'K'] : ['Ctrl', 'K']).map((k) => (
+            <kbd key={k} className="rounded border border-line-strong bg-raised px-1.5 font-mono text-[11px] text-muted">{k}</kbd>
+          ))}
+        </span>
+      )}
     </button>
   )
 }

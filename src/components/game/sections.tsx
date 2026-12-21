@@ -28,25 +28,25 @@ export function LineScore({ game }: { game: Game }) {
         </span>
       </td>
       {cols.map((c) => (
-        <td key={c} className="py-1.5 text-center text-muted tnum">
+        <td key={c} className="py-1.5 text-center font-mono text-[13px] text-muted tnum">
           {s.linescores[c - 1] ?? '-'}
         </td>
       ))}
-      <td className="py-1.5 text-center font-semibold tnum">{s.score}</td>
+      <td className="py-1.5 text-center font-mono font-medium tnum">{s.score}</td>
     </tr>
   )
   return (
     <Card>
       <table className="w-full px-4 text-[14px]">
         <thead>
-          <tr className="text-[12px] text-faint">
+          <tr className="font-mono text-[11px] text-faint">
             <th className="pt-3 pb-1 pl-4 text-left font-normal" />
             {cols.map((c) => (
-              <th key={c} className="pt-3 pb-1 font-normal">
+              <th key={c} className="w-8 pt-3 pb-1 font-normal">
                 {c <= 4 ? c : periodLabel(game.league, c)}
               </th>
             ))}
-            <th className="pt-3 pr-4 pb-1 font-normal">T</th>
+            <th className="w-12 pt-3 pr-4 pb-1 font-normal">T</th>
           </tr>
         </thead>
         <tbody className="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_tr:last-child_td]:pb-3">
@@ -115,7 +115,7 @@ export function Predictor({ raw, game }: { raw: Any; game: Game }) {
   return (
     <Card title="Matchup predictor">
       <div className="px-4 pb-4">
-        <div className="mb-2 flex justify-between font-score text-[28px] leading-none font-semibold tnum">
+        <div className="mb-2 flex justify-between font-score text-[28px] leading-none font-medium tnum">
           <span>{away.toFixed(1)}%</span>
           <span>{home.toFixed(1)}%</span>
         </div>
@@ -173,9 +173,9 @@ function LeaderCell({ l, right, league }: { l: Any; right?: boolean; league: Lea
     >
       <Headshot src={headshot(league, a.id, 44)} alt={a.displayName} size={44} />
       <div className="min-w-0">
-        <div className="font-score text-[24px] leading-none font-semibold tnum">{l.mainStat?.value ?? l.displayValue}</div>
+        <div className="font-score text-[24px] leading-none font-medium tnum">{l.mainStat?.value ?? l.displayValue}</div>
         <div className="mt-1 truncate text-[13px] font-medium">{a.shortName ?? a.displayName}</div>
-        <div className="truncate text-[11px] text-faint">{l.summary || l.displayValue}</div>
+        <div className="truncate text-[11px] text-muted">{l.summary || l.displayValue}</div>
       </div>
     </Link>
   )
@@ -204,11 +204,9 @@ export function TeamStatsCompare({ raw, game, limit }: { raw: Any; game: Game; l
     })
     .map((s: Any) => ({ label: s.label as string, a: s.displayValue as string, h: (home.statistics.find((x: Any) => x.name === s.name)?.displayValue ?? '-') as string }))
     .filter((s: Any) => !/technical|flagrant|team turnovers/i.test(s.label))
-  const ac = readable(game.away.color)
-  const hc = readable(game.home.color)
   return (
-    <Card title="Team stats">
-      <div className="space-y-3.5 px-4 pb-4">
+    <Card title="Team stats" action={<span className="font-mono text-[11px] text-faint">{game.away.abbr} · {game.home.abbr}</span>}>
+      <div className="space-y-3 px-4 pb-4">
         {(limit ? stats.slice(0, limit) : stats).map((s: { label: string; a: string; h: string }) => {
           const a = num(s.a)
           const h = num(s.h)
@@ -219,17 +217,17 @@ export function TeamStatsCompare({ raw, game, limit }: { raw: Any; game: Game; l
           const hWins = ok && (lower ? h < a : h > a)
           return (
             <div key={s.label}>
-              <div className="mb-1.5 flex items-baseline justify-between text-[14px]">
-                <span className={clsx('tnum', aWins ? 'font-semibold' : 'text-muted')}>{s.a}</span>
-                <span className="text-[12px] text-muted">{s.label}</span>
-                <span className={clsx('tnum', hWins ? 'font-semibold' : 'text-muted')}>{s.h}</span>
+              <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <span className={clsx('font-mono text-[13px]', aWins ? 'text-fg' : 'text-muted')}>{s.a}</span>
+                <span className="truncate text-[12px] text-muted">{s.label}</span>
+                <span className={clsx('font-mono text-[13px]', hWins ? 'text-fg' : 'text-muted')}>{s.h}</span>
               </div>
-              <div className="flex h-1.5 gap-1">
-                <div className="flex flex-1 justify-end overflow-hidden rounded-full bg-raised">
-                  <div className="rounded-full" style={{ width: `${share * 100}%`, background: ac, opacity: aWins ? 1 : 0.45 }} />
+              <div className="flex h-1 gap-1">
+                <div className="flex flex-1 justify-end overflow-hidden rounded-full bg-line">
+                  <div className={clsx('rounded-full', aWins ? 'bg-fg' : 'bg-[#4a4a4a]')} style={{ width: `${share * 100}%` }} />
                 </div>
-                <div className="flex-1 overflow-hidden rounded-full bg-raised">
-                  <div className="h-full rounded-full" style={{ width: `${(1 - share) * 100}%`, background: hc, opacity: hWins ? 1 : 0.45 }} />
+                <div className="flex-1 overflow-hidden rounded-full bg-line">
+                  <div className={clsx('h-full rounded-full', hWins ? 'bg-fg' : 'bg-[#4a4a4a]')} style={{ width: `${(1 - share) * 100}%` }} />
                 </div>
               </div>
             </div>
@@ -247,7 +245,7 @@ export function LastFive({ raw, game }: { raw: Any; game: Game }) {
   if (!teams.length) return null
   return (
     <Card title="Last five games">
-      <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2">
+      <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-1">
         {[game.away, game.home].map((side) => {
           const t = teams.find((x) => String(x.team?.id) === side.id)
           if (!t?.events?.length) return null
@@ -261,15 +259,15 @@ export function LastFive({ raw, game }: { raw: Any; game: Game }) {
                 <tbody>
                   {t.events.map((e: Any) => (
                     <tr key={e.id} className="border-t border-line">
-                      <td className="py-1.5 text-faint tnum">{monthDay(e.gameDate)}</td>
+                      <td className="w-14 py-1.5 pr-2 font-mono text-[12px] whitespace-nowrap text-faint tnum">{monthDay(e.gameDate)}</td>
                       <td className="py-1.5">
                         <Link to={`/${game.league}/game/${e.id}`} className="flex items-center gap-1.5">
-                          <span className="w-4 text-faint">{e.atVs}</span>
+                          <span className="w-5 font-mono text-[12px] text-faint">{e.atVs}</span>
                           <Logo src={teamLogo(game.league, e.opponent?.abbreviation, 32, e.opponent?.id)} alt="" size={16} />
                           {e.opponent?.abbreviation}
                         </Link>
                       </td>
-                      <td className="py-1.5 text-right tnum">
+                      <td className="py-1.5 text-right font-mono text-[12px] whitespace-nowrap tnum">
                         <span className={e.gameResult === 'W' ? 'text-win' : e.gameResult === 'L' ? 'text-live' : 'text-muted'}>{e.gameResult}</span>{' '}
                         {e.score}
                       </td>
@@ -306,11 +304,11 @@ export function SeasonSeries({ raw, game }: { raw: Any; game: Game }) {
             >
               <span className="flex w-20 items-center gap-2">
                 <Logo src={teamLogo(game.league, away?.team?.abbreviation, 32, away?.team?.id)} alt="" size={20} />
-                {done || Number(away?.score) > 0 ? <span className="font-semibold tnum">{away?.score}</span> : away?.team?.abbreviation}
+                {done || Number(away?.score) > 0 ? <span className="font-mono font-medium tnum">{away?.score}</span> : away?.team?.abbreviation}
               </span>
               <span className="text-[12px] text-muted">{e.statusType?.shortDetail ?? e.status?.type?.shortDetail ?? ''}</span>
               <span className="flex w-20 items-center justify-end gap-2">
-                {done || Number(home?.score) > 0 ? <span className="font-semibold tnum">{home?.score}</span> : home?.team?.abbreviation}
+                {done || Number(home?.score) > 0 ? <span className="font-mono font-medium tnum">{home?.score}</span> : home?.team?.abbreviation}
                 <Logo src={teamLogo(game.league, home?.team?.abbreviation, 32, home?.team?.id)} alt="" size={20} />
               </span>
             </Link>
@@ -412,7 +410,7 @@ export function ScoringSummary({ raw, game }: { raw: Any; game: Game }) {
                 {periodLabel(game.league, p.period?.number)} · {p.clock?.displayValue}
               </div>
             </div>
-            <div className="text-[13px] font-semibold tnum">
+            <div className="text-[13px] font-mono font-medium tnum">
               {p.awayScore}-{p.homeScore}
             </div>
           </li>
