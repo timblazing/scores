@@ -11,33 +11,6 @@ const OPEN_EVENT = 'scores:search'
 
 export const openSearch = () => window.dispatchEvent(new Event(OPEN_EVENT))
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
-
-/** Field-styled button that opens the search dialog. */
-export function SearchTrigger({ className, shortcut, label = 'Search teams and players' }: { className?: string; shortcut?: boolean; label?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={openSearch}
-      aria-haspopup="dialog"
-      className={clsx(
-        'flex h-10 w-full items-center gap-2.5 rounded-full border border-line-strong bg-well px-3 text-left text-[14px] text-faint shadow-[inset_0_1px_2px_rgb(0_0_0/.45)] transition-colors hover:text-muted',
-        className,
-      )}
-    >
-      <SearchIcon size={15} strokeWidth={2} />
-      <span className="flex-1 truncate">{label}</span>
-      {shortcut && (
-        <span className="flex gap-1">
-          {(isMac ? ['⌘', 'K'] : ['Ctrl', 'K']).map((k) => (
-            <kbd key={k} className="rounded border border-line-strong bg-raised px-1.5 font-mono text-[11px] text-muted">{k}</kbd>
-          ))}
-        </span>
-      )}
-    </button>
-  )
-}
-
 type Item =
   | { kind: 'team'; key: string; league: LeagueId; id: string; abbr: string; name: string }
   | { kind: 'player'; key: string; league: LeagueId; id: string; name: string; meta: string; headshot?: string }

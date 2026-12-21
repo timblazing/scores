@@ -2,7 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
-import { Card, Empty, ErrorState, Loading, Logo, PageHeader } from '@/components/ui'
+import { Card, Empty, ErrorState, Loading, Logo, SectionBar } from '@/components/ui'
 import { getScoreboard, type Game, type LeagueId, type Side } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { addDays, fromYmd, time, todayYmd, ymd } from '@/lib/format'
@@ -32,7 +32,7 @@ function WeekSchedule({ league }: { league: LeagueId }) {
   )
   return (
     <div>
-      <PageHeader title="Schedule" sub={label ? `${label.label} · ${label.detail}` : undefined} />
+      <SectionBar label={label ? `${label.label} · ${label.detail}` : undefined} />
       <div className="space-y-4 px-3 lg:px-0">
         <div className="rounded-card border border-line bg-sidebar p-1.5">
           <WeekStrip league={league} week={week} seasonType={seasonType} onWeek={(w, st) => setParams({ w, st }, { replace: true })} />
@@ -67,7 +67,7 @@ function DaysSchedule({ league }: { league: LeagueId }) {
   const failed = results.find((r) => r.isError)
   return (
     <div>
-      <PageHeader title="Schedule" sub={days.includes(today) ? `This week · ${range}` : range}>
+      <SectionBar label={days.includes(today) ? `This week · ${range}` : range}>
         <div className="flex items-center gap-1.5">
           {!days.includes(today) && (
             <button onClick={() => setParams({}, { replace: true })} className="btn h-8 rounded-lg px-3 text-[13px] font-medium">
@@ -81,7 +81,7 @@ function DaysSchedule({ league }: { league: LeagueId }) {
             <ChevronRight size={16} />
           </button>
         </div>
-      </PageHeader>
+      </SectionBar>
       <div className="space-y-4 px-3 lg:px-0">
         {results.some((r) => r.isPending) && <Loading rows={6} />}
         {failed && <ErrorState error={failed.error} retry={() => results.forEach((r) => r.isError && r.refetch())} />}

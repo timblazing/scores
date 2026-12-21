@@ -176,6 +176,16 @@ export function PageHeader({ title, sub, children }: { title: ReactNode; sub?: R
   )
 }
 
+/** The row under a sport's tabs: an optional label (a week, a date range) and the section's controls. */
+export function SectionBar({ label, children }: { label?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-4 pb-4 lg:px-0 lg:pt-6">
+      {label && <p className="text-[14px] font-medium text-fg-2">{label}</p>}
+      {children}
+    </div>
+  )
+}
+
 /**
  * Oversized, low-opacity team logo for team-color gradient headers. Bleeds off the
  * given edge and fades toward the content so it never competes with text.

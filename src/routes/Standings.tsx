@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { SplitView } from '@/components/Layout'
 import { Card, ErrorState, Loading, Logo, Segmented } from '@/components/ui'
-import { getStandings, LEAGUES, type LeagueId, type StandingGroup, type StandingRow } from '@/lib/espn'
+import { getStandings, type LeagueId, type StandingGroup, type StandingRow } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { useLeague } from '@/lib/sports'
 
@@ -57,79 +56,30 @@ function Standings({ league }: { league: LeagueId }) {
   const seeded = !!c && c.groups.length > 1 && c.groups.some((g) => g.rows.some((r) => r.stats.playoffSeed))
   const shown: View = seeded ? view : 'divisions'
 
-  const controls = (
-    q.data && q.data.length > 1 ? (
-      <Segmented className="no-scrollbar w-full overflow-x-auto" value={String(conf)} onChange={(v) => setConf(Number(v))} options={q.data.map((c, i) => ({ value: String(i), label: c.short }))} />
-    ) : null
-  )
-
-  const list = (
-    <div className="px-4 pt-4">
-      {controls}
-      {seeded && (
-        <>
-          <h2 className="px-1 pt-5 pb-1.5 text-[12px] font-medium text-faint">View</h2>
-          {(['divisions', 'seeds'] as const).map((v) => (
-            <button
-              key={v}
-              onClick={() => setView(v)}
-              className={clsx('flex w-full items-center rounded-lg px-3 py-2 text-left text-[14px]', shown === v ? 'bg-raised text-fg shadow-thumb' : 'text-muted hover:bg-hover hover:text-fg')}
-            >
-              {v === 'divisions' ? 'By division' : 'Conference seeds'}
-            </button>
-          ))}
-        </>
-      )}
-      {c && c.groups.length > 1 && (
-        <>
-          <h2 className="px-1 pt-5 pb-1.5 text-[12px] font-medium text-faint">Leaders</h2>
-          {c.groups.map((g) => {
-            const top = g.rows[0]
-            return (
-              <button
-                key={g.name}
-                onClick={() => {
-                  setView('divisions')
-                  requestAnimationFrame(() => document.getElementById(anchor(g.name))?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] text-fg-2 hover:bg-hover hover:text-fg"
-              >
-                <span className="min-w-0 flex-1 truncate">{g.name.replace(c.name, '').trim() || g.name}</span>
-                {top && <Logo src={top.team.logo} alt={top.team.abbr} size={18} />}
-                {top && <span className="w-12 text-right font-mono text-[12px] text-faint">{record(top, league)}</span>}
-              </button>
-            )
-          })}
-        </>
-      )}
-    </div>
-  )
-
-  const detail = (
-    <div className="lg:px-6 lg:py-6 xl:px-9">
-      <div className="space-y-4 px-3 pt-4 lg:px-0 lg:pt-0">
-        {controls && <div className="lg:hidden">{controls}</div>}
-        {q.isPending && <Loading rows={6} />}
-        {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
-        {c && (
-          <>
-            <div className="hidden items-baseline gap-3 lg:flex">
-              <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{c.name}</h1>
-              <span className="text-[13px] text-faint">{shown === 'seeds' ? 'Conference seeds' : `${LEAGUES[league].name} standings`}</span>
-            </div>
-            {shown === 'seeds' ? <Seeds conf={c} league={league} /> : <Conference conf={c} league={league} />}
-          </>
+  return (
+    <div className="space-y-4 px-3 pt-4 lg:px-0 lg:pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {q.data && q.data.length > 1 && (
+          <Segmented className="max-sm:w-full" value={String(conf)} onChange={(v) => setConf(Number(v))} options={q.data.map((c, i) => ({ value: String(i), label: c.short }))} />
+        )}
+        {seeded && (
+          <Segmented
+            className="max-sm:w-full"
+            value={shown}
+            onChange={setView}
+            options={[
+              { value: 'divisions', label: 'Divisions' },
+              { value: 'seeds', label: 'Playoff seeds' },
+            ]}
+          />
         )}
       </div>
+      {q.isPending && <Loading rows={6} />}
+      {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
+      {c && (shown === 'seeds' ? <Seeds conf={c} league={league} /> : <Conference conf={c} league={league} />)}
     </div>
   )
-
-  return <SplitView list={list} detail={detail} mobile="detail" />
 }
-
-const anchor = (name: string) => `div-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-const record = (r: StandingRow, league: LeagueId) =>
-  league === 'cfb' ? (r.stats.overall ?? '') : [r.stats.wins, r.stats.losses, Number(r.stats.ties) ? r.stats.ties : null].filter((x) => x != null).join('-')
 
 function Seeds({ conf, league }: { conf: StandingGroup; league: LeagueId }) {
   const rows = conf.groups
@@ -144,7 +94,6 @@ function Conference({ conf, league }: { conf?: StandingGroup; league: LeagueId }
     <>
       {conf.groups.map((g) => (
         <Card key={g.name} title={conf.groups.length > 1 ? g.name : undefined}>
-          <div id={anchor(g.name)} className="scroll-mt-24" />
           <Table rows={g.rows} league={league} cut={league === 'nba' ? 6 : undefined} />
         </Card>
       ))}

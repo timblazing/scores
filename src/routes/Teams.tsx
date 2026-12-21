@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Card, Empty, ErrorState, FavButton, Loading, Logo, PageHeader } from '@/components/ui'
+import { Card, Empty, ErrorState, FavButton, Loading, Logo, SectionBar } from '@/components/ui'
 import { getStandings, type LeagueId, type StandingRow } from '@/lib/espn'
 import { useLeague } from '@/lib/sports'
 
@@ -30,7 +30,7 @@ function Teams({ league }: { league: LeagueId }) {
 
   return (
     <div>
-      <PageHeader title="Teams">
+      <SectionBar>
         <label className="flex h-9 w-full items-center gap-2 rounded-lg border border-line-strong bg-well px-3 sm:w-60">
           <Search size={15} className="text-faint" />
           <input
@@ -43,7 +43,7 @@ function Teams({ league }: { league: LeagueId }) {
             autoComplete="off"
           />
         </label>
-      </PageHeader>
+      </SectionBar>
       <div className="px-3 lg:px-0">
         {q.isPending && <Loading rows={6} />}
         {q.isError && <ErrorState error={q.error} retry={q.refetch} />}

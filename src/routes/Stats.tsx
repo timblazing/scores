@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Card, ErrorState, Headshot, Loading, Logo, PageHeader } from '@/components/ui'
+import { Card, ErrorState, Headshot, Loading, Logo } from '@/components/ui'
 import { getLeaders, type LeaderCategory, type LeagueId } from '@/lib/espn'
 import { useLeague } from '@/lib/sports'
 
 /** The categories worth a card, in order. Anything else the feed sends is left out. */
-const ORDER: Record<LeagueId, string[]> = {
+export const LEADER_ORDER: Record<LeagueId, string[]> = {
   nfl: ['passingYards', 'rushingYards', 'receivingYards', 'passingTouchdowns', 'rushingTouchdowns', 'receivingTouchdowns', 'receptions', 'totalTackles', 'sacks', 'interceptions'],
   cfb: ['passingYards', 'rushingYards', 'receivingYards', 'passingTouchdowns', 'rushingTouchdowns', 'receivingTouchdowns', 'receptions', 'totalTackles', 'sacks', 'interceptions'],
   nba: ['pointsPerGame', 'reboundsPerGame', 'assistsPerGame', 'stealsPerGame', 'blocksPerGame', 'fieldGoalPercentage', '3PointPct', 'freeThrowPct'],
@@ -14,11 +14,10 @@ const ORDER: Record<LeagueId, string[]> = {
 export function StatsPage() {
   const league = useLeague()
   const q = useQuery({ queryKey: ['leaders', league], queryFn: () => getLeaders(league), staleTime: 30 * 60_000 })
-  const cats = q.data ? ORDER[league].map((n) => q.data.find((c) => c.name === n)).filter((c): c is LeaderCategory => !!c?.leaders.length) : []
+  const cats = q.data ? LEADER_ORDER[league].map((n) => q.data.find((c) => c.name === n)).filter((c): c is LeaderCategory => !!c?.leaders.length) : []
   return (
     <div>
-      <PageHeader title="Stats" sub="Season leaders" />
-      <div className="px-3 lg:px-0">
+      <div className="px-3 pt-4 lg:px-0 lg:pt-6">
         {q.isPending && <Loading rows={6} />}
         {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
         {q.data && (

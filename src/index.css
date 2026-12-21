@@ -64,15 +64,13 @@
   --shadow-pop: 0 12px 32px -4px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.04);
 }
 
-/* Chrome heights: the top bar, and the sport nav under it (fixed height on desktop only). */
+/* The top bar's height. */
 :root {
   --app-bar: 48px;
-  --sport-bar: 0px;
 }
 @media (min-width: 1024px) {
   :root {
     --app-bar: 52px;
-    --sport-bar: 44px;
   }
 }
 

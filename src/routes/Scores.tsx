@@ -1,10 +1,9 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router'
-import { gameKey, GameGroup } from '@/components/GameRow'
-import { SplitView } from '@/components/Layout'
+import { GameGroup } from '@/components/GameRow'
 import { Empty, ErrorState } from '@/components/ui'
 import { getScoreboard, getTeamSchedule, isLeague, LEAGUE_IDS, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
@@ -13,33 +12,14 @@ import { buildScoresFeed, dayRefetchMs, dayStaleMs } from '@/lib/scoresFeed'
 import { useIsDesktop } from '@/lib/useMedia'
 import { useSettings } from '@/lib/settings'
 
-const Gamecast = lazy(() => import('./Game').then((m) => ({ default: m.Gamecast })))
-
 type View = 'all' | LeagueId
 
-const liveInterval = (q: { data?: Scoreboard | Scoreboard[] }) => {
+export const liveInterval = (q: { data?: Scoreboard | Scoreboard[] }) => {
   const games = [q.data ?? []].flat().flatMap((s) => s.games)
   return games.some((g) => g.state === 'in') ? 15_000 : 60_000
 }
 
-/** How list rows link and which one is open in the detail pane. */
-interface Rows {
-  href: (g: Game) => string
-  selected?: string
-  /** Feeds report their games in display order so the pane can open the first live one. */
-  report: (games: Game[]) => void
-}
-const RowsCtx = createContext<Rows>({ href: (g) => `/${g.league}/game/${g.id}`, report: () => {} })
-
-/** Each feed hands its games, in display order, to the page so the pane can pick a default. */
-function useReport(games: Game[]) {
-  const { report } = useContext(RowsCtx)
-  const keys = games.map(gameKey).join()
-  useEffect(() => {
-    report(games)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keys])
-}
+const gameHref = (g: Game) => `/${g.league}/game/${g.id}`
 
 /** Home (every followed league) at /, or one sport's scores at /:league/scores. */
 export function ScoresPage() {
@@ -57,9 +37,7 @@ export function ScoresPage() {
 
 function Scores({ view }: { view: View }) {
   const [params, setParams] = useSearchParams()
-  const desktop = useIsDesktop()
   const date = params.get('d') || todayYmd()
-  const [fallback, setFallback] = useState<string>()
 
   const update = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
@@ -67,34 +45,17 @@ function Scores({ view }: { view: View }) {
     setParams(next, { replace: true })
   }
 
-  const picked = params.get('g') ?? undefined
-  const selected = desktop ? (picked ?? fallback) : undefined
-  const rows: Rows = {
-    selected,
-    href: (g) => {
-      if (!desktop) return `/${g.league}/game/${g.id}`
-      const next = new URLSearchParams(params)
-      next.set('g', gameKey(g))
-      return `?${next}`
-    },
-    report: (games) => {
-      const first = games.find((g) => g.state === 'in') ?? games[0]
-      setFallback(first && gameKey(first))
-    },
-  }
-  const [selLeague, selId] = selected?.split(':') ?? []
-
-  const list = (
+  return (
     <>
       {view === 'all' && <h1 className="sr-only">Scores</h1>}
-      <div className="sticky top-bar z-30 border-b border-line bg-bg/90 px-3 py-2 backdrop-blur-xl lg:top-0 lg:bg-sidebar/95 lg:px-4 lg:py-3">
+      <div className={clsx('sticky top-bar z-30 bg-bg/90 px-3 py-2 backdrop-blur-xl lg:px-0 lg:py-3', view === 'all' && 'lg:pt-6')}>
         {view === 'nfl' || view === 'cfb' ? (
-          <WeekStrip key={view} league={view} week={params.get('w')} seasonType={params.get('st')} onWeek={(w, st) => update({ w, st, g: null })} />
+          <WeekStrip key={view} league={view} week={params.get('w')} seasonType={params.get('st')} onWeek={(w, st) => update({ w, st })} />
         ) : (
-          <DateStrip value={date} onChange={(d) => update({ d: d === todayYmd() ? null : d, g: null })} />
+          <DateStrip value={date} onChange={(d) => update({ d: d === todayYmd() ? null : d })} />
         )}
       </div>
-      <div className="pb-4">
+      <div className="space-y-2 pb-4">
         {view === 'all' && date === todayYmd() ? (
           <FollowingFeed />
         ) : view === 'nfl' || view === 'cfb' ? (
@@ -104,37 +65,6 @@ function Scores({ view }: { view: View }) {
         )}
       </div>
     </>
-  )
-
-  return (
-    <RowsCtx.Provider value={rows}>
-      <SplitView
-        list={list}
-        detail={
-          isLeague(selLeague) && selId ? (
-            <Suspense fallback={<DetailSkeleton />}>
-              <Gamecast key={selected} league={selLeague} id={selId} pane />
-            </Suspense>
-          ) : (
-            <div className="grid h-full place-items-center p-10 text-[13px] text-faint">Pick a game to see the Gamecast.</div>
-          )
-        }
-      />
-    </RowsCtx.Provider>
-  )
-}
-
-export function DetailSkeleton() {
-  return (
-    <div className="space-y-5 px-9 py-6" aria-busy="true" aria-label="Loading">
-      <div className="h-4 w-64 animate-pulse rounded bg-surface" />
-      <div className="h-24 animate-pulse rounded-card bg-surface" />
-      <div className="h-10 animate-pulse rounded-card bg-surface" />
-      <div className="grid gap-4 xl:grid-cols-2">
-        <div className="h-72 animate-pulse rounded-card bg-surface" />
-        <div className="h-72 animate-pulse rounded-card bg-surface" />
-      </div>
-    </div>
   )
 }
 
@@ -218,28 +148,25 @@ function DayGames({ date, leagues }: { date: string; leagues: LeagueId[] }) {
     { title: 'Live', games: live, live: true },
     ...leagues.map((l) => ({ title: leagues.length > 1 ? LEAGUES[l].name : 'Games', games: rest.filter((g) => g.league === l) })),
   ].filter((g) => g.games.length)
-  useReport(groups.flatMap((g) => g.games))
-
   if (q.isPending) return <ListLoading />
-  if (q.isError) return <div className="p-3"><ErrorState error={q.error} retry={q.refetch} /></div>
+  if (q.isError) return <div className="p-3 lg:px-0"><ErrorState error={q.error} retry={q.refetch} /></div>
   if (!groups.length)
-    return <div className="p-3"><Empty>No {leagues.length > 1 ? '' : `${LEAGUES[leagues[0]].name} `}games {dayLabel(date) === 'Today' ? 'today' : `on ${shortDate(date)}`}.</Empty></div>
+    return <div className="p-3 lg:px-0"><Empty>No {leagues.length > 1 ? '' : `${LEAGUES[leagues[0]].name} `}games {dayLabel(date) === 'Today' ? 'today' : `on ${shortDate(date)}`}.</Empty></div>
   return <>{groups.map((g) => <Group key={g.title} {...g} />)}</>
 }
 
 export function ListLoading() {
   return (
-    <div className="space-y-1 p-3" aria-busy="true" aria-label="Loading">
+    <div className="grid gap-1 p-3 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 lg:px-0" aria-busy="true" aria-label="Loading">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="h-[62px] animate-pulse rounded-[10px] bg-surface" />
+        <div key={i} className="h-[66px] animate-pulse rounded-card bg-surface" />
       ))}
     </div>
   )
 }
 
-/** Phones show three games a group with "See more"; the desktop list pane shows every game. */
+/** Phones show three games a group with "See all"; wider screens show every game. */
 function Group({ title, games, live }: { title?: string; games: Game[]; live?: boolean }) {
-  const { href, selected } = useContext(RowsCtx)
   const desktop = useIsDesktop()
   const [expanded, setExpanded] = useState(false)
   const collapsible = !desktop && games.length > 4
@@ -248,8 +175,7 @@ function Group({ title, games, live }: { title?: string; games: Game[]; live?: b
       title={title}
       live={live}
       games={collapsible && !expanded ? games.slice(0, 3) : games}
-      href={href}
-      selected={selected}
+      href={gameHref}
       action={
         collapsible ? (
           <button className="-my-2 min-h-8 text-[12px] text-muted hover:text-fg" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -296,7 +222,6 @@ function FollowingFeed() {
     leagues,
     today,
   )
-  useReport([...following, ...groups.flatMap((g) => g.games)])
   const queries = [...results, ...schedules]
   const failed = queries.filter((r) => r.isError)
   const loaded = queries.some((r) => r.data)
@@ -304,18 +229,18 @@ function FollowingFeed() {
   const retry = () => failed.forEach((r) => r.refetch())
   return (
     <>
-      {failed.length > 0 && !loaded && !pending && <div className="p-3"><ErrorState error={failed[0].error} retry={retry} /></div>}
+      {failed.length > 0 && !loaded && !pending && <div className="p-3 lg:px-0"><ErrorState error={failed[0].error} retry={retry} /></div>}
       {following.length > 0 && <Group title="Following" games={following} />}
       {pending && !following.length && !groups.length && <ListLoading />}
       {unscheduled.length > 0 && !schedules.some((r) => r.isPending || r.isError) && (
-        <p className="px-5 pt-3 text-[12px] text-faint">{unscheduled.map((f) => f.name).join(', ')} · Awaiting the next scheduled game.</p>
+        <p className="px-5 pt-3 text-[12px] text-faint lg:px-1">{unscheduled.map((f) => f.name).join(', ')} · Awaiting the next scheduled game.</p>
       )}
       {groups.map((group) => (
         <Group key={group.league} title={LEAGUES[group.league].name} games={group.games} />
       ))}
-      {!favs.length && !pending && <p className="px-5 pt-4 text-[12px] text-faint">Follow teams in Settings to pin their games to the top.</p>}
+      {!favs.length && !pending && <p className="px-5 pt-4 text-[12px] text-faint lg:px-1">Follow teams in Settings to pin their games to the top.</p>}
       {failed.length > 0 && loaded && (
-        <p className="px-5 pt-4 text-[12px] text-muted">
+        <p className="px-5 pt-4 text-[12px] text-muted lg:px-1">
           Some games couldn’t load from ESPN.{' '}
           <button onClick={retry} className="font-medium text-fg hover:underline">
             Try again
@@ -411,11 +336,10 @@ function WeekGames({ league, week, seasonType }: { league: LeagueId; week: strin
     { title: 'Top 25', games: top },
     ...[...days].map(([title, games]) => ({ title, games })),
   ].filter((g) => g.games.length)
-  useReport(groups.flatMap((g) => g.games))
 
   const q = week ? selected : current
   if (q.isPending) return <ListLoading />
-  if (q.isError) return <div className="p-3"><ErrorState error={q.error} retry={q.refetch} /></div>
-  if (!groups.length) return <div className="p-3"><Empty>No games scheduled this week.</Empty></div>
+  if (q.isError) return <div className="p-3 lg:px-0"><ErrorState error={q.error} retry={q.refetch} /></div>
+  if (!groups.length) return <div className="p-3 lg:px-0"><Empty>No games scheduled this week.</Empty></div>
   return <>{groups.map((g) => <Group key={g.title} {...g} />)}</>
 }
