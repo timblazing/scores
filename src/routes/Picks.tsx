@@ -21,11 +21,11 @@ export function PicksPage() {
     <div className="space-y-4 px-3 pt-4 lg:px-0">
       <p className="text-sm text-muted">Tim’s picks, tracked live from Picks.</p>
       {q.isPending && <Loading />}
-      {q.isError && <div role="alert" className="rounded-card bg-surface p-5"><p>Couldn’t refresh Picks.</p><button onClick={() => q.refetch()} className="mt-3 text-sm underline">Try again</button></div>}
+      {q.isError && <div role="alert" className="rounded-card border border-line bg-surface shadow-card p-5"><p>Couldn’t refresh Picks.</p><button onClick={() => q.refetch()} className="mt-3 text-sm underline">Try again</button></div>}
       {feed?.snapshotsUnavailable && <p role="status" className="text-sm text-muted">Live tracking is unavailable. Your submitted picks are shown below.</p>}
       {!q.isPending && !q.isError && !plays.length && <Empty>{view === 'active' ? 'No active picks for Tim.' : 'No settled picks for Tim yet.'}</Empty>}
       {plays.map(p => <PickCard key={p.id} pick={p} snapshot={feed?.snapshots[p.id]} now={now} />)}
-      {q.hasNextPage && <button disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()} className="w-full rounded-lg bg-raised p-3 text-sm">{q.isFetchingNextPage ? 'Loading…' : 'Load older picks'}</button>}
+      {q.hasNextPage && <button disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()} className="w-full btn rounded-lg p-3 text-sm">{q.isFetchingNextPage ? 'Loading…' : 'Load older picks'}</button>}
     </div>
   </>
 }

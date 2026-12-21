@@ -37,10 +37,10 @@ export function Headshot({ src, alt, size = 40 }: { src?: string; alt: string; s
 
 export function Card({ children, className, title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={clsx('rounded-card bg-surface', className)}>
+    <section className={clsx('rounded-card border border-line bg-surface shadow-card', className)}>
       {title && (
-        <header className="flex items-center justify-between px-4 pt-4 pb-2">
-          <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
+        <header className="flex min-h-11 items-center justify-between gap-3 px-4 pt-3.5 pb-2">
+          <h2 className="text-[14px] font-semibold">{title}</h2>
           {action}
         </header>
       )}
@@ -61,7 +61,7 @@ export function Segmented<T extends string>({
   className?: string
 }) {
   return (
-    <div role="tablist" className={clsx('flex rounded-full bg-raised p-1 text-sm', className)}>
+    <div role="tablist" className={clsx('flex gap-0.5 rounded-[9px] border border-line bg-well p-[3px] text-[13px]', className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -69,8 +69,8 @@ export function Segmented<T extends string>({
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            'flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 font-medium whitespace-nowrap transition-colors',
-            value === o.value ? 'bg-fg text-bg' : 'text-muted hover:text-fg',
+            'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md px-3 font-medium whitespace-nowrap transition-colors',
+            value === o.value ? 'bg-raised text-fg shadow-thumb' : 'text-muted hover:text-fg',
           )}
         >
           {o.label}
@@ -81,9 +81,9 @@ export function Segmented<T extends string>({
 }
 
 /** Underlined text tabs for page sections. */
-export function Tabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+export function Tabs<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; className?: string }) {
   return (
-    <div role="tablist" className="no-scrollbar flex gap-5 overflow-x-auto border-b border-line px-4">
+    <div role="tablist" className={clsx('no-scrollbar flex gap-6 overflow-x-auto border-b border-line px-4', className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -91,7 +91,7 @@ export function Tabs<T extends string>({ value, onChange, options }: { value: T;
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            '-mb-px border-b-2 py-3 text-[15px] font-medium whitespace-nowrap transition-colors',
+            '-mb-px border-b-2 py-2.5 text-[14px] whitespace-nowrap transition-colors',
             value === o.value ? 'border-fg text-fg' : 'border-transparent text-muted hover:text-fg',
           )}
         >
@@ -139,7 +139,7 @@ export function Loading({ rows = 4 }: { rows?: number }) {
   return (
     <div className="space-y-2" aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-16 animate-pulse rounded-card bg-surface" />
+        <div key={i} className="h-14 animate-pulse rounded-card bg-surface" />
       ))}
     </div>
   )
@@ -147,11 +147,11 @@ export function Loading({ rows = 4 }: { rows?: number }) {
 
 export function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) {
   return (
-    <div className="rounded-card bg-surface p-6 text-center">
+    <div className="rounded-card border border-line bg-surface p-6 text-center">
       <p className="font-medium">Couldn't load this from ESPN.</p>
       <p className="mt-1 text-sm text-muted">{error instanceof Error ? error.message : 'Check your connection and try again.'}</p>
       {retry && (
-        <button onClick={retry} className="mt-4 rounded-full bg-raised px-4 py-2 text-sm font-medium hover:bg-line-strong">
+        <button onClick={retry} className="btn mt-4 h-8 rounded-lg px-3 text-[13px] font-medium">
           Try again
         </button>
       )}
@@ -160,13 +160,13 @@ export function ErrorState({ error, retry }: { error: unknown; retry?: () => voi
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-card bg-surface p-8 text-center text-sm text-muted">{children}</div>
+  return <div className="rounded-card border border-dashed border-line-strong p-8 text-center text-[13px] text-muted">{children}</div>
 }
 
 export function PageHeader({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 lg:px-0">
-      <h1 className="text-[28px] font-bold tracking-tight">{title}</h1>
+    <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 lg:px-0 lg:pt-8 lg:pb-5">
+      <h1 className="text-[28px] font-semibold tracking-[-0.02em] lg:text-[24px]">{title}</h1>
       {children}
     </div>
   )
@@ -192,5 +192,29 @@ export function Watermark({ src, side = 'right' }: { src?: string; side?: 'left'
       )}
       style={{ maskImage: `linear-gradient(to ${side === 'right' ? 'left' : 'right'}, #000 30%, transparent 90%)` }}
     />
+  )
+}
+
+export function Switch({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onChange}
+      className={clsx(
+        'relative h-6 w-10 shrink-0 rounded-full border transition-colors disabled:opacity-50',
+        checked ? 'border-transparent bg-fg' : 'border-line-strong bg-well',
+      )}
+    >
+      <span
+        className={clsx(
+          'absolute top-1/2 size-[18px] -translate-y-1/2 rounded-full shadow-thumb transition-[left,background-color] duration-150',
+          checked ? 'left-[19px] bg-bg' : 'left-[2px] bg-[#5e5e5e]',
+        )}
+      />
+    </button>
   )
 }

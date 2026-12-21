@@ -1,99 +1,88 @@
 import clsx from 'clsx'
-import {
-  CalendarDays,
-  Trophy,
-  Search,
-  Settings,
-  ListOrdered,
-  Newspaper,
-  Shield,
-} from 'lucide-react'
+import { CalendarDays, ChevronLeft, ListOrdered, Search, Settings, Trophy } from 'lucide-react'
 import { useEffect } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, useMatches } from 'react-router'
 import { SearchDialog, SearchTrigger } from './Search'
-const NAV = [
+
+/** Phone tab bar. */
+const TABS = [
   { to: '/', label: 'Scores', icon: CalendarDays, end: true },
   { to: '/fantasy', label: 'Fantasy', icon: Trophy },
   { to: '/picks', label: 'Picks', icon: ListOrdered },
   { to: '/search', label: 'Search', icon: Search },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
-const MORE = [
-  { to: '/standings', label: 'Standings', icon: ListOrdered },
-  { to: '/teams', label: 'Teams', icon: Shield },
-  { to: '/news', label: 'News', icon: Newspaper },
+
+/** Desktop top bar. Search and Settings live on the right. */
+const NAV = [
+  { to: '/', label: 'Scores', end: true },
+  { to: '/standings', label: 'Standings' },
+  { to: '/teams', label: 'Teams' },
+  { to: '/news', label: 'News' },
+  { to: '/fantasy', label: 'Fantasy' },
+  { to: '/picks', label: 'Picks' },
 ]
+
+/** Routes whose page is a split view (list on the left, detail on the right) on desktop. */
+export type RouteHandle = { split?: boolean }
+
 export function Layout() {
   const { pathname } = useLocation()
+  const matches = useMatches()
+  const split = (matches[matches.length - 1]?.handle as RouteHandle | undefined)?.split
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
   return (
-    <div className="mx-auto flex min-h-dvh max-w-6xl lg:gap-8 lg:px-6">
-      <div
-        className="fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-bg"
-        aria-hidden
-      />
-      <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col py-6 lg:flex">
-        <NavLink
-          to="/"
-          className="mb-8 flex items-center gap-2 px-3 text-lg font-bold tracking-tight"
-        >
-          <img src="/icon.svg" alt="" className="size-7" />
+    <div className="min-h-dvh">
+      <div className="fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-bg" aria-hidden />
+      <header className="sticky top-0 z-40 hidden h-[52px] items-center gap-7 border-b border-line bg-sidebar px-5 lg:flex">
+        <NavLink to="/" className="flex items-center gap-2.5 text-[15px] font-semibold">
+          <img src="/icon.svg" alt="" className="size-6 rounded-md outline outline-line-strong" />
           Scores
         </NavLink>
-        <SearchTrigger
-          shortcut
-          label="Search teams and players"
-          className="mb-4"
-        />
-        <nav className="flex flex-col gap-1">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
+        <nav className="flex gap-1 text-[14px]">
+          {NAV.map(({ to, label, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                clsx(
-                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition-colors',
-                  isActive ? 'bg-surface text-fg' : 'text-muted hover:text-fg',
-                )
+                clsx('rounded-lg px-2.5 py-1.5 transition-colors', isActive ? 'bg-raised text-fg' : 'text-muted hover:text-fg')
               }
             >
-              <Icon size={19} strokeWidth={1.75} />
               {label}
             </NavLink>
           ))}
         </nav>
-        <div className="mt-auto border-t border-line pt-4">
-          <p className="px-3 pb-2 text-xs text-faint">More</p>
-          {MORE.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted hover:text-fg"
-            >
-              <Icon size={17} />
-              {label}
-            </NavLink>
-          ))}
+        <div className="ml-auto flex items-center gap-2">
+          <SearchTrigger shortcut label="Search teams and players" className="!h-[34px] w-[280px] !text-[13px]" />
+          <NavLink
+            to="/settings"
+            aria-label="Settings"
+            className={({ isActive }) => clsx('btn grid size-8 place-items-center rounded-lg', isActive ? 'text-fg' : 'text-muted hover:text-fg')}
+          >
+            <Settings size={16} strokeWidth={1.75} />
+          </NavLink>
         </div>
-      </aside>
-      <main className="min-w-0 flex-1 pt-safe pb-[calc(76px+env(safe-area-inset-bottom))] lg:pt-2 lg:pb-12">
+      </header>
+      <main
+        className={clsx(
+          'pt-safe pb-[calc(76px+env(safe-area-inset-bottom))] lg:pt-0',
+          split ? 'lg:pb-0' : 'mx-auto max-w-5xl lg:px-8 lg:pb-16',
+        )}
+      >
         <Outlet />
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg pb-safe lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-sidebar/85 pb-safe backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-lg">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
+          {TABS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                clsx(
-                  'flex flex-1 flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium',
-                  isActive ? 'text-fg' : 'text-faint',
-                )
+                clsx('flex flex-1 flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium', isActive ? 'text-fg' : 'text-dim')
               }
             >
               <Icon size={22} strokeWidth={1.75} />
@@ -106,30 +95,35 @@ export function Layout() {
     </div>
   )
 }
+
 export function Back({ className }: { className?: string }) {
   return (
     <button
-      onClick={() =>
-        history.length > 1 ? history.back() : (location.href = '/')
-      }
-      className={clsx(
-        'grid size-9 place-items-center rounded-full bg-black/30 backdrop-blur',
-        className,
-      )}
+      onClick={() => (history.length > 1 ? history.back() : (location.href = '/'))}
+      className={clsx('btn grid size-9 place-items-center rounded-full text-fg', className)}
       aria-label="Back"
     >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="m15 18-6-6 6-6" />
-      </svg>
+      <ChevronLeft size={18} strokeWidth={2.25} />
     </button>
+  )
+}
+
+/**
+ * Desktop split view: a fixed-width list pane and a detail pane, each scrolling on its own
+ * under the top bar. On phones only `list` renders, unless `mobile` says to show the detail.
+ */
+export function SplitView({ list, detail, mobile = 'list' }: { list: React.ReactNode; detail: React.ReactNode; mobile?: 'list' | 'detail' }) {
+  return (
+    <div className="lg:grid lg:h-[calc(100dvh-52px)] lg:grid-cols-[384px_1fr]">
+      <aside
+        className={clsx(
+          'thin-scrollbar lg:block lg:overflow-y-auto lg:border-r lg:border-line lg:bg-sidebar lg:pb-6',
+          mobile === 'list' ? 'block' : 'hidden',
+        )}
+      >
+        {list}
+      </aside>
+      <section className={clsx('thin-scrollbar min-w-0 lg:block lg:overflow-y-auto', mobile === 'detail' ? 'block' : 'hidden')}>{detail}</section>
+    </div>
   )
 }

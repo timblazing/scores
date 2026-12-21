@@ -1,36 +1,37 @@
 import clsx from 'clsx'
 import { Link } from 'react-router'
 import { hasPossession, type Game, type Side } from '@/lib/espn'
-import { time, ymd, todayYmd, dayLabel, shortDate } from '@/lib/format'
 import { useFavorites } from '@/lib/favorites'
-import { Logo, Possession } from './ui'
+import { time, todayYmd, ymd } from '@/lib/format'
+import { Logo } from './ui'
 
-function Team({ side, game, align }: { side: Side; game: Game; align: 'left' | 'right' }) {
+export const gameKey = (g: Pick<Game, 'league' | 'id'>) => `${g.league}:${g.id}`
+
+/** Live clock without ESPN's dash: "2:14 - 4th" → "2:14 · 4th". */
+export const liveClock = (g: Game) => g.shortDetail.replace(/ - /, ' · ')
+
+function TeamLine({ side, other, game }: { side: Side; other: Side; game: Game }) {
   const { isFav } = useFavorites()
-  return (
-    <div className={clsx('flex w-16 shrink-0 flex-col items-center gap-1 sm:w-20')}>
-      <Logo src={side.logo} alt={side.displayName} size={36} />
-      <div className={clsx('flex max-w-full items-center gap-1 text-[12px] leading-tight text-muted', align === 'right' && 'flex-row-reverse')}>
-        <span className="truncate">
-          {side.rank && <span className="mr-1 text-[10px] text-faint tnum">{side.rank}</span>}
-          {side.name}
-        </span>
-        {isFav(game.league, side.id) && <span className="text-[9px] text-fg">★</span>}
-      </div>
-    </div>
-  )
-}
-
-function Score({ side, other, game, align }: { side: Side; other: Side; game: Game; align: 'left' | 'right' }) {
-  if (game.state === 'pre') return <span className="w-14 text-center text-[13px] text-faint tnum sm:w-16">{side.record}</span>
   const lost = game.state === 'post' && (side.winner === false || Number(side.score) < Number(other.score))
   return (
-    <span className={clsx('w-14 text-center font-score text-[34px] leading-none font-semibold tnum sm:w-16', lost && 'text-faint')}>
-      <span className="relative">
-        {side.score ?? '-'}
-        {hasPossession(game, side) && <Possession side={align} className={clsx('text-fg', align === 'left' ? 'ml-1.5' : 'mr-1.5')} />}
+    <div className={clsx('flex h-[22px] items-center gap-2.5 text-[14px]', lost ? 'text-dim' : 'text-fg')}>
+      <Logo src={side.logo} alt="" size={20} className={clsx(lost && 'opacity-60')} />
+      <span className="flex min-w-0 items-center gap-1.5">
+        {side.rank && <span className="font-mono text-[11px] text-faint">{side.rank}</span>}
+        <span className="truncate">{side.name}</span>
+        {isFav(game.league, side.id) && <span className="text-[9px] text-muted" aria-label="Following">★</span>}
+        {hasPossession(game, side) && (
+          <svg viewBox="0 0 6 8" aria-label="Has possession" className="h-2 w-1.5 shrink-0 fill-fg">
+            <path d="M6 4 0 0v8z" />
+          </svg>
+        )}
       </span>
-    </span>
+      {game.state === 'pre' ? (
+        <span className="ml-auto font-mono text-[12px] text-faint">{side.record}</span>
+      ) : (
+        <span className="ml-auto font-mono text-[15px] font-medium tnum">{side.score ?? '-'}</span>
+      )}
+    </div>
   )
 }
 
@@ -38,46 +39,77 @@ function Status({ game }: { game: Game }) {
   if (game.state === 'in')
     return (
       <>
-        <span className="text-[13px] font-semibold text-live">{game.shortDetail.replace(/ - /, ' · ')}</span>
-        {game.situation?.downDistance && <span className="mt-0.5 text-[11px] text-muted">{game.situation.downDistance}</span>}
+        <span className="text-live">{liveClock(game)}</span>
+        {game.situation?.downDistance && <span className="truncate text-[11px] text-faint">{game.situation.downDistance}</span>}
       </>
     )
-  if (game.state === 'post') return <span className="text-[13px] font-semibold">{game.shortDetail}</span>
+  if (game.state === 'post') return <span className="text-fg-2">{game.shortDetail}</span>
+  const day = ymd(new Date(game.date))
+  const odd = /postponed|canceled|delayed/i.test(game.detail)
   return (
     <>
-      {ymd(new Date(game.date)) !== todayYmd() && <span className="text-[11px] text-muted">{dayLabel(ymd(new Date(game.date)))} · {shortDate(ymd(new Date(game.date)))}</span>}
-      <span className="text-[14px] font-semibold">
-        {game.timeTBD ? 'TBD' : /postponed|canceled|delayed/i.test(game.detail) ? game.shortDetail : time(game.date)}
-      </span>
-      {game.odds?.details && <span className="mt-0.5 text-[11px] text-faint">{game.odds.details}</span>}
+      {day !== todayYmd() && !odd && (
+        <span className="text-[11px] text-faint">{new Date(game.date).toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' })}</span>
+      )}
+      <span className="text-fg">{game.timeTBD ? 'TBD' : odd ? game.shortDetail : time(game.date)}</span>
+      {game.broadcast && <span className="truncate text-[11px] text-faint">{game.broadcast.split(',')[0]}</span>}
     </>
   )
 }
 
-export function GameRow({ game }: { game: Game }) {
+export function GameRow({ game, to, selected }: { game: Game; to: string; selected?: boolean }) {
   return (
     <Link
-      to={`/${game.league}/game/${game.id}`}
-      className="flex items-center justify-between gap-1 px-3 py-3 transition-colors hover:bg-raised/60 active:bg-raised"
+      to={to}
+      aria-current={selected || undefined}
+      className={clsx(
+        'grid grid-cols-[1fr_76px] gap-3 rounded-[10px] py-[9px] pr-3.5 pl-4 transition-colors',
+        selected ? 'bg-raised shadow-thumb' : 'hover:bg-hover active:bg-raised',
+      )}
     >
-      <Team side={game.away} game={game} align="left" />
-      <Score side={game.away} other={game.home} game={game} align="left" />
-      <div className="flex min-w-0 flex-1 flex-col items-center text-center">
-        <Status game={game} />
-        {game.broadcast && game.state === 'pre' && <span className="mt-0.5 max-w-full truncate text-[11px] text-faint">{game.broadcast}</span>}
+      <div className="min-w-0 space-y-0.5">
+        <TeamLine side={game.away} other={game.home} game={game} />
+        <TeamLine side={game.home} other={game.away} game={game} />
       </div>
-      <Score side={game.home} other={game.away} game={game} align="right" />
-      <Team side={game.home} game={game} align="right" />
+      <div className="flex min-w-0 flex-col items-end justify-center gap-0.5 text-right font-mono text-[12px] text-muted">
+        <Status game={game} />
+      </div>
     </Link>
   )
 }
 
-export function GameList({ games }: { games: Game[] }) {
+/** A titled run of games. On phones it sits in a card; in the desktop list pane it sits flat. */
+export function GameGroup({
+  title,
+  games,
+  live,
+  href,
+  selected,
+  action,
+}: {
+  title?: string
+  games: Game[]
+  live?: boolean
+  href: (g: Game) => string
+  selected?: string
+  action?: React.ReactNode
+}) {
   return (
-    <div className="divide-y divide-line overflow-hidden rounded-card bg-surface">
-      {games.map((g) => (
-        <GameRow key={`${g.league}:${g.id}`} game={g} />
-      ))}
-    </div>
+    <section>
+      {title && (
+        <header className="flex items-center justify-between px-[18px] pt-4 pb-1.5 text-[12px] text-faint lg:px-5">
+          <h2 className={clsx('flex items-center gap-1.5 font-medium', live && 'text-live')}>
+            {live && <span className="size-1.5 animate-pulse rounded-full bg-live" />}
+            {title}
+          </h2>
+          {action ?? <span className="font-mono">{games.length}</span>}
+        </header>
+      )}
+      <div className="mx-3 divide-y divide-line rounded-card border border-line bg-surface px-1 shadow-card lg:mx-1.5 lg:divide-y-0 lg:border-0 lg:bg-transparent lg:px-0 lg:shadow-none">
+        {games.map((g) => (
+          <GameRow key={gameKey(g)} game={g} to={href(g)} selected={selected === gameKey(g)} />
+        ))}
+      </div>
+    </section>
   )
 }

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Side } from '@/lib/espn'
-import { readable } from '@/lib/format'
-import { Segmented } from '../ui'
+import { Card, Segmented } from '../ui'
 
 export interface ChartPlay {
   id: string
@@ -56,8 +55,6 @@ export function WinChart({ winprob, plays, home, away, periodLabel }: Props) {
 
   const last = series[series.length - 1]
   const cur = hover != null ? series[hover] : last
-  const homeC = readable(home.color)
-  const awayC = readable(away.color)
 
   const label = (s: (typeof series)[number], side: 'home' | 'away') => {
     if (mode === 'prob') {
@@ -75,87 +72,87 @@ export function WinChart({ winprob, plays, home, away, periodLabel }: Props) {
   }
 
   return (
-    <div className="px-4 pb-4">
-      {hasProb && (
-        <Segmented
-          className="mb-4"
-          value={mode}
-          onChange={(m) => {
-            setMode(m)
-            setHover(null)
-          }}
-          options={[
-            { value: 'prob', label: 'Win probability' },
-            { value: 'flow', label: 'Game flow' },
-          ]}
-        />
-      )}
-      <div className="mb-3 flex items-end justify-between">
-        <Stat side={away} value={label(cur, 'away')} color={awayC} />
-        <div className="min-w-0 px-2 text-center text-[11px] text-faint">
-          {cur.play ? `${periodLabel(cur.play.period)} · ${cur.play.clock}` : ''}
+    <Card
+      title={mode === 'prob' ? 'Win probability' : 'Game flow'}
+      action={
+        hasProb && (
+          <Segmented
+            className="w-[168px] [&_button]:h-6 [&_button]:px-2 [&_button]:text-[12px]"
+            value={mode}
+            onChange={(m) => {
+              setMode(m)
+              setHover(null)
+            }}
+            options={[
+              { value: 'prob', label: 'Win %' },
+              { value: 'flow', label: 'Margin' },
+            ]}
+          />
+        )
+      }
+    >
+      <div className="px-4 pb-4">
+        <div className="mb-3 flex items-end justify-between">
+          <Stat side={away} value={label(cur, 'away')} />
+          <div className="min-w-0 px-2 text-center font-mono text-[11px] text-faint">{cur.play ? `${periodLabel(cur.play.period)} · ${cur.play.clock}` : ''}</div>
+          <Stat side={home} value={label(cur, 'home')} right />
         </div>
-        <Stat side={home} value={label(cur, 'home')} color={homeC} right />
-      </div>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        className="h-44 w-full touch-none"
-        onPointerMove={onMove}
-        onPointerDown={onMove}
-        onPointerLeave={() => setHover(null)}
-        role="img"
-        aria-label={mode === 'prob' ? 'Win probability chart' : 'Score margin chart'}
-      >
-        <defs>
-          <clipPath id="top">
-            <rect x="0" y="0" width={W} height={H / 2} />
-          </clipPath>
-          <clipPath id="bot">
-            <rect x="0" y={H / 2} width={W} height={H / 2} />
-          </clipPath>
-        </defs>
-        {marks.slice(1).map((m) => (
-          <line key={m.i} x1={x(m.i)} x2={x(m.i)} y1={0} y2={H} stroke="rgb(255 255 255 / .08)" vectorEffect="non-scaling-stroke" />
-        ))}
-        <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="rgb(255 255 255 / .18)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-        <path d={area} fill={homeC} opacity={0.22} clipPath="url(#top)" />
-        <path d={area} fill={awayC} opacity={0.22} clipPath="url(#bot)" />
-        <path d={line} fill="none" stroke={homeC} strokeWidth={2} clipPath="url(#top)" vectorEffect="non-scaling-stroke" />
-        <path d={line} fill="none" stroke={awayC} strokeWidth={2} clipPath="url(#bot)" vectorEffect="non-scaling-stroke" />
-        {hover != null && (
-          <line x1={x(hover)} x2={x(hover)} y1={0} y2={H} stroke="rgb(255 255 255 / .5)" vectorEffect="non-scaling-stroke" />
-        )}
-      </svg>
-      <div className="relative mt-1 h-4 text-[11px] text-faint">
-        {marks.map((m) => (
-          <span key={m.i} className="absolute" style={{ left: `${(m.i / (series.length - 1)) * 100}%` }}>
-            {periodLabel(m.p)}
-          </span>
-        ))}
-      </div>
-      <p className="mt-3 min-h-10 text-[13px] leading-snug text-muted">
-        {cur.play ? (
-          <>
-            <span className="mr-2 font-semibold text-fg tnum">
-              {cur.play.awayScore}-{cur.play.homeScore}
+        <div className="relative">
+          <span className="pointer-events-none absolute top-1 left-1.5 font-mono text-[10px] text-faint">{home.abbr}</span>
+          <span className="pointer-events-none absolute bottom-1 left-1.5 font-mono text-[10px] text-faint">{away.abbr}</span>
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            preserveAspectRatio="none"
+            className="h-32 w-full touch-none lg:h-48"
+            onPointerMove={onMove}
+            onPointerDown={onMove}
+            onPointerLeave={() => setHover(null)}
+            role="img"
+            aria-label={mode === 'prob' ? 'Win probability chart' : 'Score margin chart'}
+          >
+            <defs>
+              <linearGradient id="wc-fill" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2={H}>
+                <stop offset="0" stopColor="#eee" stopOpacity="0.22" />
+                <stop offset="0.5" stopColor="#eee" stopOpacity="0" />
+                <stop offset="1" stopColor="#eee" stopOpacity="0.22" />
+              </linearGradient>
+            </defs>
+            {marks.slice(1).map((m) => (
+              <line key={m.i} x1={x(m.i)} x2={x(m.i)} y1={0} y2={H} stroke="#2a2a2a" vectorEffect="non-scaling-stroke" />
+            ))}
+            <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="#444" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+            <path d={area} fill="url(#wc-fill)" />
+            <path d={line} fill="none" stroke="#eee" strokeWidth={1.75} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            {hover != null && <line x1={x(hover)} x2={x(hover)} y1={0} y2={H} stroke="rgb(255 255 255 / .45)" vectorEffect="non-scaling-stroke" />}
+          </svg>
+        </div>
+        <div className="relative mt-1.5 h-4 font-mono text-[10px] text-faint">
+          {marks.map((m) => (
+            <span key={m.i} className="absolute" style={{ left: `${(m.i / (series.length - 1)) * 100}%` }}>
+              {periodLabel(m.p)}
             </span>
-            {cur.play.text}
-          </>
-        ) : null}
-      </p>
-    </div>
+          ))}
+        </div>
+        <p className="mt-3 min-h-10 text-[13px] leading-snug text-muted">
+          {cur.play ? (
+            <>
+              <span className="mr-2 font-mono text-[12px] text-fg">
+                {cur.play.awayScore}-{cur.play.homeScore}
+              </span>
+              {cur.play.text}
+            </>
+          ) : null}
+        </p>
+      </div>
+    </Card>
   )
 }
 
-function Stat({ side, value, color, right }: { side: Side; value: string; color: string; right?: boolean }) {
+function Stat({ side, value, right }: { side: Side; value: string; right?: boolean }) {
   return (
     <div className={right ? 'text-right' : ''}>
-      <div className="font-score text-[28px] leading-none font-semibold tnum">{value || ' '}</div>
-      <div className="mt-1 flex items-center gap-1.5 text-[12px] text-muted" style={{ flexDirection: right ? 'row-reverse' : 'row' }}>
-        <span className="h-0.5 w-3 rounded-full" style={{ background: color }} />
-        {side.abbr}
-      </div>
+      <div className="font-mono text-[22px] leading-none font-medium tracking-[-0.03em]">{value || '\u00a0'}</div>
+      <div className="mt-1 text-[12px] text-muted">{side.abbr}</div>
     </div>
   )
 }

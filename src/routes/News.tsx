@@ -11,7 +11,7 @@ export function NewsPage() {
   return (
     <div>
       <PageHeader title="News">
-        <LeagueToggle league={league} onChange={setLeague} />
+        <LeagueToggle league={league} onChange={setLeague} className="w-48" />
       </PageHeader>
       <div className="px-3 lg:px-0">
         {q.isPending && <Loading rows={6} />}

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useState } from 'react'
-import { PageHeader } from '@/components/ui'
+import { PageHeader, Switch } from '@/components/ui'
 import { LEAGUE_IDS, LEAGUES, type LeagueId } from '@/lib/espn'
 import { toggleFavorite, useFavorites } from '@/lib/favorites'
 import {
@@ -50,22 +50,21 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="space-y-7 px-4 lg:px-0">
+      <div className="max-w-2xl space-y-8 px-4 lg:px-0">
         <section>
-          <h2 className="mb-3 text-lg font-semibold">Leagues</h2>
-          <div className="divide-y divide-line rounded-card bg-surface">
+          <h2 className="mb-3 text-[13px] font-medium text-muted">Leagues</h2>
+          <div className="divide-y divide-line rounded-card border border-line bg-surface shadow-card">
             {LEAGUE_IDS.map((l: LeagueId) => (
               <label
                 key={l}
                 className="flex min-h-12 items-center justify-between px-4"
               >
                 <span>{LEAGUES[l].name}</span>
-                <input
-                  type="checkbox"
+                <Switch
                   checked={s.leagues.includes(l)}
                   disabled={s.leagues.length === 1 && s.leagues.includes(l)}
                   onChange={() => toggleLeague(l)}
-                  aria-label={`Follow ${LEAGUES[l].name}`}
+                  label={`Follow ${LEAGUES[l].name}`}
                 />
               </label>
             ))}
@@ -75,8 +74,8 @@ export function SettingsPage() {
           </p>
         </section>
         <section>
-          <h2 className="mb-3 text-lg font-semibold">Following</h2>
-          <div className="rounded-card bg-surface">
+          <h2 className="mb-3 text-[13px] font-medium text-muted">Following</h2>
+          <div className="rounded-card border border-line bg-surface shadow-card">
             {favs.length ? (
               favs.map((f) => (
                 <div
@@ -103,13 +102,13 @@ export function SettingsPage() {
           </div>
         </section>
         <section>
-          <h2 className="mb-3 text-lg font-semibold">Fantasy</h2>
+          <h2 className="mb-3 text-[13px] font-medium text-muted">Fantasy</h2>
           <p className="mb-3 text-sm text-muted">
             Connect your Sleeper username to see your leagues.
           </p>
           <div className="flex gap-2">
             <input
-              className="min-w-0 flex-1 rounded-xl bg-raised px-3 py-2.5"
+              className="min-w-0 flex-1 rounded-xl border border-line-strong bg-well px-3 py-2.5 shadow-[inset_0_1px_2px_rgba(0,0,0,.3)] placeholder:text-faint"
               aria-label="Sleeper username"
               placeholder="Sleeper username"
               value={name}
@@ -119,7 +118,7 @@ export function SettingsPage() {
             <button
               onClick={save}
               disabled={busy || !name.trim()}
-              className="rounded-full bg-fg px-4 text-sm font-semibold text-bg disabled:opacity-40"
+              className="btn rounded-xl px-4 text-sm font-medium disabled:opacity-40"
             >
               {busy ? 'Checking…' : 'Save'}
             </button>
@@ -144,8 +143,8 @@ export function SettingsPage() {
             </p>
           )}
         </section>
-        <section>
-          <h2 className="mb-3 text-lg font-semibold">More</h2>
+        <section className="lg:hidden">
+          <h2 className="mb-3 text-[13px] font-medium text-muted">More</h2>
           <div className="flex gap-4 text-sm text-muted">
             {[
               ['Standings', '/standings'],

@@ -59,7 +59,7 @@ export function FantasyPage() {
     <>
       <PageHeader title="Fantasy" />
       {!sleeper ? (
-        <div className="mx-4 rounded-card bg-surface p-5 text-sm text-muted lg:mx-0">
+        <div className="mx-4 rounded-card border border-line bg-surface shadow-card p-5 text-sm text-muted lg:mx-0">
           Connect your Sleeper username in{' '}
           <Link className="text-fg underline" to="/settings">
             Settings
@@ -80,7 +80,7 @@ export function FantasyPage() {
         <div className="space-y-5 px-4 lg:px-0">
           <select
             aria-label="Fantasy league"
-            className="w-full rounded-xl bg-raised px-3 py-3"
+            className="w-full rounded-xl border border-line-strong bg-well px-3 py-3 shadow-[inset_0_1px_2px_rgba(0,0,0,.3)] placeholder:text-faint"
             value={league}
             onChange={(e) => setSelected(e.target.value)}
           >
@@ -99,7 +99,7 @@ export function FantasyPage() {
                 Matchups could not be loaded.
               </p>
             ) : (
-              <div className="divide-y divide-line rounded-card bg-surface">
+              <div className="divide-y divide-line rounded-card border border-line bg-surface shadow-card">
                 {(matchups.data ?? [])
                   .reduce((a: any[], m: any) => {
                     if (m.matchup_id == null) return a
@@ -140,7 +140,7 @@ export function FantasyPage() {
           ) : (
             <section>
               <h2 className="mb-2 text-lg font-semibold">Standings</h2>
-              <div className="divide-y divide-line rounded-card bg-surface">
+              <div className="divide-y divide-line rounded-card border border-line bg-surface shadow-card">
                 {[...(teams.data ?? [])]
                   .sort((a, b) => b.wins - a.wins || b.points - a.points)
                   .map((t) => (
