@@ -27,6 +27,7 @@ function LegacySection({ section }: { section: string }) {
   return <Navigate to={`/${league}/${section}`} replace />
 }
 
+
 const section = (handle: RouteHandle) => ({ handle })
 
 // Scores and Search ship in the main bundle; every other page loads its own chunk on first visit.
@@ -34,17 +35,17 @@ const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <ScoresPage />, handle: { split: true } },
+      { path: '/', element: <ScoresPage /> },
       { path: '/search', element: <SearchPage /> },
       { path: '/settings', lazy: () => import('./routes/Settings').then((m) => ({ Component: m.SettingsPage })) },
       {
         path: '/:league',
         element: <SportGuard />,
         children: [
-          { index: true, element: <Navigate to="scores" replace /> },
-          { path: 'scores', element: <ScoresPage />, ...section({ section: 'scores', split: true }) },
+          { index: true, ...section({ section: 'overview' }), lazy: () => import('./routes/Overview').then((m) => ({ Component: m.OverviewPage })) },
+          { path: 'scores', element: <ScoresPage />, ...section({ section: 'scores' }) },
           { path: 'schedule', ...section({ section: 'schedule' }), lazy: () => import('./routes/Schedule').then((m) => ({ Component: m.SchedulePage })) },
-          { path: 'standings', ...section({ section: 'standings', split: true }), lazy: () => import('./routes/Standings').then((m) => ({ Component: m.StandingsPage })) },
+          { path: 'standings', ...section({ section: 'standings' }), lazy: () => import('./routes/Standings').then((m) => ({ Component: m.StandingsPage })) },
           { path: 'stats', ...section({ section: 'stats' }), lazy: () => import('./routes/Stats').then((m) => ({ Component: m.StatsPage })) },
           { path: 'teams', ...section({ section: 'teams' }), lazy: () => import('./routes/Teams').then((m) => ({ Component: m.TeamsPage })) },
           { path: 'game/:id', lazy: () => import('./routes/Game').then((m) => ({ Component: m.GamePage })) },

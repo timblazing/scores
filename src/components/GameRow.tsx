@@ -57,15 +57,11 @@ function Status({ game }: { game: Game }) {
   )
 }
 
-export function GameRow({ game, to, selected }: { game: Game; to: string; selected?: boolean }) {
+export function GameRow({ game, to }: { game: Game; to: string }) {
   return (
     <Link
       to={to}
-      aria-current={selected || undefined}
-      className={clsx(
-        'grid grid-cols-[1fr_76px] gap-3 rounded-[10px] py-[9px] pr-3.5 pl-4 transition-colors',
-        selected ? 'bg-raised shadow-thumb' : 'hover:bg-hover active:bg-raised',
-      )}
+      className="grid grid-cols-[1fr_76px] gap-3 rounded-[10px] py-[9px] pr-3.5 pl-4 transition-colors hover:bg-hover active:bg-raised sm:rounded-card sm:border sm:border-line sm:bg-surface sm:py-3 sm:shadow-card sm:hover:border-line-strong sm:hover:bg-surface"
     >
       <div className="min-w-0 space-y-0.5">
         <TeamLine side={game.away} other={game.home} game={game} />
@@ -78,26 +74,24 @@ export function GameRow({ game, to, selected }: { game: Game; to: string; select
   )
 }
 
-/** A titled run of games. On phones it sits in a card; in the desktop list pane it sits flat. */
+/** A titled run of games: one card of rows on phones, a grid of game cards on wider screens. */
 export function GameGroup({
   title,
   games,
   live,
   href,
-  selected,
   action,
 }: {
   title?: string
   games: Game[]
   live?: boolean
   href: (g: Game) => string
-  selected?: string
   action?: React.ReactNode
 }) {
   return (
     <section>
       {title && (
-        <header className="flex items-center justify-between px-[18px] pt-4 pb-1.5 text-[12px] text-faint lg:px-5">
+        <header className="flex items-center justify-between px-[18px] pt-4 pb-1.5 text-[12px] text-faint lg:px-1 lg:pb-2">
           <h2 className={clsx('flex items-center gap-1.5 font-medium', live && 'text-live')}>
             {live && <span className="size-1.5 animate-pulse rounded-full bg-live" />}
             {title}
@@ -105,9 +99,9 @@ export function GameGroup({
           {action ?? <span className="font-mono">{games.length}</span>}
         </header>
       )}
-      <div className="mx-3 divide-y divide-line rounded-card border border-line bg-surface px-1 shadow-card lg:mx-1.5 lg:divide-y-0 lg:border-0 lg:bg-transparent lg:px-0 lg:shadow-none">
+      <div className="mx-3 divide-y divide-line rounded-card border border-line bg-surface px-1 shadow-card sm:grid sm:grid-cols-2 sm:gap-3 sm:divide-y-0 sm:border-0 sm:bg-transparent sm:px-0 sm:shadow-none lg:mx-0 lg:grid-cols-3">
         {games.map((g) => (
-          <GameRow key={gameKey(g)} game={g} to={href(g)} selected={selected === gameKey(g)} />
+          <GameRow key={gameKey(g)} game={g} to={href(g)} />
         ))}
       </div>
     </section>

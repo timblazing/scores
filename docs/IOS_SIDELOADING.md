@@ -31,7 +31,7 @@ SideStore signs IPAs with your Apple Account's personal development certificate.
 - The weekly limit is ten App IDs; extensions can consume additional IDs.
 - New Scores native builds still need to be packaged and installed. Refreshing renews signing; it does not fetch new source code or build the app.
 
-The [README](../README.md#setup-troubleshooting-verified-2026-10-27) records the Anisette workaround that resolved phone login error `-80045`. Preserve that working setup instead of routinely resetting authentication or pairing.
+The [iOS guide](guides/ios.md#setup-troubleshooting-verified-2026-10-27) records the Anisette workaround that resolved phone login error `-80045`. Preserve that working setup instead of routinely resetting authentication or pairing.
 
 Sources: [SideStore FAQ](https://docs.sidestore.io/docs/faq), [installation guide](https://docs.sidestore.io/docs/installation/install).
 

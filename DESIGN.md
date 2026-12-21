@@ -9,7 +9,7 @@ The website (`src/`) is a dark, quiet scoreboard: charcoal surfaces, near-white 
 | Token | Value | Use |
 | --- | --- | --- |
 | `bg` | #181818 | Page ground |
-| `sidebar` | #141414 | Top bar, sport bar, split-view list pane |
+| `sidebar` | #141414 | Top bar, Team split-view list pane |
 | `well` | #121212 | Inputs, inset areas |
 | `surface` | #1c1c1c | Cards |
 | `raised` | #242424 | Active pill, selected item, avatar fallback |
@@ -34,7 +34,7 @@ Mona Sans for text and Geist Mono for numbers, clocks, column headers and small 
 
 | Size | Use |
 | --- | --- |
-| 24 | Page title (`PageHeader`), tracking −0.02em |
+| 24 | Page title (`PageHeader`, the sport's name on desktop), tracking −0.02em |
 | 22–30 | Big numbers (scores, leader values), mono, `tabular-nums` |
 | 15 | Prominent names (lead row, list rows on phone) |
 | 14 | Card titles (semibold), body rows |
@@ -54,22 +54,25 @@ Weights: 600 for titles and emphasis, 500 for names and nav, 400 for the rest.
 
 - Content column: `max-w-5xl`, `lg:px-8`. Phone gutters are 12px (`px-3`) around cards and 16px (`px-4`) inside them.
 - Gaps of 16px between cards (`gap-4`, `space-y-4`).
-- Bars: `--app-bar` (48px phone, 52px desktop) and `--sport-bar` (44px desktop). A sticky row under the bars uses the `top-bar` utility.
-- Split views (Scores, Standings, Team) take the viewport height under the bars from 1024px: list on the left, detail on the right.
+- One bar: `--app-bar` (48px phone, 52px desktop). A sticky row under it (a date or week strip, Game tabs) uses the `top-bar` utility.
+- Lists of games are card grids: one card with dividers on phones, 2 columns from 640px, 3 from 1024px. A game opens its own page.
+- Only Team is a split view (list left, detail right from 1024px). No page has a sidebar.
 
 ## Navigation
 
-- **Top bar:** the Scores logo (home: today's games across followed leagues), then one menu per sport (NFL, CFB, NBA), with search and settings on the right. On phones, the same bar shows the logo mark, the sport names and icon buttons. There is no bottom tab bar.
-- **Sport menu:** a plain list of Scores, Schedule, Standings, Stats and Teams under a caption with the sport's full name. It opens on hover on desktop. Clicking the sport name goes to the same section in that sport. Keyboard and touch toggle the menu. Escape closes it.
-- **Sport bar:** under the top bar on every sport page, a row of section tabs with an underline on the current one. The sport's full name leads it on desktop.
-- Routes: `/:league/:section`, plus `/:league/game/:id`, `/:league/team/:id` and `/:league/player/:id`. There is no sport hub page; `/:league` goes to Scores.
+- **Top bar:** the Scores logo (home: today's games across followed leagues), then one link per sport (NFL, CFB, NBA) as pills, with search and settings on the right as ghost icons (no fill or border until hover). Search is an icon because it only opens the ⌘K dialog. On phones, the same bar shows the logo mark. There is no bottom tab bar.
+- **Sport page:** each sport link opens one page, `/:league`, headed by the sport's name (desktop) and underline tabs for Overview, Scores, Schedule, Standings, Stats and Teams. The tabs sit in the page, not in a second bar, and scroll with it. Overview is the default tab: up to six games (live, next, latest finals), the top of each conference (college: each conference's leader) and six stat leaders, each card linking to its full tab.
+- Routes: `/:league` (Overview), `/:league/:section`, plus `/:league/game/:id`, `/:league/team/:id` and `/:league/player/:id`.
+- **Logo:** a white scoreboard reading 0:0 on a black rounded square (`public/icon.svg`; the PNG icons and the iOS icon are rendered from it).
 
 ## Components
 
-- **PageHeader:** a 24px h1, an optional faint sub-line (a week, a date range, "Season leaders"), and controls on the right that wrap under it on phones. Each section page has one; split views don't.
+- **PageHeader:** a 24px h1 with controls on the right, for pages outside a sport (Settings, Not found). Sport tabs don't repeat the tab's name as a title.
+- **SectionBar:** the row under the sport tabs: an optional 14px label (a week, a date range) and the tab's controls (search, segmented switches).
+- **Game hero:** one card with both teams, each end tinted with its team colour; logos, names and scores step down on phones (scores 34px, 52px from 640px). Under it, underline tabs once the game starts. Before it starts, a Matchup card joins win chance and the lines (spread, total, moneyline).
 - **Card:** a bordered surface with an optional 14px semibold title row and an action on the right (a count, a link). Lists inside use `divide-y divide-line` and 16px side padding.
 - **Rows:** hover is `bg-hover`. Numbers are mono. A losing side is `muted`. The live clock is `live`. A followed team gets a small ★.
-- **Segmented and Tabs:** segmented for 2–4 view switches inside a page; underline tabs for page sections (sport bar, Game, Team, Player).
+- **Segmented and Tabs:** segmented for 2–4 view switches inside a page; underline tabs for page sections (sport page, Game, Team, Player). Standings switches conference and Divisions/Playoff seeds with segmented controls.
 - **Buttons:** `btn` utility, 32px tall (`h-8` or `size-8`), 13px medium label.
 - **Inputs:** `well` fill, `line-strong` border, 36px tall, leading search icon in `faint`.
 - **States:** `Loading` skeleton blocks the height of rows; `ErrorState` names ESPN and offers Retry; `Empty` is a dashed box with one short sentence.

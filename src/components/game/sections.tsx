@@ -100,36 +100,79 @@ export function OddsCard({ game }: { game: Game }) {
           ))}
         </tbody>
       </table>
-      <p className="px-4 pt-1 pb-3 text-[11px] text-faint">Lines may be closed or out of date.</p>
     </Card>
   )
 }
 
-/* ---------- matchup predictor ---------- */
+/* ---------- matchup: win chances and lines ---------- */
 
-export function Predictor({ raw, game }: { raw: Any; game: Game }) {
+/** Before kickoff: each side's chance to win and the betting lines, in one card. */
+export function Matchup({ raw, game }: { raw: Any; game: Game }) {
   const p = raw.predictor
-  if (!p?.homeTeam?.gameProjection) return null
-  const home = Number(p.homeTeam.gameProjection)
-  const away = Number(p.awayTeam?.gameProjection ?? 100 - home)
+  const o = game.odds
+  const hasP = !!p?.homeTeam?.gameProjection
+  if (!hasP && !o) return null
+  const home = Number(p?.homeTeam?.gameProjection ?? 50)
+  const away = Number(p?.awayTeam?.gameProjection ?? 100 - home)
+  const lines = o
+    ? [
+        { label: 'Spread', a: o.awaySpread, aOdds: o.awaySpreadOdds, h: o.homeSpread, hOdds: o.homeSpreadOdds },
+        { label: 'Total', a: o.overUnder != null ? `o${o.overUnder}` : undefined, aOdds: o.overOdds, h: o.overUnder != null ? `u${o.overUnder}` : undefined, hOdds: o.underOdds },
+        { label: 'Moneyline', a: o.awayML, h: o.homeML },
+      ].filter((l) => l.a || l.h)
+    : []
   return (
-    <Card title="Matchup predictor">
-      <div className="px-4 pb-4">
-        <div className="mb-2 flex justify-between font-score text-[28px] leading-none font-medium tnum">
-          <span>{away.toFixed(1)}%</span>
-          <span>{home.toFixed(1)}%</span>
+    <Card title="Matchup" action={o?.provider && <span className="text-[12px] text-faint">{o.provider}</span>}>
+      {hasP && (
+        <div className="px-4 pb-4">
+          <div className="mb-2 flex items-end justify-between">
+            <TeamChance side={game.away} pct={away} />
+            <span className="pb-0.5 text-[11px] text-faint">Win chance</span>
+            <TeamChance side={game.home} pct={home} right />
+          </div>
+          <div className="flex h-1.5 gap-1 overflow-hidden rounded-full">
+            <div className="rounded-full" style={{ width: `${away}%`, background: readable(game.away.color) }} />
+            <div className="rounded-full" style={{ width: `${home}%`, background: readable(game.home.color) }} />
+          </div>
         </div>
-        <div className="flex h-2 gap-1 overflow-hidden rounded-full">
-          <div style={{ width: `${away}%`, background: readable(game.away.color) }} />
-          <div style={{ width: `${home}%`, background: readable(game.home.color) }} />
-        </div>
-        <div className="mt-2 flex justify-between text-[12px] text-muted">
-          <span>{game.away.abbr}</span>
-          <span>{game.home.abbr}</span>
-        </div>
-        <p className="mt-3 text-[11px] text-faint">ESPN Analytics</p>
-      </div>
+      )}
+      {lines.length > 0 && (
+        <table className="w-full border-t border-line text-[13px] sm:text-[14px]">
+          <thead>
+            <tr className="font-mono text-[11px] text-faint">
+              <th className="py-2 pl-4 text-left font-normal" />
+              <th className="w-1/3 py-2 text-right font-normal">{game.away.abbr}</th>
+              <th className="w-1/3 py-2 pr-4 text-right font-normal">{game.home.abbr}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l) => (
+              <tr key={l.label} className="border-t border-line">
+                <td className="py-2 pl-4 text-muted">{l.label}</td>
+                <td className="py-2 text-right font-mono tnum">
+                  {l.a ?? '-'} {l.aOdds && <span className="text-[11px] text-faint">{l.aOdds}</span>}
+                </td>
+                <td className="py-2 pr-4 text-right font-mono tnum">
+                  {l.h ?? '-'} {l.hOdds && <span className="text-[11px] text-faint">{l.hOdds}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </Card>
+  )
+}
+
+function TeamChance({ side, pct, right }: { side: Side; pct: number; right?: boolean }) {
+  return (
+    <div className={clsx('flex items-center gap-2', right && 'flex-row-reverse')}>
+      <Logo src={side.logo} alt="" size={24} />
+      <div className={clsx(right && 'text-right')}>
+        <div className="font-mono text-[22px] leading-none font-medium tnum sm:text-[24px]">{pct.toFixed(1)}%</div>
+        <div className="mt-0.5 font-mono text-[11px] text-faint">{side.abbr}</div>
+      </div>
+    </div>
   )
 }
 
@@ -149,9 +192,9 @@ export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: str
           const a = pick(away, name)
           const h = pick(home, name)
           return (
-            <div key={name} className="px-4 py-3">
-              <div className="mb-2 text-center text-[12px] text-faint">{(a ?? h)?.displayName}</div>
-              <div className="flex items-start justify-between gap-3">
+            <div key={name} className="px-4 py-2.5">
+              <div className="mb-1.5 text-center text-[11px] text-faint sm:text-[12px]">{(a ?? h)?.displayName}</div>
+              <div className="flex items-center justify-between gap-3">
                 <LeaderCell league={game.league} l={a?.leaders?.[0]} />
                 <LeaderCell league={game.league} l={h?.leaders?.[0]} right />
               </div>
@@ -171,11 +214,11 @@ function LeaderCell({ l, right, league }: { l: Any; right?: boolean; league: Lea
       to={`/${league}/player/${a.id}`}
       className={clsx('flex min-w-0 flex-1 items-center gap-2.5', right && 'flex-row-reverse text-right')}
     >
-      <Headshot src={headshot(league, a.id, 44)} alt={a.displayName} size={44} />
+      <Headshot src={headshot(league, a.id, 80)} alt={a.displayName} size={36} />
       <div className="min-w-0">
-        <div className="font-score text-[24px] leading-none font-medium tnum">{l.mainStat?.value ?? l.displayValue}</div>
-        <div className="mt-1 truncate text-[13px] font-medium">{a.shortName ?? a.displayName}</div>
-        <div className="truncate text-[11px] text-muted">{l.summary || l.displayValue}</div>
+        <div className="font-score text-[19px] leading-none font-medium tnum sm:text-[22px]">{l.mainStat?.value ?? l.displayValue}</div>
+        <div className="mt-1 truncate text-[12px] font-medium sm:text-[13px]">{a.shortName ?? a.displayName}</div>
+        <div className="truncate text-[11px] text-faint">{l.summary || l.displayValue}</div>
       </div>
     </Link>
   )
@@ -339,16 +382,16 @@ export function Injuries({ raw, game }: { raw: Any; game: Game }) {
               <ul className="divide-y divide-line">
                 {t.injuries.map((i: Any) => (
                   <li key={i.athlete?.id + i.status}>
-                    <Link to={`/${game.league}/player/${i.athlete?.id}`} className="flex items-center gap-3 py-2">
-                      <Headshot src={headshot(game.league, i.athlete?.id, 32)} alt="" size={32} />
+                    <Link to={`/${game.league}/player/${i.athlete?.id}`} className="flex items-center gap-2.5 py-2">
+                      <Headshot src={headshot(game.league, i.athlete?.id, 64)} alt="" size={28} />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[14px] font-medium">
+                        <div className="truncate text-[13px] font-medium sm:text-[14px]">
                           {i.athlete?.displayName} <span className="text-[12px] font-normal text-faint">{i.athlete?.position?.abbreviation}</span>
                         </div>
                         <div className="truncate text-[12px] text-muted">{[i.details?.type, i.details?.detail].filter(Boolean).join(' · ') || i.type?.description}</div>
                       </div>
                       <div className="text-right">
-                        <div className={clsx('text-[13px] font-medium', /out|injured reserve/i.test(i.status) ? 'text-live' : 'text-warn')}>{i.status}</div>
+                        <div className={clsx('text-[12px] font-medium sm:text-[13px]', /out|injured reserve/i.test(i.status) ? 'text-live' : 'text-warn')}>{i.status}</div>
                         {i.details?.returnDate && <div className="text-[11px] text-faint">Est. {monthDay(i.details.returnDate)}</div>}
                       </div>
                     </Link>
@@ -380,10 +423,10 @@ export function GameInfo({ raw, game }: { raw: Any; game: Game }) {
   ].filter(([, val]) => val)
   return (
     <Card title="Game info">
-      <dl className="divide-y divide-line px-4 pb-2 text-[14px]">
+      <dl className="divide-y divide-line px-4 pb-1.5 text-[13px] sm:text-[14px]">
         {items.map(([k, val]) => (
-          <div key={k} className="flex gap-4 py-2.5">
-            <dt className="w-24 shrink-0 text-muted">{k}</dt>
+          <div key={k} className="flex gap-4 py-2">
+            <dt className="w-20 shrink-0 text-faint">{k}</dt>
             <dd>{val}</dd>
           </div>
         ))}
