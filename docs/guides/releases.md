@@ -4,7 +4,7 @@ Choose the affected platforms from the changed code and the owner's request. Cha
 
 | Scope | Required delivery |
 | --- | --- |
-| Website only | `pnpm install --frozen-lockfile`, `pnpm build`, then `pnpm run deploy` when deployment is authorized. Check the affected production route. |
+| Website only | Merge to `main`: CI's `deploy` job runs `pnpm run deploy` after the checks pass (needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repo secrets). Check the affected production route. To deploy by hand, run `pnpm run deploy` from an up-to-date `main`. |
 | iOS only | Native checks, bump the version, merge, publish to the SideStore source below. |
 | Both | Complete both deliveries. A website deployment does not update the installed Expo app. |
 
