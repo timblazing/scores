@@ -163,10 +163,14 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-card border border-dashed border-line-strong p-8 text-center text-[13px] text-muted">{children}</div>
 }
 
-export function PageHeader({ title, children }: { title: ReactNode; children?: ReactNode }) {
+/** A page's title row: the title (and an optional line under it) on the left, controls on the right. */
+export function PageHeader({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 lg:px-0 lg:pt-8 lg:pb-5">
-      <h1 className="text-[28px] font-semibold tracking-[-0.02em] lg:text-[24px]">{title}</h1>
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-4 pt-5 pb-4 lg:px-0 lg:pt-8 lg:pb-5">
+      <div className="min-w-0">
+        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.02em]">{title}</h1>
+        {sub && <p className="mt-1 text-[13px] text-faint">{sub}</p>}
+      </div>
       {children}
     </div>
   )

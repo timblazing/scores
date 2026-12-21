@@ -39,7 +39,7 @@ export function TeamPage() {
 
   const detail = (
     <div className="pb-10 lg:px-6 lg:pt-6 xl:px-9">
-      <header className="relative overflow-hidden pt-safe max-lg:border-b max-lg:border-line max-lg:bg-sidebar">
+      <header className="relative overflow-hidden max-lg:border-b max-lg:border-line max-lg:bg-sidebar">
         <div className="flex items-center justify-between px-3 pt-3 lg:hidden">
           <Back />
           <FavButton fav={{ league, id, abbr: t.abbr, name: t.displayName }} className="btn size-9" />
@@ -59,7 +59,7 @@ export function TeamPage() {
         <Kpis games={games} teamId={id} />
         <Margins games={games} teamId={id} />
       </div>
-      <div className={clsx('sticky z-20 mt-5 bg-bg/90 backdrop-blur-xl', 'top-[env(safe-area-inset-top)] lg:top-0')}>
+      <div className={clsx('sticky z-20 mt-5 bg-bg/90 backdrop-blur-xl', 'top-bar lg:top-0')}>
         <Tabs
           value={tab}
           onChange={setTab}

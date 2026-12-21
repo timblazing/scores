@@ -33,7 +33,7 @@ export function PlayerPage() {
 
   return (
     <div>
-      <header className="relative overflow-hidden pt-safe lg:mt-4 lg:rounded-card lg:border lg:border-line" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 45%, #1c1c1c) 0%, #1c1c1c 75%)` }}>
+      <header className="relative overflow-hidden lg:mt-4 lg:rounded-card lg:border lg:border-line" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 45%, #1c1c1c) 0%, #1c1c1c 75%)` }}>
         <Watermark src={a.team && teamLogo(league, a.team.abbreviation, 400, a.team.id)} />
         <div className="relative flex items-center px-3 pt-3">
           <Back />
@@ -61,7 +61,7 @@ export function PlayerPage() {
           </div>
         </div>
       </header>
-      <div className="sticky top-[env(safe-area-inset-top)] z-30 mb-3 bg-bg/85 backdrop-blur-xl">
+      <div className="sticky top-bar z-30 mb-3 bg-bg/85 backdrop-blur-xl">
         <Tabs
           value={tab}
           onChange={setTab}

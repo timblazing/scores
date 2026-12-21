@@ -547,3 +547,38 @@ export async function searchPlayers(query: string, signal?: AbortSignal, limit =
   )
   return lists.flat().sort((a, b) => b.relevance - a.relevance)
 }
+
+/* ---------- league leaders ---------- */
+
+export interface Leader {
+  athlete: { id: string; name: string; shortName: string; position?: string; headshot?: string }
+  team?: { id: string; abbr: string; logo?: string }
+  value: string
+}
+export interface LeaderCategory {
+  name: string
+  label: string
+  abbr: string
+  leaders: Leader[]
+}
+
+/** The season's statistical leaders, top five per category, in ESPN's category order. */
+export async function getLeaders(league: LeagueId): Promise<LeaderCategory[]> {
+  const d = await get(`${SITE.replace('/v2/', '/v3/')}/${path(league)}/leaders?limit=5`)
+  return (d.leaders?.categories ?? []).map((c: Any) => ({
+    name: c.name,
+    label: c.displayName,
+    abbr: c.abbreviation,
+    leaders: (c.leaders ?? []).slice(0, 5).map((l: Any): Leader => ({
+      athlete: {
+        id: String(l.athlete?.id),
+        name: l.athlete?.displayName,
+        shortName: l.athlete?.shortName ?? l.athlete?.displayName,
+        position: l.athlete?.position?.abbreviation,
+        headshot: headshot(league, String(l.athlete?.id), 96),
+      },
+      team: l.team && { id: String(l.team.id), abbr: l.team.abbreviation, logo: teamLogo(league, l.team.abbreviation, 48, l.team.id) },
+      value: l.displayValue,
+    })),
+  }))
+}

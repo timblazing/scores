@@ -3,10 +3,10 @@ import clsx from 'clsx'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { SplitView } from '@/components/Layout'
-import { Card, ErrorState, Loading, Logo, PageHeader, Segmented } from '@/components/ui'
-import { getStandings, LEAGUE_IDS, LEAGUES, type LeagueId, type StandingGroup, type StandingRow } from '@/lib/espn'
+import { Card, ErrorState, Loading, Logo, Segmented } from '@/components/ui'
+import { getStandings, LEAGUES, type LeagueId, type StandingGroup, type StandingRow } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
-import { useLeagueParam } from '@/lib/useLeague'
+import { useLeague } from '@/lib/sports'
 
 const COLS: Record<LeagueId, { key: string; label: string; wide?: boolean }[]> = {
   nfl: [
@@ -45,7 +45,11 @@ const COLS: Record<LeagueId, { key: string; label: string; wide?: boolean }[]> =
 type View = 'divisions' | 'seeds'
 
 export function StandingsPage() {
-  const [league, setLeague] = useLeagueParam()
+  const league = useLeague()
+  return <Standings key={league} league={league} />
+}
+
+function Standings({ league }: { league: LeagueId }) {
   const q = useQuery({ queryKey: ['standings', league], queryFn: () => getStandings(league), staleTime: 5 * 60_000 })
   const [conf, setConf] = useState(0)
   const [view, setView] = useState<View>('divisions')
@@ -54,12 +58,9 @@ export function StandingsPage() {
   const shown: View = seeded ? view : 'divisions'
 
   const controls = (
-    <div className="space-y-2.5">
-      <LeagueToggle league={league} onChange={(l) => (setLeague(l), setConf(0))} />
-      {q.data && q.data.length > 1 && (
-        <Segmented className="no-scrollbar w-full overflow-x-auto" value={String(conf)} onChange={(v) => setConf(Number(v))} options={q.data.map((c, i) => ({ value: String(i), label: c.short }))} />
-      )}
-    </div>
+    q.data && q.data.length > 1 ? (
+      <Segmented className="no-scrollbar w-full overflow-x-auto" value={String(conf)} onChange={(v) => setConf(Number(v))} options={q.data.map((c, i) => ({ value: String(i), label: c.short }))} />
+    ) : null
   )
 
   const list = (
@@ -106,11 +107,8 @@ export function StandingsPage() {
 
   const detail = (
     <div className="lg:px-6 lg:py-6 xl:px-9">
-      <div className="lg:hidden">
-        <PageHeader title="Standings" />
-      </div>
-      <div className="space-y-4 px-3 lg:px-0">
-        <div className="lg:hidden">{controls}</div>
+      <div className="space-y-4 px-3 pt-4 lg:px-0 lg:pt-0">
+        {controls && <div className="lg:hidden">{controls}</div>}
         {q.isPending && <Loading rows={6} />}
         {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
         {c && (
@@ -132,17 +130,6 @@ export function StandingsPage() {
 const anchor = (name: string) => `div-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 const record = (r: StandingRow, league: LeagueId) =>
   league === 'cfb' ? (r.stats.overall ?? '') : [r.stats.wins, r.stats.losses, Number(r.stats.ties) ? r.stats.ties : null].filter((x) => x != null).join('-')
-
-export function LeagueToggle({ league, onChange, className = 'w-full' }: { league: LeagueId; onChange: (l: LeagueId) => void; className?: string }) {
-  return (
-    <Segmented
-      className={className}
-      value={league}
-      onChange={onChange}
-      options={LEAGUE_IDS.map((l) => ({ value: l, label: LEAGUES[l].name }))}
-    />
-  )
-}
 
 function Seeds({ conf, league }: { conf: StandingGroup; league: LeagueId }) {
   const rows = conf.groups
