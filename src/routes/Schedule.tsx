@@ -10,7 +10,7 @@ import { dayStaleMs } from '@/lib/scoresFeed'
 import { useLeague } from '@/lib/sports'
 import { currentWeekQuery, WeekNav } from './Scores'
 
-/** A sport's full slate, grouped by day with external date headings and stacked matchup rows. */
+/** A sport's full slate, grouped by day: a heading per day over a grid of compact matchup cards (two across on desktop). */
 export function SchedulePage() {
   const league = useLeague()
   return league === 'nba' ? <DaysSchedule key={league} league={league} /> : <WeekSchedule key={league} league={league} />
@@ -28,7 +28,7 @@ function WeekSchedule({ league }: { league: LeagueId }) {
   })
   const q = week ? selected : current
   return (
-    <div className="space-y-6 px-3 pt-4 lg:px-0 lg:pt-6">
+    <div className="space-y-6 px-3 pt-5 lg:space-y-10 lg:px-0 lg:pt-8">
       <WeekNav
         league={league}
         week={week}
@@ -67,7 +67,7 @@ function DaysSchedule({ league }: { league: LeagueId }) {
   const range = `${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${end.toLocaleDateString(undefined, sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`
   const failed = results.find((r) => r.isError)
   return (
-    <div className="space-y-6 px-3 pt-4 lg:px-0 lg:pt-6">
+    <div className="space-y-6 px-3 pt-5 lg:space-y-10 lg:px-0 lg:pt-8">
       <PeriodStepper
         label={range}
         onPrev={() => step(-1)}
@@ -91,13 +91,13 @@ function Days({ games, league }: { games: Game[]; league: LeagueId }) {
     days.set(key, [...(days.get(key) ?? []), g])
   }
   return (
-    <div className="space-y-6">
+    <div className="space-y-10 lg:space-y-12">
       {[...days].map(([day, list]) => (
-        <section key={day}>
-          <h2 className="px-1 pb-2 text-[14px] font-semibold text-fg">
+        <section key={day} className="flex flex-col gap-3 lg:gap-5">
+          <h2 className="px-1 font-display text-section leading-heading font-medium tracking-display lg:px-0">
             {fromYmd(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
           </h2>
-          <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
+          <ul className="grid gap-2 lg:grid-cols-2 lg:gap-[15px]">
             {list.map((g) => (
               <ScheduleRow key={g.id} game={g} league={league} />
             ))}
@@ -108,25 +108,22 @@ function Days({ games, league }: { games: Game[]; league: LeagueId }) {
   )
 }
 
+/** One matchup: the two teams with scores on the left, status and channel on the right. */
 function ScheduleRow({ game, league }: { game: Game; league: LeagueId }) {
   const tv = game.broadcast?.split(',')[0]
   return (
     <li>
       <Link
         to={`/${league}/game/${game.id}`}
-        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 transition-colors hover:bg-hover sm:grid-cols-[minmax(0,1.35fr)_120px_minmax(0,1fr)]"
+        className="flex items-center gap-4 rounded-card border border-line bg-panel py-3 pr-4 pl-[18px] hover:border-line-strong"
       >
-        <div className="min-w-0 space-y-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <TeamLine side={game.away} other={game.home} game={game} />
           <TeamLine side={game.home} other={game.away} game={game} />
         </div>
-        <div className="flex flex-col items-end gap-0.5 text-right sm:items-center sm:text-center">
+        <div className="flex w-[104px] shrink-0 flex-col items-end gap-1 self-stretch justify-center border-l border-line pl-4 text-right">
           <Status game={game} />
-          {tv && <span className="text-[11px] text-faint sm:hidden">{tv}</span>}
-        </div>
-        <div className="hidden min-w-0 flex-col items-end gap-0.5 text-right sm:flex">
-          {tv && <span className="truncate text-[12.5px] text-fg-2">{tv}</span>}
-          {game.venue && <span className="max-w-full truncate text-[11.5px] text-faint">{game.venue}</span>}
+          {tv && game.state !== 'post' && <span className="max-w-full truncate font-mono text-caption text-ink-faint">{tv}</span>}
         </div>
       </Link>
     </li>
@@ -137,22 +134,22 @@ function TeamLine({ side, other, game }: { side: Side; other: Side; game: Game }
   const { isFav } = useFavorites()
   const lost = game.state === 'post' && Number(side.score) !== Number(other.score) && (side.winner === false || Number(side.score) < Number(other.score))
   return (
-    <div className={clsx('flex h-[22px] items-center gap-2.5 text-[14px]', lost ? 'text-dim' : 'text-fg')}>
-      <Logo src={side.logo} alt="" size={20} className={clsx(lost && 'opacity-60')} />
-      <span className="flex min-w-0 items-center gap-1.5">
-        {side.rank && <span className="font-mono text-[11px] text-faint">{side.rank}</span>}
-        <span className="truncate font-medium">{side.name}</span>
-        {isFav(game.league, side.id) && <span className="text-[9px] text-muted" aria-label="Following">★</span>}
+    <div className="flex h-7 items-center gap-2.5">
+      <Logo src={side.logo} alt="" size={24} className={clsx(lost && 'opacity-60')} />
+      <span className={clsx('flex min-w-0 items-center gap-1.5 text-body font-medium tracking-ui', lost ? 'text-ink-soft' : 'text-ink')}>
+        {side.rank && <span className="font-mono text-caption font-normal text-ink-faint">{side.rank}</span>}
+        <span className="truncate">{side.name}</span>
+        {isFav(game.league, side.id) && <span className="text-[9px] text-ink-soft" aria-label="Following">★</span>}
         {hasPossession(game, side) && (
-          <svg viewBox="0 0 6 8" aria-label="Has possession" className="h-2 w-1.5 shrink-0 fill-fg">
-            <path d="M6 4 0 0v8z" />
+          <svg viewBox="0 0 6 8" aria-label="Has possession" className="h-2 w-1.5 shrink-0 fill-ink">
+            <path d="M0 4 6 0v8z" />
           </svg>
         )}
       </span>
       {game.state === 'pre' ? (
-        <span className="ml-auto font-mono text-[12px] text-faint">{side.record}</span>
+        <span className="ml-auto shrink-0 font-mono text-caption text-ink-faint tnum">{side.record}</span>
       ) : (
-        <span className="ml-auto font-mono text-[14px] font-semibold tnum">{side.score ?? '-'}</span>
+        <span className={clsx('score ml-auto text-[20px] tracking-display', lost ? 'text-ink-soft' : 'text-ink')}>{side.score ?? '-'}</span>
       )}
     </div>
   )
@@ -161,15 +158,15 @@ function TeamLine({ side, other, game }: { side: Side; other: Side; game: Game }
 function Status({ game }: { game: Game }) {
   if (game.state === 'in') {
     return (
-      <span className="inline-flex items-center gap-1.5 font-mono text-[12.5px] whitespace-nowrap text-live">
-        <span className="size-1.5 animate-pulse rounded-full bg-live" />
+      <span className="inline-flex items-center gap-1.5 font-mono text-caption whitespace-nowrap text-live">
+        <span className="size-1.5 shrink-0 rounded-full bg-live shadow-[0_0_8px_var(--color-live)]" />
         {liveClock(game)}
       </span>
     )
   }
   if (game.state === 'post') {
-    return <span className="font-mono text-[12.5px] whitespace-nowrap text-muted">{game.shortDetail}</span>
+    return <span className="font-mono text-caption whitespace-nowrap text-ink-soft">{game.shortDetail}</span>
   }
   const odd = /postponed|canceled|delayed/i.test(game.detail)
-  return <span className="font-mono text-[12.5px] whitespace-nowrap text-fg-2">{odd ? game.shortDetail : game.timeTBD ? 'TBD' : time(game.date)}</span>
+  return <span className="font-mono text-caption whitespace-nowrap text-ink-soft">{odd ? game.shortDetail : game.timeTBD ? 'TBD' : time(game.date)}</span>
 }

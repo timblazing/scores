@@ -118,8 +118,8 @@ function PlayerCell({ slot, player, align, label, trailing }: { slot?: Slot; pla
           <View style={{ flex: 1, alignItems: right ? 'flex-end' : 'flex-start' }}>
             <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '600' }}>
               {shortName(player)}
-              {injury ? <Text style={{ fontSize: 10, color: colors.live }}> {injury}</Text> : null}
-              {Math.abs(trend) >= TREND_MIN ? <Text style={{ fontSize: 9, color: trend > 0 ? colors.win : colors.live }}> {trend > 0 ? '▲' : '▼'}</Text> : null}
+              {injury ? <Text style={{ fontSize: 10, color: colors.bad }}> {injury}</Text> : null}
+              {Math.abs(trend) >= TREND_MIN ? <Text style={{ fontSize: 9, color: trend > 0 ? colors.win : colors.bad }}> {trend > 0 ? '▲' : '▼'}</Text> : null}
             </Text>
             <Text numberOfLines={1} style={{ fontSize: 11, color: info.live ? colors.live : colors.faint }}>
               {/* The slot label already names the position, except in flex and bench slots. */}
@@ -217,7 +217,7 @@ function Status({ done, live }: { done?: boolean; live?: boolean }) {
   )
 }
 
-const tone = (p: number) => (p === 50 ? colors.muted : p > 50 ? colors.win : colors.live)
+const tone = (p: number) => (p === 50 ? colors.muted : p > 50 ? colors.win : colors.bad)
 
 /** Tug-of-war win probability: the favorite's share in green, the underdog's in red, a tick at 50%. */
 function WinBar({ pct }: { pct: number }) {

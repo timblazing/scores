@@ -4,7 +4,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
 
 export function Logo({ src, alt, size = 32, className }: { src?: string; alt: string; size?: number; className?: string }) {
-  if (!src) return <div style={{ width: size, height: size }} className={clsx('rounded-full bg-raised', className)} />
+  // Team logos stand on their own: no backing circle. A missing logo keeps its space empty.
+  if (!src) return <div style={{ width: size, height: size }} className={clsx('shrink-0', className)} />
   return (
     <img
       src={src}
@@ -33,7 +34,7 @@ export function Headshot({ src, alt, name, size = 40, className }: { src?: strin
   const showImg = !!src && !failed
   return (
     <div
-      className={clsx('grid shrink-0 place-items-center overflow-hidden rounded-full bg-raised ring-1 ring-inset ring-white/[0.07]', className)}
+      className={clsx('grid shrink-0 place-items-center overflow-hidden rounded-full bg-selected ring-1 ring-inset ring-white/[0.07]', className)}
       style={{ width: size, height: size }}
     >
       {showImg ? (
@@ -45,7 +46,7 @@ export function Headshot({ src, alt, name, size = 40, className }: { src?: strin
           onError={() => setFailed(true)}
         />
       ) : (
-        name && <span className="font-mono text-[10px] font-medium text-faint select-none">{initials(name)}</span>
+        name && <span className="font-mono text-[10px] font-medium text-ink-muted select-none">{initials(name)}</span>
       )}
     </div>
   )
@@ -53,10 +54,10 @@ export function Headshot({ src, alt, name, size = 40, className }: { src?: strin
 
 export function Card({ children, className, title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={clsx('rounded-card border border-line bg-surface shadow-card', className)}>
+    <section className={clsx('rounded-card border border-line bg-panel', className)}>
       {title && (
-        <header className="flex min-h-11 items-center justify-between gap-3 px-4 pt-3.5 pb-2">
-          <h2 className="text-[14px] font-semibold">{title}</h2>
+        <header className="flex min-h-11 items-center justify-between gap-3 px-[18px] pt-4 pb-2">
+          <h2 className="text-ui font-semibold tracking-ui">{title}</h2>
           {action}
         </header>
       )}
@@ -77,7 +78,7 @@ export function Segmented<T extends string>({
   className?: string
 }) {
   return (
-    <div role="tablist" className={clsx('flex gap-0.5 rounded-[9px] border border-line bg-well p-[3px] text-[13px]', className)}>
+    <div role="tablist" className={clsx('flex gap-0.5 rounded-control bg-control p-0.5 text-label', className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -85,8 +86,8 @@ export function Segmented<T extends string>({
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md px-3 font-medium whitespace-nowrap transition-colors',
-            value === o.value ? 'bg-raised text-fg shadow-thumb' : 'text-muted hover:text-fg',
+            'flex h-[30px] flex-1 items-center justify-center gap-1.5 rounded-chip px-3 font-medium tracking-ui whitespace-nowrap',
+            value === o.value ? 'bg-selected text-ink' : 'text-ink-soft hover:text-ink',
           )}
         >
           {o.label}
@@ -107,8 +108,8 @@ export function Tabs<T extends string>({ value, onChange, options, className }: 
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            '-mb-px border-b-2 py-2.5 text-[14px] whitespace-nowrap transition-colors',
-            value === o.value ? 'border-fg text-fg' : 'border-transparent text-muted hover:text-fg',
+            '-mb-px border-b-2 py-2.5 text-ui font-medium tracking-ui whitespace-nowrap',
+            value === o.value ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:text-ink',
           )}
         >
           {o.label}
@@ -130,7 +131,7 @@ export function FavButton({ fav, className, size = 18 }: { fav: Favorite; classN
       }}
       aria-pressed={on}
       aria-label={on ? `Unfollow ${fav.name}` : `Follow ${fav.name}`}
-      className={clsx('grid place-items-center rounded-full p-2 transition-colors', on ? 'text-fg' : 'text-faint hover:text-muted', className)}
+      className={clsx('grid place-items-center rounded-full p-2', on ? 'text-ink' : 'text-ink-muted hover:text-ink-soft', className)}
     >
       <Star size={size} fill={on ? 'currentColor' : 'none'} strokeWidth={1.75} />
     </button>
@@ -155,7 +156,7 @@ export function Loading({ rows = 4 }: { rows?: number }) {
   return (
     <div className="space-y-2" aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-14 animate-pulse rounded-card bg-surface" />
+        <div key={i} className="h-14 animate-pulse rounded-card bg-panel" />
       ))}
     </div>
   )
@@ -163,11 +164,11 @@ export function Loading({ rows = 4 }: { rows?: number }) {
 
 export function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) {
   return (
-    <div className="rounded-card border border-line bg-surface p-6 text-center">
+    <div className="rounded-card border border-line bg-panel p-6 text-center">
       <p className="font-medium">Couldn't load this from ESPN.</p>
-      <p className="mt-1 text-sm text-muted">{error instanceof Error ? error.message : 'Check your connection and try again.'}</p>
+      <p className="mt-1 text-sm text-ink-soft">{error instanceof Error ? error.message : 'Check your connection and try again.'}</p>
       {retry && (
-        <button onClick={retry} className="btn mt-4 h-8 rounded-lg px-3 text-[13px] font-medium">
+        <button onClick={retry} className="btn mt-4 h-[34px] rounded-control px-3.5 text-ui font-medium tracking-button">
           Try again
         </button>
       )}
@@ -176,19 +177,29 @@ export function ErrorState({ error, retry }: { error: unknown; retry?: () => voi
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-card border border-dashed border-line-strong p-8 text-center text-[13px] text-muted">{children}</div>
+  return <div className="rounded-card border border-dashed border-line-strong p-8 text-center text-[13px] text-ink-soft">{children}</div>
 }
 
-/** A page's title row: the title (and an optional line under it) on the left, controls on the right. */
-export function PageHeader({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
+/** A page's title row: a 24px Outfit title, controls on the right. */
+export function PageHeader({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-4 pt-5 pb-4 lg:px-0 lg:pt-8 lg:pb-5">
-      <div className="min-w-0">
-        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.02em]">{title}</h1>
-        {sub && <p className="mt-1 text-[13px] text-faint">{sub}</p>}
-      </div>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 pt-6 pb-6 lg:px-0 lg:pt-8 lg:pb-10">
+      <h1 className="min-w-0 font-display text-title leading-heading font-medium tracking-display">{title}</h1>
       {children}
     </div>
+  )
+}
+
+/** A section's heading: 20px Outfit title with an optional control on the right. */
+export function SectionHeader({ title, action, live }: { title: ReactNode; action?: ReactNode; live?: boolean }) {
+  return (
+    <header className="flex items-center gap-3 px-4 lg:px-0">
+      <h2 className="flex items-center gap-2 font-display text-section leading-heading font-medium tracking-display">
+        {live && <span className="size-2 self-center rounded-full bg-live shadow-[0_0_8px_var(--color-live)]" aria-hidden />}
+        {title}
+      </h2>
+      {action && <div className="ml-auto text-ui font-medium text-ink-soft [&_a:hover]:text-ink [&_button:hover]:text-ink">{action}</div>}
+    </header>
   )
 }
 
@@ -202,9 +213,8 @@ export function PeriodStepper({
   prevLabel = 'Previous',
   nextLabel = 'Next',
   reset,
-  children,
 }: {
-  label?: ReactNode
+  label: ReactNode
   onPrev: () => void
   onNext: () => void
   canPrev?: boolean
@@ -212,35 +222,32 @@ export function PeriodStepper({
   prevLabel?: string
   nextLabel?: string
   reset?: { label: string; onClick: () => void }
-  children?: ReactNode
 }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="inline-flex h-9 items-center rounded-lg border border-line bg-surface p-0.5 shadow-card">
+      <div className="inline-flex h-[34px] items-center gap-0.5 rounded-control bg-control px-0.5">
         <button
           type="button"
           onClick={onPrev}
           disabled={!canPrev}
           aria-label={prevLabel}
-          className="grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
+          className="grid size-[30px] shrink-0 place-items-center rounded-chip text-ink-soft hover:bg-selected hover:text-ink disabled:pointer-events-none disabled:opacity-30"
         >
           <ChevronLeft size={16} />
         </button>
-        {children ?? (
-          <span className="min-w-[140px] px-3 text-center text-[13px] font-medium whitespace-nowrap text-fg select-none">{label}</span>
-        )}
+        <span className="min-w-24 px-1.5 text-center text-ui font-medium tracking-ui whitespace-nowrap text-ink tnum select-none">{label}</span>
         <button
           type="button"
           onClick={onNext}
           disabled={!canNext}
           aria-label={nextLabel}
-          className="grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
+          className="grid size-[30px] shrink-0 place-items-center rounded-chip text-ink-soft hover:bg-selected hover:text-ink disabled:pointer-events-none disabled:opacity-30"
         >
           <ChevronRight size={16} />
         </button>
       </div>
       {reset && (
-        <button type="button" onClick={reset.onClick} className="btn h-9 rounded-lg px-3 text-[13px] font-medium text-fg-2 transition-colors hover:text-fg">
+        <button type="button" onClick={reset.onClick} className="btn h-[34px] rounded-control px-3.5 text-ui font-medium tracking-button">
           {reset.label}
         </button>
       )}
@@ -281,14 +288,14 @@ export function Switch({ checked, disabled, onChange, label }: { checked: boolea
       disabled={disabled}
       onClick={onChange}
       className={clsx(
-        'relative h-6 w-10 shrink-0 rounded-full border transition-colors disabled:opacity-50',
-        checked ? 'border-transparent bg-fg' : 'border-line-strong bg-well',
+        'relative h-6 w-10 shrink-0 rounded-full border disabled:opacity-50',
+        checked ? 'border-transparent bg-ink' : 'border-line-strong bg-control',
       )}
     >
       <span
         className={clsx(
-          'absolute top-1/2 size-[18px] -translate-y-1/2 rounded-full shadow-thumb transition-[left,background-color] duration-150',
-          checked ? 'left-[19px] bg-bg' : 'left-[2px] bg-[#5e5e5e]',
+          'absolute top-1/2 size-[18px] -translate-y-1/2 rounded-full transition-[left,background-color] duration-150',
+          checked ? 'left-[19px] bg-ground' : 'left-[2px] bg-ink-faint',
         )}
       />
     </button>

@@ -1,84 +1,103 @@
 @import 'tailwindcss';
 
+/* Variable fonts, Latin subset. Inter keeps its stylistic sets (cv05, cv11, ss03, ss07). */
 @font-face {
-  font-family: 'Mona Sans';
-  font-weight: 400;
+  font-family: 'Inter';
+  font-weight: 100 900;
   font-display: swap;
-  src: url('./assets/fonts/mona-sans-400.woff2') format('woff2');
+  src: url('./assets/fonts/inter-var.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Mona Sans';
-  font-weight: 500;
+  font-family: 'Outfit';
+  font-weight: 100 900;
   font-display: swap;
-  src: url('./assets/fonts/mona-sans-500.woff2') format('woff2');
+  src: url('./assets/fonts/outfit-var.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Mona Sans';
-  font-weight: 600 700;
+  font-family: 'JetBrains Mono';
+  font-weight: 100 800;
   font-display: swap;
-  src: url('./assets/fonts/mona-sans-600.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Geist Mono';
-  font-weight: 400;
-  font-display: swap;
-  src: url('./assets/fonts/geist-mono-400.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Geist Mono';
-  font-weight: 500 700;
-  font-display: swap;
-  src: url('./assets/fonts/geist-mono-500.woff2') format('woff2');
+  src: url('./assets/fonts/jetbrains-mono-var.woff2') format('woff2');
 }
 
-/* Tokens from components.blasingame.dev's dark theme: soft charcoal surfaces,
-   grayscale everywhere, red only for live. Team colors stay out of the chrome. */
+/* Tokens from the Scores design system canvas (https://doop.design/c/QxslUxzSDu), names kept
+   identical so a token export maps 1:1. Black ground, flat panels outlined by a 1px line, white
+   ink in four steps, one blue accent that also marks live games. No drop shadows on cards. */
 @theme {
-  --color-bg: #181818;
-  --color-sidebar: #141414;
-  --color-well: #121212;
-  --color-surface: #1c1c1c;
-  --color-raised: #242424;
-  --color-hover: #1f1f1f;
-  --color-line: #282828;
-  --color-line-strong: #333333;
-  --color-fg: #eeeeee;
-  --color-fg-2: #c4c4c4;
-  --color-muted: #a4a4a4;
-  --color-faint: #808080;
-  --color-dim: #5e5e5e;
-  --color-live: #f0695a;
-  --color-win: #3ec46d;
-  --color-warn: #f0943c;
-  --color-accent: #3b7bff;
+  --color-ground: #000000;
+  --color-panel: #111111;
+  --color-raised: #171717;
+  --color-control: rgb(255 255 255 / 0.1);
+  --color-selected: #242424;
+  --color-hover: rgb(255 255 255 / 0.04);
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-line-strong: rgb(255 255 255 / 0.14);
+  --color-ink: #ffffff;
+  --color-ink-soft: rgb(255 255 255 / 0.6);
+  --color-ink-muted: #999999;
+  --color-ink-faint: #666666;
+  --color-on-ink: #000000;
+  --color-accent: #0099ff;
+  --color-accent-hover: #33adff;
+  --color-accent-soft: rgb(0 153 255 / 0.12);
+  --color-live: var(--color-accent);
+  --color-good: #00bb88;
+  --color-good-soft: rgb(0 187 136 / 0.12);
+  --color-warn: #f7b95c;
+  --color-bad: #ff5a4f;
 
-  --font-sans: 'Mona Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --font-score: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-display: 'Outfit', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --radius-card: 12px;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-thumb: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(255 255 255 / 0.06);
-  --shadow-btn: inset 0 -1px 0 rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.08);
-  /* Menus and popovers float above the page. */
-  --shadow-pop: 0 12px 32px -4px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  /* Type scale. Product pages stop at title (32); heading and display are for marketing only. */
+  --text-caption: 12px;
+  --text-label: 13px;
+  --text-ui: 14px;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-lead: 18px;
+  --text-section: 20px;
+  --text-score: 28px;
+  --text-title: 24px;
+  --text-heading: 44px;
+  --text-display: 54px;
+  --leading-tight: 1;
+  --leading-heading: 1.1;
+  --leading-ui: 1.4;
+  --tracking-display: -0.03em;
+  --tracking-lead: -0.011em;
+  --tracking-ui: -0.007em;
+  --tracking-button: -0.02em;
+
+  --radius-chip: 6px;
+  --radius-control: 8px;
+  --radius-card: 15px;
+  --radius-frame: 20px;
+  --radius-pill: 100px;
+
+  --container-page: 1200px;
+
+  /* Menus and popovers float above the page; nothing else casts a shadow. */
+  --shadow-pop: 0 12px 32px -4px rgb(0 0 0 / 0.7), 0 0 0 1px var(--color-line-strong);
 }
 
 /* The top bar's height (floating island + top/bottom inset). */
 :root {
-  --app-bar: 60px;
+  --app-bar: 64px;
 }
 @media (min-width: 1024px) {
   :root {
-    --app-bar: 64px;
+    --app-bar: 80px;
   }
 }
 
 @layer base {
   html {
-    background: var(--color-bg);
-    color: var(--color-fg);
+    background: var(--color-ground);
+    color: var(--color-ink);
     font-family: var(--font-sans);
+    font-feature-settings: 'cv05', 'cv11', 'ss03', 'ss07';
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     color-scheme: dark;
@@ -88,9 +107,8 @@
     overscroll-behavior-y: none;
   }
   :focus-visible {
-    outline: 2px solid #6a9bff;
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-    border-radius: 6px;
   }
   button {
     cursor: pointer;
@@ -101,11 +119,31 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The raised button surface from the components site. */
+/* Secondary button: grey control fill, one step lighter on hover, no transition. */
 @utility btn {
-  background: linear-gradient(#272727, #1d1d1d);
-  box-shadow: var(--shadow-btn);
-  border: 1px solid var(--color-line-strong);
+  background: var(--color-control);
+  color: var(--color-ink);
+  &:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
+
+/* Primary button: white with black ink. */
+@utility btn-primary {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  &:hover {
+    background: rgb(255 255 255 / 0.88);
+  }
+}
+
+/* Scores and other big numbers: Outfit with tabular figures. */
+@utility score {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
 @utility no-scrollbar {
@@ -117,7 +155,7 @@
 
 @utility thin-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #333 transparent;
+  scrollbar-color: var(--color-line-strong) transparent;
 }
 
 @utility pt-safe {

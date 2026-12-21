@@ -66,7 +66,7 @@ export default function SettingsScreen() {
                   <Text style={{ fontSize: 15, color: colors.muted }}>Change</Text>
                 </Pressable>
                 <Pressable hitSlop={8} onPress={() => setSleeper(undefined)}>
-                  <Text style={{ fontSize: 15, color: colors.live }}>Remove</Text>
+                  <Text style={{ fontSize: 15, color: colors.bad }}>Remove</Text>
                 </Pressable>
               </View>
               {mine.isPending ? <Loading /> : null}

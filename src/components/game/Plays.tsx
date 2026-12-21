@@ -48,7 +48,7 @@ function NbaPlays({ raw, game }: { raw: Any; game: Game }) {
   return (
     <div className="space-y-3">
       <Segmented value={period} onChange={setPeriod} options={periods.map((p) => ({ value: String(p), label: periodLabel(game.league, p) }))} />
-      <label className="flex items-center justify-end gap-2 px-1 text-[13px] text-muted">
+      <label className="flex items-center justify-end gap-2 px-1 text-[13px] text-ink-soft">
         <input type="checkbox" checked={scoringOnly} onChange={(e) => setScoringOnly(e.target.checked)} className="accent-white" />
         Scoring plays only
       </label>
@@ -58,17 +58,17 @@ function NbaPlays({ raw, game }: { raw: Any; game: Game }) {
             const abbr = teamAbbr(p.team?.id)
             return (
               <li key={p.id} className="flex items-start gap-3 px-4 py-2.5">
-                <div className="w-11 shrink-0 pt-0.5 text-[12px] text-faint tnum">{p.clock?.displayValue}</div>
+                <div className="w-11 shrink-0 pt-0.5 text-[12px] text-ink-muted tnum">{p.clock?.displayValue}</div>
                 <div className="w-5 shrink-0 pt-0.5">{abbr && <Logo src={teamLogo(game.league, abbr, 40, p.team?.id)} alt={abbr} size={18} />}</div>
-                <div className={clsx('min-w-0 flex-1 text-[14px] leading-snug', p.scoringPlay ? 'font-medium' : 'text-muted')}>{p.text}</div>
-                <div className={clsx('shrink-0 text-[13px] tnum', p.scoringPlay ? 'font-semibold' : 'text-faint')}>
+                <div className={clsx('min-w-0 flex-1 text-[14px] leading-snug', p.scoringPlay ? 'font-medium' : 'text-ink-soft')}>{p.text}</div>
+                <div className={clsx('shrink-0 text-[13px] tnum', p.scoringPlay ? 'font-semibold' : 'text-ink-muted')}>
                   {p.awayScore}-{p.homeScore}
                 </div>
               </li>
             )
           })}
         </ul>
-        {!plays.length && <p className="p-6 text-center text-sm text-muted">No plays.</p>}
+        {!plays.length && <p className="p-6 text-center text-sm text-ink-soft">No plays.</p>}
       </Card>
     </div>
   )
@@ -93,26 +93,26 @@ function NflDrives({ raw, game }: { raw: Any; game: Game }) {
                 <Logo src={teamLogo(game.league, d.team?.abbreviation, 48, d.team?.id)} alt={d.team?.abbreviation ?? ''} size={24} />
                 <div className="min-w-0 flex-1">
                   <div className={clsx('text-[14px]', d.isScore ? 'font-semibold' : 'font-medium')}>{d.displayResult ?? d.result ?? 'In progress'}</div>
-                  <div className="truncate text-[12px] text-muted">{d.description}</div>
+                  <div className="truncate text-[12px] text-ink-soft">{d.description}</div>
                 </div>
                 {last && (
                   <span className="text-[13px] font-semibold tnum">
                     {last.awayScore}-{last.homeScore}
                   </span>
                 )}
-                <ChevronDown size={16} className={clsx('shrink-0 text-faint transition-transform', isOpen && 'rotate-180')} />
+                <ChevronDown size={16} className={clsx('shrink-0 text-ink-muted transition-transform', isOpen && 'rotate-180')} />
               </button>
               {isOpen && (
-                <ol className="space-y-2.5 border-t border-line bg-bg/40 px-4 py-3">
+                <ol className="space-y-2.5 border-t border-line bg-ground/40 px-4 py-3">
                   {(d.plays ?? [])
                     .slice()
                     .reverse()
                     .map((p: Any) => (
                       <li key={p.id} className="text-[13px] leading-snug">
-                        <div className="text-[11px] text-faint">
+                        <div className="text-[11px] text-ink-muted">
                           {[p.start?.downDistanceText, `${periodLabel(game.league, p.period?.number)} ${p.clock?.displayValue ?? ''}`].filter(Boolean).join(' · ')}
                         </div>
-                        <div className={p.scoringPlay ? 'font-medium' : 'text-muted'}>{p.text}</div>
+                        <div className={p.scoringPlay ? 'font-medium' : 'text-ink-soft'}>{p.text}</div>
                       </li>
                     ))}
                 </ol>

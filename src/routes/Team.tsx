@@ -32,14 +32,14 @@ export function TeamPage() {
 
   const list = (
     <div className="px-1.5 pt-4">
-      <h2 className="px-3.5 pb-2 text-[12px] font-medium text-faint">Schedule</h2>
+      <h2 className="px-3.5 pb-2 text-[12px] font-medium text-ink-muted">Schedule</h2>
       <Schedule league={league} id={id} />
     </div>
   )
 
   const detail = (
     <div className="pb-10 lg:px-6 lg:pt-6 xl:px-9">
-      <header className="relative overflow-hidden max-lg:border-b max-lg:border-line max-lg:bg-sidebar">
+      <header className="relative overflow-hidden max-lg:border-b max-lg:border-line max-lg:bg-panel">
         <div className="flex items-center justify-between px-3 pt-3 lg:hidden">
           <Back />
           <FavButton fav={{ league, id, abbr: t.abbr, name: t.displayName }} className="btn size-9" />
@@ -47,9 +47,9 @@ export function TeamPage() {
         <div className="flex items-center gap-4 px-5 pt-2 pb-6 lg:gap-5 lg:px-0 lg:pt-0">
           <Logo src={teamLogo(league, t.abbr, 168, id)} alt={t.displayName} size={84} className="size-16 lg:size-[84px]" />
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] text-muted">{t.location}</div>
-            <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em] lg:text-[30px]">{t.name}</h1>
-            <div className="mt-0.5 font-mono text-[12px] text-faint">{[t.record, t.standing].filter(Boolean).join(' · ')}</div>
+            <div className="text-[13px] text-ink-soft">{t.location}</div>
+            <h1 className="font-display text-[28px] leading-heading font-medium tracking-display">{t.name}</h1>
+            <div className="mt-0.5 font-mono text-[12px] text-ink-muted">{[t.record, t.standing].filter(Boolean).join(' · ')}</div>
           </div>
           <FollowButton league={league} id={id} abbr={t.abbr} name={t.displayName} />
         </div>
@@ -59,7 +59,7 @@ export function TeamPage() {
         <Kpis games={games} teamId={id} />
         <Margins games={games} teamId={id} />
       </div>
-      <div className={clsx('sticky z-20 mt-5 bg-bg/90 backdrop-blur-xl', 'top-bar lg:top-0')}>
+      <div className={clsx('sticky z-20 mt-5 bg-ground/90 backdrop-blur-xl', 'top-bar lg:top-0')}>
         <Tabs
           value={tab}
           onChange={setTab}
@@ -89,7 +89,7 @@ function FollowButton({ league, id, abbr, name }: { league: LeagueId; id: string
     <button
       onClick={() => toggleFavorite({ league, id, abbr, name })}
       aria-pressed={on}
-      className="btn hidden h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium lg:inline-flex"
+      className="btn hidden h-8 items-center gap-1.5 rounded-control px-3 text-[13px] font-medium lg:inline-flex"
     >
       <Star size={14} fill={on ? 'currentColor' : 'none'} />
       {on ? 'Following' : 'Follow'}
@@ -110,19 +110,19 @@ function NextGame({ games, teamId }: { games: Game[]; teamId: string }) {
   return (
     <Link
       to={`/${g.league}/game/${g.id}`}
-      className={clsx('flex items-center gap-3 rounded-card border bg-surface px-4 py-3 shadow-card transition-colors hover:bg-hover', live ? 'border-live/40' : 'border-line')}
+      className={clsx('flex items-center gap-3 rounded-card border bg-panel px-4 py-3 hover:bg-hover', live ? 'border-live/40' : 'border-line')}
     >
-      <span className={clsx('flex items-center gap-1.5 text-[12px] font-medium', live ? 'text-live' : 'text-faint')}>
+      <span className={clsx('flex items-center gap-1.5 text-[12px] font-medium', live ? 'text-live' : 'text-ink-muted')}>
         {live && <span className="size-1.5 animate-pulse rounded-full bg-live" />}
         {live ? 'Live' : 'Next'}
       </span>
-      <span className="text-[13px] text-faint">{home ? 'vs' : '@'}</span>
+      <span className="text-[13px] text-ink-muted">{home ? 'vs' : '@'}</span>
       <Logo src={opp.logo} alt="" size={22} />
       <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{opp.displayName}</span>
-      <span className="font-mono text-[12px] text-muted">
+      <span className="font-mono text-[12px] text-ink-soft">
         {live ? `${us.score}-${opp.score} · ${liveClock(g)}` : g.timeTBD ? 'TBD' : dateTime(g.date)}
       </span>
-      <span className="btn hidden h-7 items-center rounded-md px-2.5 text-[12px] font-medium text-fg sm:inline-flex">{live ? 'Gamecast' : 'Preview'}</span>
+      <span className="btn hidden h-7 items-center rounded-md px-2.5 text-[12px] font-medium text-ink sm:inline-flex">{live ? 'Gamecast' : 'Preview'}</span>
     </Link>
   )
 }
@@ -147,14 +147,14 @@ function Kpis({ games, teamId }: { games: Game[]; teamId: string }) {
   const items = [
     { label: 'Points / game', value: pf.toFixed(1) },
     { label: 'Allowed / game', value: pa.toFixed(1) },
-    { label: 'Margin', value: `${pf - pa > 0 ? '+' : ''}${(pf - pa).toFixed(1)}`, tone: pf - pa > 0 ? 'text-win' : pf - pa < 0 ? 'text-live' : '' },
+    { label: 'Margin', value: `${pf - pa > 0 ? '+' : ''}${(pf - pa).toFixed(1)}`, tone: pf - pa > 0 ? 'text-good' : pf - pa < 0 ? 'text-bad' : '' },
     { label: 'Streak', value: `${last ? 'W' : 'L'}${streak}` },
   ]
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {items.map((k) => (
-        <div key={k.label} className="rounded-card border border-line bg-surface px-4 py-3 shadow-card">
-          <div className="text-[12px] text-faint">{k.label}</div>
+        <div key={k.label} className="rounded-card border border-line bg-panel px-4 py-3">
+          <div className="text-[12px] text-ink-muted">{k.label}</div>
           <div className={clsx('mt-1 font-mono text-[26px] leading-none font-medium tracking-[-0.03em]', k.tone)}>{k.value}</div>
         </div>
       ))}
@@ -172,7 +172,7 @@ function Margins({ games, teamId }: { games: Game[]; teamId: string }) {
   return (
     <Card
       title="Margin by game"
-      action={<span className="font-mono text-[11px] text-faint">+{up} / −{down}</span>}
+      action={<span className="font-mono text-[11px] text-ink-muted">+{up} / −{down}</span>}
     >
       <div className="flex h-32 items-stretch gap-1 px-4 pb-4 lg:h-36">
         {done.map(({ g, opp, pf, pa, won }) => {
@@ -186,7 +186,7 @@ function Margins({ games, teamId }: { games: Game[]; teamId: string }) {
             >
               <span className="absolute inset-x-0 h-px bg-line" style={{ top: `${axis}%` }} />
               <span
-                className={clsx('absolute inset-x-[15%] rounded-[3px] transition-opacity group-hover:opacity-100', won ? 'bg-fg opacity-85' : 'bg-[#4a4a4a]')}
+                className={clsx('absolute inset-x-[15%] rounded-[3px] transition-opacity group-hover:opacity-100', won ? 'bg-ink opacity-85' : 'bg-[#4a4a4a]')}
                 style={won ? { bottom: `${100 - axis}%`, height: `${Math.max(h, 1.5)}%` } : { top: `${axis}%`, height: `${Math.max(h, 1.5)}%` }}
               />
             </Link>
@@ -215,7 +215,7 @@ function Schedule({ league, id }: { league: LeagueId; id: string }) {
         ]}
       />
       {!games.length ? (
-        <p className="px-4 py-6 text-center text-[13px] text-faint">No {type === '3' ? 'postseason ' : ''}games scheduled.</p>
+        <p className="px-4 py-6 text-center text-[13px] text-ink-muted">No {type === '3' ? 'postseason ' : ''}games scheduled.</p>
       ) : (
         <ul className="p-1">
           {games.map((g) => (
@@ -236,17 +236,17 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
     <li>
       <Link
         to={`/${g.league}/game/${g.id}`}
-        className={clsx('flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] hover:bg-hover', g.state === 'in' && 'bg-raised shadow-[inset_0_0_0_1px_var(--color-line-strong)]')}
+        className={clsx('flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] hover:bg-hover', g.state === 'in' && 'bg-selected shadow-[inset_0_0_0_1px_var(--color-line-strong)]')}
       >
-        <span className="w-12 shrink-0 font-mono text-[11px] text-faint">
+        <span className="w-12 shrink-0 font-mono text-[11px] text-ink-muted">
           {new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
         </span>
-        <span className="w-4 shrink-0 text-[12px] text-faint">{home ? 'vs' : '@'}</span>
+        <span className="w-4 shrink-0 text-[12px] text-ink-muted">{home ? 'vs' : '@'}</span>
         <Logo src={opp.logo} alt="" size={22} />
         <span className="min-w-0 flex-1 truncate font-medium">{opp.name}</span>
         {g.state === 'post' ? (
-          <span className="font-mono text-[13px] text-fg-2">
-            <span className={clsx('mr-1.5 font-medium', won ? 'text-win' : 'text-live')}>{won ? 'W' : 'L'}</span>
+          <span className="font-mono text-[13px] text-ink-soft">
+            <span className={clsx('mr-1.5 font-medium', won ? 'text-good' : 'text-bad')}>{won ? 'W' : 'L'}</span>
             {us.score}-{opp.score}
           </span>
         ) : g.state === 'in' ? (
@@ -254,7 +254,7 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
             {us.score}-{opp.score} · {liveClock(g)}
           </span>
         ) : (
-          <span className="font-mono text-[12px] text-muted">{g.timeTBD ? 'TBD' : time(g.date)}</span>
+          <span className="font-mono text-[12px] text-ink-soft">{g.timeTBD ? 'TBD' : time(g.date)}</span>
         )}
       </Link>
     </li>
@@ -275,20 +275,20 @@ function Roster({ league, id }: { league: LeagueId; id: string }) {
 
   return (
     <div className="space-y-3">
-      {coach && <p className="px-1 text-[13px] text-muted">Head coach: <span className="text-fg">{coach.firstName} {coach.lastName}</span></p>}
+      {coach && <p className="px-1 text-[13px] text-ink-soft">Head coach: <span className="text-ink">{coach.firstName} {coach.lastName}</span></p>}
       {groups.map((g) => (
         <Card key={g.name ?? 'all'} title={g.name}>
           <ul className="grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0">
             {g.items.map((a) => (
               <li key={a.id} className="sm:border-b sm:border-line">
-                <Link to={`/${league}/player/${a.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-raised/60">
+                <Link to={`/${league}/player/${a.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-selected/60">
                   <Headshot src={headshot(league, a.id, 40)} alt="" size={40} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15px] font-medium">
                       {a.displayName}
-                      {a.injuries?.length > 0 && <span className="ml-1.5 text-[11px] font-semibold text-live">{a.injuries[0].status === 'Out' ? 'O' : a.injuries[0].status?.[0]}</span>}
+                      {a.injuries?.length > 0 && <span className="ml-1.5 text-[11px] font-semibold text-bad">{a.injuries[0].status === 'Out' ? 'O' : a.injuries[0].status?.[0]}</span>}
                     </div>
-                    <div className="text-[12px] text-muted">
+                    <div className="text-[12px] text-ink-soft">
                       {[a.jersey && `#${a.jersey}`, a.position?.abbreviation, a.displayHeight, a.displayWeight].filter(Boolean).join(' · ')}
                     </div>
                   </div>

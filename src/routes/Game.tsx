@@ -22,7 +22,7 @@ import {
 import { WinChart } from '@/components/game/WinChart'
 import { liveClock } from '@/components/GameRow'
 import { Back } from '@/components/Layout'
-import { Card, ErrorState, FavButton, Logo, Tabs } from '@/components/ui'
+import { Card, ErrorState, FavButton, Logo, Possession, Tabs } from '@/components/ui'
 import { getSummary, hasPossession, LEAGUES, teamLogo, type Game, type LeagueId, type Side } from '@/lib/espn'
 import { readable, time } from '@/lib/format'
 
@@ -46,11 +46,11 @@ export function Gamecast({ league, id }: { league: LeagueId; id: string }) {
   if (q.isPending)
     return (
       <div className={clsx('space-y-4 py-4 lg:py-6', pad)} aria-busy="true" aria-label="Loading">
-        <div className="h-8 w-64 animate-pulse rounded bg-surface" />
-        <div className="h-36 animate-pulse rounded-card bg-surface" />
+        <div className="h-8 w-64 animate-pulse rounded bg-panel" />
+        <div className="h-36 animate-pulse rounded-card bg-panel" />
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="h-72 animate-pulse rounded-card bg-surface" />
-          <div className="h-72 animate-pulse rounded-card bg-surface" />
+          <div className="h-72 animate-pulse rounded-card bg-panel" />
+          <div className="h-72 animate-pulse rounded-card bg-panel" />
         </div>
       </div>
     )
@@ -76,7 +76,7 @@ export function Gamecast({ league, id }: { league: LeagueId; id: string }) {
         <Field game={game} raw={raw} />
       </div>
       {started && (
-        <div className={clsx('sticky top-bar z-20 mt-2 bg-bg/90 backdrop-blur-xl', pad)}>
+        <div className={clsx('sticky top-bar z-20 mt-2 bg-ground/90 backdrop-blur-xl', pad)}>
           <Tabs value={tab} onChange={setTab} options={tabs} className="!px-0" />
         </div>
       )}
@@ -128,7 +128,7 @@ function Meta({ game }: { game: Game }) {
   return (
     <div className="flex items-center gap-2">
       <Back className="size-8 lg:hidden" />
-      <Link to={`/${game.league}`} className="min-w-0 flex-1 truncate text-[13px] text-muted hover:text-fg">
+      <Link to={`/${game.league}`} className="min-w-0 flex-1 truncate text-[13px] text-ink-soft hover:text-ink">
         {bits.join(' · ')}
       </Link>
       <ShareButton game={game} />
@@ -150,21 +150,20 @@ function ShareButton({ game }: { game: Game }) {
     <button
       onClick={share}
       aria-label={copied ? 'Link copied' : 'Share game'}
-      className="grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-hover hover:text-fg"
+      className="grid size-8 shrink-0 place-items-center rounded-control text-ink-soft hover:bg-hover hover:text-ink"
     >
       {copied ? <Check size={15} /> : <Share size={15} />}
     </button>
   )
 }
 
-/** The scoreboard card: both teams, the score or start time, tinted at each end with the team's color. */
+/**
+ * The scoreboard card: both teams and the score or start time on a plain panel. Each side packs
+ * toward the middle (logo, name, score) so scores sit beside their teams; spare width goes to the edges.
+ */
 function Hero({ game }: { game: Game }) {
-  const tint = (side: Side) => `color-mix(in srgb, ${readable(side.color)} 16%, transparent)`
   return (
-    <section
-      className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-card border border-line px-3 py-4 shadow-card sm:px-6 sm:py-6"
-      style={{ background: `linear-gradient(90deg, ${tint(game.away)}, transparent 30%, transparent 70%, ${tint(game.home)}), var(--color-surface)` }}
-    >
+    <section className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-card border border-line bg-panel px-3 py-4 sm:px-6 sm:py-7">
       <TeamSide side={game.away} other={game.home} game={game} align="left" />
       <Middle game={game} />
       <TeamSide side={game.home} other={game.away} game={game} align="right" />
@@ -175,38 +174,28 @@ function Hero({ game }: { game: Game }) {
 function TeamSide({ side, other, game, align }: { side: Side; other: Side; game: Game; align: 'left' | 'right' }) {
   const lost = game.state === 'post' && (side.winner === false || Number(side.score) < Number(other.score))
   const right = align === 'right'
+  const team = `/${game.league}/team/${side.id}`
   return (
-    <div className={clsx('flex min-w-0 items-center gap-3 sm:gap-5', right && 'flex-row-reverse')}>
-      <Link
-        to={`/${game.league}/team/${side.id}`}
-        className={clsx('flex min-w-0 flex-col items-center gap-1.5 max-sm:w-[76px] sm:flex-row sm:gap-3.5', right && 'sm:flex-row-reverse sm:text-right')}
-      >
-        <Logo src={side.logo} alt={side.displayName} size={56} className={clsx('size-10 sm:size-14', lost && 'opacity-50')} />
-        <div className="min-w-0 max-sm:text-center">
-          <div className={clsx('truncate text-[13px] font-semibold tracking-[-0.01em] sm:text-[19px]', lost && 'text-muted')}>
-            {side.rank && <span className="mr-1 font-mono text-[10px] font-normal text-faint sm:text-[12px]">{side.rank}</span>}
-            {side.name}
+    <div className={clsx('flex min-w-0 items-center gap-3 sm:gap-6', right ? 'flex-row-reverse justify-end' : 'justify-end')}>
+      <div className={clsx('flex min-w-0 flex-col items-center gap-1.5 max-sm:w-[76px] sm:flex-row sm:gap-3.5', right && 'sm:flex-row-reverse')}>
+        <Link to={team} className="shrink-0" tabIndex={-1} aria-hidden>
+          <Logo src={side.logo} alt="" size={56} className={clsx('size-10 sm:size-14', lost && 'opacity-50')} />
+        </Link>
+        <div className={clsx('min-w-0 max-sm:text-center', right && 'sm:text-right')}>
+          <div className={clsx('flex min-w-0 items-center gap-1 max-sm:justify-center', right && 'sm:flex-row-reverse')}>
+            <Link to={team} className={clsx('truncate font-display text-[14px] font-medium tracking-display hover:underline sm:text-[20px]', lost && 'text-ink-soft')}>
+              {side.rank && <span className="mr-1 font-mono text-[10px] font-normal text-ink-muted sm:text-[12px]">{side.rank}</span>}
+              {side.name}
+            </Link>
+            <FavButton fav={{ league: game.league, id: side.id, abbr: side.abbr, name: side.displayName }} size={13} className="shrink-0 p-1 max-md:hidden" />
           </div>
-          <div className={clsx('flex items-center gap-1 font-mono text-[11px] text-faint sm:text-[12px] max-sm:justify-center', right && 'sm:justify-end')}>
-            {side.record}
-          </div>
+          {game.state !== 'in' && <div className="font-mono text-[11px] text-ink-muted tnum sm:text-[12px]">{side.record}</div>}
         </div>
-      </Link>
-      <FavButton fav={{ league: game.league, id: side.id, abbr: side.abbr, name: side.displayName }} size={14} className="-mx-1.5 p-1.5 max-md:hidden" />
+      </div>
       {game.state !== 'pre' && (
-        <span
-          className={clsx(
-            'relative font-mono text-[34px] leading-none font-medium tracking-[-0.04em] tnum sm:text-[52px]',
-            right ? 'mr-auto' : 'ml-auto',
-            lost ? 'text-dim' : 'text-fg',
-          )}
-        >
+        <span className={clsx('score relative text-[34px] tracking-display sm:text-heading', lost ? 'text-ink-soft' : 'text-ink')}>
           {side.score}
-          {hasPossession(game, side) && (
-            <svg viewBox="0 0 6 8" aria-label="Has possession" className={clsx('absolute top-1/2 h-2.5 w-2 -translate-y-1/2 fill-fg', right ? '-left-3.5' : '-right-3.5')}>
-              <path d={right ? 'M0 4 6 0v8z' : 'M6 4 0 0v8z'} />
-            </svg>
-          )}
+          {hasPossession(game, side) && <Possession side={right ? 'right' : 'left'} className={clsx('h-2.5 w-2 text-ink', right ? 'mr-2' : 'ml-2')} />}
         </span>
       )}
     </div>
@@ -224,19 +213,19 @@ function Middle({ game }: { game: Game }) {
             <span className="size-1.5 animate-pulse rounded-full bg-live" />
             {liveClock(game)}
           </div>
-          {s?.downDistance && <div className="mt-1 text-[11px] text-fg-2 sm:text-[13px]">{s.downDistance}</div>}
-          {s?.isRedZone && <div className="mt-1 text-[11px] font-medium text-live">Red zone</div>}
+          {s?.downDistance && <div className="mt-1 text-[11px] text-ink-soft sm:text-[13px]">{s.downDistance}</div>}
+          {s?.isRedZone && <div className="mt-1 text-[11px] font-medium text-bad">Red zone</div>}
         </>
       ) : game.state === 'post' ? (
-        <div className="font-mono text-[12px] text-fg-2 sm:text-[14px]">{game.shortDetail}</div>
+        <div className="font-mono text-[12px] text-ink-soft sm:text-[14px]">{game.shortDetail}</div>
       ) : (
         <>
-          <div className="font-mono text-[15px] font-medium sm:text-[20px]">{game.timeTBD ? 'TBD' : time(game.date)}</div>
-          <div className="mt-0.5 text-[11px] text-muted sm:text-[12px]">{new Date(game.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
+          <div className="score text-[18px] sm:text-[24px]">{game.timeTBD ? 'TBD' : time(game.date)}</div>
+          <div className="mt-0.5 text-[11px] text-ink-soft sm:text-[12px]">{new Date(game.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
         </>
       )}
       {game.state !== 'post' && (game.broadcast || o?.details) && (
-        <div className="mt-1.5 flex flex-col items-center gap-0.5 font-mono text-[10.5px] text-faint sm:text-[11px]">
+        <div className="mt-1.5 flex flex-col items-center gap-0.5 font-mono text-[10.5px] text-ink-muted sm:text-[11px]">
           {game.broadcast && <span className="max-w-full truncate">{game.broadcast}</span>}
           {o?.details && game.state === 'pre' && <span>{o.details}{o.overUnder != null && ` · o/u ${o.overUnder}`}</span>}
         </div>
@@ -279,15 +268,15 @@ function Field({ game, raw }: { game: Game; raw: Any }) {
         aria-label={`Ball on ${game.situation?.spot}`}
       >
         <i className="grid place-items-center border-r border-[#262626]" style={{ background: endzone(game.away) }}>
-          <span className="-rotate-90 font-mono text-[10px] font-medium tracking-widest text-fg/70">{game.away.abbr}</span>
+          <span className="-rotate-90 font-mono text-[10px] font-medium tracking-widest text-ink/70">{game.away.abbr}</span>
         </i>
         {Array.from({ length: 10 }, (_, i) => (
           <i key={i} className="relative border-r border-[#262626] last:border-r-0">
-            {i > 0 && <span className="absolute bottom-1 left-0 -translate-x-1/2 font-mono text-[9px] text-dim">{i <= 5 ? i * 10 : 100 - i * 10}</span>}
+            {i > 0 && <span className="absolute bottom-1 left-0 -translate-x-1/2 font-mono text-[9px] text-ink-faint">{i <= 5 ? i * 10 : 100 - i * 10}</span>}
           </i>
         ))}
         <i className="grid place-items-center border-l border-[#262626]" style={{ background: endzone(game.home) }}>
-          <span className="rotate-90 font-mono text-[10px] font-medium tracking-widest text-fg/70">{game.home.abbr}</span>
+          <span className="rotate-90 font-mono text-[10px] font-medium tracking-widest text-ink/70">{game.home.abbr}</span>
         </i>
         <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-accent" style={{ left: fx(spot.ball) }} />
         {spot.first != null && <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-warn" style={{ left: fx(spot.first) }} />}
@@ -297,8 +286,8 @@ function Field({ game, raw }: { game: Game; raw: Any }) {
         />
       </div>
       <div className="mt-2 flex items-baseline justify-between gap-4 text-[12px]">
-        <span className="min-w-0 truncate text-muted">{game.situation?.lastPlay}</span>
-        <span className="shrink-0 font-mono text-[11px] text-faint">
+        <span className="min-w-0 truncate text-ink-soft">{game.situation?.lastPlay}</span>
+        <span className="shrink-0 font-mono text-[11px] text-ink-muted">
           {[drive?.team?.abbreviation && `${drive.team.abbreviation} drive`, drive?.description].filter(Boolean).join(' · ') || `Ball on ${game.situation?.spot}`}
         </span>
       </div>
@@ -318,17 +307,17 @@ function CurrentDrive({ raw, game }: { raw: Any; game: Game }) {
           Current drive
         </span>
       }
-      action={d.description && <span className="font-mono text-[11px] text-faint">{d.description}</span>}
+      action={d.description && <span className="font-mono text-[11px] text-ink-muted">{d.description}</span>}
     >
       <ol className="divide-y divide-line px-4 pb-1.5">
         {plays.map((p) => (
           <li key={p.id} className="grid grid-cols-[64px_1fr] gap-3 py-2.5 text-[13px] leading-snug">
-            <span className="pt-px font-mono text-[11.5px] text-faint">
+            <span className="pt-px font-mono text-[11.5px] text-ink-muted">
               Q{p.period?.number} {p.clock?.displayValue}
             </span>
             <div className="min-w-0">
-              {p.start?.downDistanceText && <div className="mb-0.5 text-[11.5px] text-faint">{p.start.downDistanceText}</div>}
-              <div className={p.scoringPlay ? 'font-medium text-fg' : 'text-fg-2'}>{p.text}</div>
+              {p.start?.downDistanceText && <div className="mb-0.5 text-[11.5px] text-ink-muted">{p.start.downDistanceText}</div>}
+              <div className={p.scoringPlay ? 'font-medium text-ink' : 'text-ink-soft'}>{p.text}</div>
             </div>
           </li>
         ))}

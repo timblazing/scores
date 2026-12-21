@@ -154,7 +154,7 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
       aria-selected={idx === active}
       onMouseMove={() => setActive(idx)}
       onClick={() => go(i)}
-      className={clsx('flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2', idx === active && 'bg-raised')}
+      className={clsx('flex cursor-pointer items-center gap-3 rounded-card px-3 py-2', idx === active && 'bg-selected')}
     >
       {i.kind === 'team' ? (
         <span className="grid size-9 place-items-center">
@@ -165,9 +165,9 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
       )}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium">{i.name}</span>
-        {i.kind === 'player' && <span className="block truncate text-[12px] text-muted">{i.meta}</span>}
+        {i.kind === 'player' && <span className="block truncate text-[12px] text-ink-soft">{i.meta}</span>}
       </span>
-      <span className="text-[11px] font-semibold text-faint">{LEAGUES[i.league].name}</span>
+      <span className="text-[11px] font-semibold text-ink-muted">{LEAGUES[i.league].name}</span>
     </div>
   )
 
@@ -175,7 +175,7 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
   const section = (title: string, list: Item[], extra?: ReactNode) =>
     list.length > 0 && (
       <div role="group" aria-label={title} className="py-1">
-        <div className="flex items-center justify-between px-3 pt-2 pb-1 text-[12px] font-semibold text-muted">
+        <div className="flex items-center justify-between px-3 pt-2 pb-1 text-[12px] font-semibold text-ink-soft">
           {title}
           {extra}
         </div>
@@ -194,19 +194,19 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
       onClick={(e) => {
         if (e.target === ref.current) close()
       }}
-      className={inline ? "mx-3 rounded-card bg-surface text-fg lg:mx-0" : "m-0 h-dvh p-0 max-h-none w-full max-w-none bg-bg text-fg backdrop:bg-black/70 backdrop:backdrop-blur-sm lg:mx-auto lg:mt-[12vh] lg:h-fit lg:max-h-[70vh] lg:w-[560px] lg:overflow-hidden lg:rounded-card lg:border lg:border-line-strong lg:bg-surface"}
+      className={inline ? "mx-3 rounded-card bg-panel text-ink lg:mx-0" : "m-0 h-dvh p-0 max-h-none w-full max-w-none bg-ground text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm lg:mx-auto lg:mt-[12vh] lg:h-fit lg:max-h-[70vh] lg:w-[560px] lg:overflow-hidden lg:rounded-card lg:border lg:border-line-strong lg:bg-panel"}
     >
       <div className="flex h-full flex-col pt-safe lg:max-h-[70vh] lg:pt-0">
         <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-          <label className="flex flex-1 items-center gap-2 rounded-xl bg-surface px-3 py-2 lg:bg-transparent lg:px-1">
-            <SearchIcon size={17} className="shrink-0 text-faint" />
+          <label className="flex flex-1 items-center gap-2 rounded-card bg-panel px-3 py-2 lg:bg-transparent lg:px-1">
+            <SearchIcon size={17} className="shrink-0 text-ink-muted" />
             <input
               ref={input}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={onKeyDown}
               placeholder="Teams and players"
-              className="w-full bg-transparent text-[16px] outline-none placeholder:text-faint"
+              className="w-full bg-transparent text-[16px] outline-none placeholder:text-ink-muted"
               type="text"
               inputMode="search"
               enterKeyHint="go"
@@ -221,35 +221,35 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
               aria-activedescendant={items.length ? `${listId}-${active}` : undefined}
             />
             {q && (
-              <button type="button" onClick={() => (setQ(''), input.current?.focus())} aria-label="Clear search" className="text-faint hover:text-fg">
+              <button type="button" onClick={() => (setQ(''), input.current?.focus())} aria-label="Clear search" className="text-ink-muted hover:text-ink">
                 <X size={16} />
               </button>
             )}
           </label>
-          <button type="button" onClick={close} className={inline ? "hidden" : "px-1 text-[15px] font-medium text-muted hover:text-fg lg:hidden"}>
+          <button type="button" onClick={close} className={inline ? "hidden" : "px-1 text-[15px] font-medium text-ink-soft hover:text-ink lg:hidden"}>
             Cancel
           </button>
-          <kbd className={inline ? "hidden" : "hidden rounded-md border border-line-strong px-1.5 font-sans text-[11px] text-faint lg:block"}>esc</kbd>
+          <kbd className={inline ? "hidden" : "hidden rounded-md border border-line-strong px-1.5 font-sans text-[11px] text-ink-muted lg:block"}>esc</kbd>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
           <div id={listId} role="listbox" aria-label="Results">
             {section('Following', favItems)}
             {section('Teams', teamItems)}
-            {section('Players', playerItems, searching && <span className="font-normal text-faint">Searching…</span>)}
+            {section('Players', playerItems, searching && <span className="font-normal text-ink-muted">Searching…</span>)}
           </div>
 
           {!term && !favs.length && (
-            <p className="px-3 py-6 text-center text-[14px] text-muted">Search for a team or player. Teams you follow show up here.</p>
+            <p className="px-3 py-6 text-center text-[14px] text-ink-soft">Search for a team or player. Teams you follow show up here.</p>
           )}
-          {term.length === 1 && !teamItems.length && <p className="px-3 py-6 text-center text-[14px] text-muted">Keep typing to search players.</p>}
+          {term.length === 1 && !teamItems.length && <p className="px-3 py-6 text-center text-[14px] text-ink-soft">Keep typing to search players.</p>}
           {term.length >= 2 && !searching && playersFresh && !items.length && (
-            <p className="px-3 py-6 text-center text-[14px] text-muted">No teams or players match “{q.trim()}”.</p>
+            <p className="px-3 py-6 text-center text-[14px] text-ink-soft">No teams or players match “{q.trim()}”.</p>
           )}
           {term.length >= 2 && !playerItems.length && searching && !teamItems.length && (
-            <p className="px-3 py-6 text-center text-[14px] text-faint">Searching…</p>
+            <p className="px-3 py-6 text-center text-[14px] text-ink-muted">Searching…</p>
           )}
-          {players.isError && <p className="px-3 py-3 text-center text-[13px] text-muted">Player search is unavailable right now. Team results still work.</p>}
+          {players.isError && <p className="px-3 py-3 text-center text-[13px] text-ink-soft">Player search is unavailable right now. Team results still work.</p>}
         </div>
       </div>
     </SearchContainer>

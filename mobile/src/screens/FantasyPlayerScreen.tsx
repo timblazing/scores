@@ -84,7 +84,7 @@ function LinesCard({ lines }: { lines: PlayerLines }) {
 }
 
 function Badges({ buyLow, sellHigh, breakout }: { buyLow: boolean; sellHigh: boolean; breakout: boolean }) {
-  const list = [buyLow && { t: 'Buy low', c: colors.win }, sellHigh && { t: 'Sell high', c: colors.live }, breakout && { t: 'Breakout', c: colors.warn }].filter(Boolean) as { t: string; c: string }[]
+  const list = [buyLow && { t: 'Buy low', c: colors.win }, sellHigh && { t: 'Sell high', c: colors.bad }, breakout && { t: 'Breakout', c: colors.warn }].filter(Boolean) as { t: string; c: string }[]
   if (!list.length) return null
   return (
     <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingBottom: 12 }}>
@@ -108,7 +108,7 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
   )
 }
 
-const trendColor = (n: number) => (n > 0 ? colors.win : n < 0 ? colors.live : colors.fg)
+const trendColor = (n: number) => (n > 0 ? colors.win : n < 0 ? colors.bad : colors.fg)
 
 /** Keyless fallback: the value row from RosterAudit's rankings. */
 function BasicValueCard({ v }: { v: PlayerValue }) {
@@ -166,7 +166,7 @@ function Sparkline({ points, height = 56 }: { points: number[]; height?: number 
   return (
     <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
       <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
-        <Path d={d} stroke={up ? colors.win : colors.live} strokeWidth={2} fill="none" vectorEffect="non-scaling-stroke" />
+        <Path d={d} stroke={up ? colors.win : colors.bad} strokeWidth={2} fill="none" vectorEffect="non-scaling-stroke" />
       </Svg>
     </View>
   )

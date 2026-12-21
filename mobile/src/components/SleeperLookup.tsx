@@ -52,7 +52,7 @@ export function SleeperLookup({ initial = '', cta, onDone, padded }: { initial?:
           {busy ? <ActivityIndicator color={colors.bg} /> : <Text style={{ fontSize: 15, fontWeight: '600', color: colors.bg }}>{cta}</Text>}
         </Pressable>
       </View>
-      {error ? <Text style={{ fontSize: 13, color: colors.live }}>{error}</Text> : null}
+      {error ? <Text style={{ fontSize: 13, color: colors.bad }}>{error}</Text> : null}
     </View>
   )
 }

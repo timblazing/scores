@@ -94,7 +94,7 @@ function Conference({ conf, league }: { conf?: StandingGroup; league: LeagueId }
     <div className="space-y-8">
       {conf.groups.map((g) => (
         <section key={g.name}>
-          {conf.groups.length > 1 && <h2 className="border-b border-line-strong px-1 pb-2 text-[14px] font-semibold text-fg">{g.name}</h2>}
+          {conf.groups.length > 1 && <h2 className="border-b border-line-strong px-1 pb-2 text-[14px] font-semibold text-ink">{g.name}</h2>}
           <Table rows={g.rows} league={league} cut={league === 'nba' ? 6 : undefined} />
         </section>
       ))}
@@ -109,7 +109,7 @@ function Table({ rows, league, cut }: { rows: StandingRow[]; league: LeagueId; c
     <div className="no-scrollbar overflow-x-auto">
       <table className="w-full text-[14px]">
         <thead>
-          <tr className="border-b border-line font-mono text-[11px] tracking-[0.04em] text-faint uppercase">
+          <tr className="border-b border-line font-mono text-[11px] tracking-[0.04em] text-ink-muted uppercase">
             <th className="py-2.5 pl-1 text-left font-normal">Team</th>
             {cols.map((c) => (
               <th key={c.key} className={clsx('w-14 px-2 py-2.5 text-right font-normal last:w-16 last:pr-1', c.wide && 'hidden sm:table-cell')}>
@@ -126,30 +126,30 @@ function Table({ rows, league, cut }: { rows: StandingRow[]; league: LeagueId; c
               <tr
                 key={r.team.id}
                 className={clsx(
-                  'border-t transition-colors hover:bg-surface/80 last:border-b last:border-b-line',
+                  'border-t hover:bg-panel/80 last:border-b last:border-b-line',
                   line ? 'border-dashed border-t-[#4a4a4a]' : 'border-t-line',
                 )}
               >
                 <td className="py-2.5 pl-1">
                   <Link to={`/${league}/team/${r.team.id}`} className="flex items-center gap-2.5">
-                    <span className="w-4 text-right font-mono text-[11px] text-faint tnum">{i + 1}</span>
+                    <span className="w-4 text-right font-mono text-[11px] text-ink-muted tnum">{i + 1}</span>
                     <Logo src={r.team.logo} alt="" size={20} />
                     <span className="font-medium whitespace-nowrap">
                       <span className="sm:hidden">{r.team.abbr}</span>
                       <span className="hidden sm:inline">{r.team.name}</span>
                     </span>
-                    {isFav(league, r.team.id) && <span className="text-[9px] text-muted">★</span>}
-                    {r.stats.clincher && <span className="rounded bg-win/15 px-1 font-mono text-[10px] text-win">{r.stats.clincher}</span>}
+                    {isFav(league, r.team.id) && <span className="text-[9px] text-ink-soft">★</span>}
+                    {r.stats.clincher && <span className="rounded bg-good/15 px-1 font-mono text-[10px] text-good">{r.stats.clincher}</span>}
                   </Link>
                 </td>
                 {cols.map((c) => (
                   <td
                     key={c.key}
                     className={clsx(
-                      'px-2 py-2.5 text-right font-mono text-[13px] whitespace-nowrap text-muted tnum last:pr-1',
+                      'px-2 py-2.5 text-right font-mono text-[13px] whitespace-nowrap text-ink-soft tnum last:pr-1',
                       c.wide && 'hidden sm:table-cell',
-                      (c.key === 'winPercent' || c.key === 'vs. Conf.') && 'text-fg',
-                      c.key === 'differential' && (diff > 0 ? 'text-win' : diff < 0 ? 'text-live' : ''),
+                      (c.key === 'winPercent' || c.key === 'vs. Conf.') && 'text-ink',
+                      c.key === 'differential' && (diff > 0 ? 'text-good' : diff < 0 ? 'text-bad' : ''),
                     )}
                   >
                     {r.stats[c.key] ?? '-'}

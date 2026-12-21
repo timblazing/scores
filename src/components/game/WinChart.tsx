@@ -94,12 +94,12 @@ export function WinChart({ winprob, plays, home, away, periodLabel }: Props) {
       <div className="px-4 pb-4">
         <div className="mb-3 flex items-end justify-between">
           <Stat side={away} value={label(cur, 'away')} />
-          <div className="min-w-0 px-2 text-center font-mono text-[11px] text-faint">{cur.play ? `${periodLabel(cur.play.period)} · ${cur.play.clock}` : ''}</div>
+          <div className="min-w-0 px-2 text-center font-mono text-[11px] text-ink-muted">{cur.play ? `${periodLabel(cur.play.period)} · ${cur.play.clock}` : ''}</div>
           <Stat side={home} value={label(cur, 'home')} right />
         </div>
         <div className="relative">
-          <span className="pointer-events-none absolute top-1 left-1.5 font-mono text-[10px] text-faint">{home.abbr}</span>
-          <span className="pointer-events-none absolute bottom-1 left-1.5 font-mono text-[10px] text-faint">{away.abbr}</span>
+          <span className="pointer-events-none absolute top-1 left-1.5 font-mono text-[10px] text-ink-muted">{home.abbr}</span>
+          <span className="pointer-events-none absolute bottom-1 left-1.5 font-mono text-[10px] text-ink-muted">{away.abbr}</span>
           <svg
             viewBox={`0 0 ${W} ${H}`}
             preserveAspectRatio="none"
@@ -126,17 +126,17 @@ export function WinChart({ winprob, plays, home, away, periodLabel }: Props) {
             {hover != null && <line x1={x(hover)} x2={x(hover)} y1={0} y2={H} stroke="rgb(255 255 255 / .45)" vectorEffect="non-scaling-stroke" />}
           </svg>
         </div>
-        <div className="relative mt-1.5 h-4 font-mono text-[10px] text-faint">
+        <div className="relative mt-1.5 h-4 font-mono text-[10px] text-ink-muted">
           {marks.map((m) => (
             <span key={m.i} className="absolute" style={{ left: `${(m.i / (series.length - 1)) * 100}%` }}>
               {periodLabel(m.p)}
             </span>
           ))}
         </div>
-        <p className="mt-3 min-h-10 text-[13px] leading-snug text-muted">
+        <p className="mt-3 min-h-10 text-[13px] leading-snug text-ink-soft">
           {cur.play ? (
             <>
-              <span className="mr-2 font-mono text-[12px] text-fg">
+              <span className="mr-2 font-mono text-[12px] text-ink">
                 {cur.play.awayScore}-{cur.play.homeScore}
               </span>
               {cur.play.text}
@@ -152,7 +152,7 @@ function Stat({ side, value, right }: { side: Side; value: string; right?: boole
   return (
     <div className={right ? 'text-right' : ''}>
       <div className="font-mono text-[22px] leading-none font-medium tracking-[-0.03em]">{value || '\u00a0'}</div>
-      <div className="mt-1 text-[12px] text-muted">{side.abbr}</div>
+      <div className="mt-1 text-[12px] text-ink-soft">{side.abbr}</div>
     </div>
   )
 }
