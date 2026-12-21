@@ -35,28 +35,35 @@ export function StatsPage() {
 function Category({ cat, league }: { cat: LeaderCategory; league: LeagueId }) {
   const [top, ...rest] = cat.leaders
   return (
-    <Card title={cat.label}>
-      <Link to={`/${league}/player/${top.athlete.id}`} className="flex items-center gap-3 px-4 pt-1 pb-3 transition-colors hover:bg-hover">
-        <Headshot src={top.athlete.headshot} alt="" size={48} />
+    <Card title={cat.label} className="overflow-hidden">
+      <Link to={`/${league}/player/${top.athlete.id}`} className="flex items-center gap-3 px-4 pt-1 pb-3.5 transition-colors hover:bg-hover">
+        <span className="w-4 text-center font-mono text-[11px] font-medium text-fg-2">1</span>
+        <Headshot src={top.athlete.headshot} name={top.athlete.name} alt="" size={48} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">{top.athlete.name}</span>
-          <span className="flex items-center gap-1.5 text-[12px] text-faint">
+          <span className="block truncate text-[15px] font-semibold leading-snug">{top.athlete.name}</span>
+          <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-faint">
             <Logo src={top.team?.logo} alt="" size={14} />
-            {top.team?.abbr}
+            <span>{top.team?.abbr}</span>
             {top.athlete.position && <span>· {top.athlete.position}</span>}
           </span>
         </span>
-        <span className="font-mono text-[22px] font-semibold tracking-tight tabular-nums">{top.value}</span>
+        <span className="font-mono text-[22px] font-semibold tracking-tight tnum">{top.value}</span>
       </Link>
       <ol className="divide-y divide-line border-t border-line">
         {rest.map((l, i) => (
           <li key={l.athlete.id}>
-            <Link to={`/${league}/player/${l.athlete.id}`} className="flex items-center gap-3 px-4 py-2 text-[13px] transition-colors hover:bg-hover">
-              <span className="w-3 font-mono text-[11px] text-faint">{i + 2}</span>
-              <Logo src={l.team?.logo} alt="" size={18} />
-              <span className="min-w-0 flex-1 truncate font-medium">{l.athlete.name}</span>
-              <span className="text-[12px] text-faint">{l.team?.abbr}</span>
-              <span className="w-14 text-right font-mono tabular-nums text-fg-2">{l.value}</span>
+            <Link to={`/${league}/player/${l.athlete.id}`} className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-hover">
+              <span className="w-4 text-center font-mono text-[11px] text-faint tnum">{i + 2}</span>
+              <Headshot src={l.athlete.headshot} name={l.athlete.name} alt="" size={30} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13.5px] font-medium leading-tight text-fg">{l.athlete.name}</span>
+                <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-faint">
+                  <Logo src={l.team?.logo} alt="" size={12} />
+                  <span>{l.team?.abbr}</span>
+                  {l.athlete.position && <span>· {l.athlete.position}</span>}
+                </span>
+              </span>
+              <span className="shrink-0 font-mono text-[14px] font-medium tnum text-fg-2">{l.value}</span>
             </Link>
           </li>
         ))}

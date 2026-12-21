@@ -54,22 +54,24 @@ Weights: 600 for titles and emphasis, 500 for names and nav, 400 for the rest.
 
 - Content column: `max-w-5xl`, `lg:px-8`. Phone gutters are 12px (`px-3`) around cards and 16px (`px-4`) inside them.
 - Gaps of 16px between cards (`gap-4`, `space-y-4`).
-- One bar: `--app-bar` (48px phone, 52px desktop). A sticky row under it (a date or week strip, Game tabs) uses the `top-bar` utility.
+- One bar: a floating content-width island inside `--app-bar` (60px phone, 64px desktop), aligned with `max-w-5xl` (`lg:px-8`) on desktop and 12px gutters on phone. A sticky row under it (Game/Team/Player tabs) uses the `top-bar` utility.
 - Lists of games are card grids: one card with dividers on phones, 2 columns from 640px, 3 from 1024px. A game opens its own page.
 - Only Team is a split view (list left, detail right from 1024px). No page has a sidebar.
 
 ## Navigation
 
-- **Top bar:** the Scores logo (home: today's games across followed leagues), then one link per sport (NFL, CFB, NBA) as pills, with search and settings on the right as ghost icons (no fill or border until hover). Search is an icon because it only opens the ⌘K dialog. On phones, the same bar shows the logo mark. There is no bottom tab bar.
-- **Sport page:** each sport link opens one page, `/:league`, headed by the sport's name (desktop) and underline tabs for Overview, Scores, Schedule, Standings, Stats and Teams. The tabs sit in the page, not in a second bar, and scroll with it. Overview is the default tab: up to six games (live, next, latest finals), the top of each conference (college: each conference's leader) and six stat leaders, each card linking to its full tab.
-- Routes: `/:league` (Overview), `/:league/:section`, plus `/:league/game/:id`, `/:league/team/:id` and `/:league/player/:id`.
-- **Logo:** a white scoreboard reading 0:0 on a black rounded square (`public/icon.svg`; the PNG icons and the iOS icon are rendered from it).
+- **Top bar:** a floating rounded island (`rounded-card`, `bg-sidebar/95`, `border-line`) matching the content column width: the borderless Scores scoreboard mark (home: today's games across followed leagues), one link per sport (NFL, CFB, NBA) as pills, and search and settings on the right as ghost icons (no fill or border until hover). Search is an icon because it only opens the ⌘K dialog. On phones, the same island shows the logo mark. There is no bottom tab bar.
+- **Sport page:** each sport link opens one page, `/:league`, headed by the sport's name (desktop) and underline tabs for Scores, Schedule, Standings and Stats. The tabs sit in the page, not in a second bar, and scroll with it. Scores is the default tab.
+- Routes: `/:league` (Scores), `/:league/:section`, plus `/:league/game/:id`, `/:league/team/:id` and `/:league/player/:id`. Old `/:league/scores` and `/:league/teams` paths redirect to `/:league` and `/:league/standings`.
+- **Logo:** a white scoreboard reading 0:0 (`public/icon.svg` on a black rounded square for favicon/app icons; rendered directly without background or border in the web top bar).
 
 ## Components
 
 - **PageHeader:** a 24px h1 with controls on the right, for pages outside a sport (Settings, Not found). Sport tabs don't repeat the tab's name as a title.
-- **SectionBar:** the row under the sport tabs: an optional 14px label (a week, a date range) and the tab's controls (search, segmented switches).
+- **PeriodStepper:** a compact single-period navigator (`< Label >`) used for day navigation on Home and NBA Scores and week navigation on football Scores and Schedule (with a dropdown week picker and an optional `Today` / `This week` reset button when navigated away).
 - **Game hero:** one card with both teams, each end tinted with its team colour; logos, names and scores step down on phones (scores 34px, 52px from 640px). Under it, underline tabs once the game starts. Before it starts, a Matchup card joins win chance and the lines (spread, total, moneyline).
+- **Tables:** Standings uses open hairline tables directly on `bg` (no outer card box), with division headings above a `line-strong` rule, uppercase 11px mono `thead` labels, `line` row dividers, and subtle `hover:bg-surface/80` highlights.
+- **Schedule:** day headings sit outside above quiet `rounded-card` surfaces (`bg-surface`, `border-line`, `divide-y divide-line`) with stacked 2-line matchup rows (teams + scores/records, centered status/time, right-aligned TV and venue) and no column headers or extra badges.
 - **Card:** a bordered surface with an optional 14px semibold title row and an action on the right (a count, a link). Lists inside use `divide-y divide-line` and 16px side padding.
 - **Rows:** hover is `bg-hover`. Numbers are mono. A losing side is `muted`. The live clock is `live`. A followed team gets a small ★.
 - **Segmented and Tabs:** segmented for 2–4 view switches inside a page; underline tabs for page sections (sport page, Game, Team, Player). Standings switches conference and Divisions/Playoff seeds with segmented controls.

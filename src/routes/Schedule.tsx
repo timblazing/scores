@@ -1,16 +1,16 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
-import { Card, Empty, ErrorState, Loading, Logo, SectionBar } from '@/components/ui'
-import { getScoreboard, type Game, type LeagueId, type Side } from '@/lib/espn'
+import { liveClock } from '@/components/GameRow'
+import { Empty, ErrorState, Loading, Logo, PeriodStepper } from '@/components/ui'
+import { getScoreboard, hasPossession, type Game, type LeagueId, type Side } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { addDays, fromYmd, time, todayYmd, ymd } from '@/lib/format'
 import { dayStaleMs } from '@/lib/scoresFeed'
 import { useLeague } from '@/lib/sports'
-import { currentWeekQuery, WeekStrip } from './Scores'
+import { currentWeekQuery, WeekNav } from './Scores'
 
-/** A sport's full slate, one card per day. Football goes by week, the NBA by calendar week. */
+/** A sport's full slate, grouped by day with external date headings and stacked matchup rows. */
 export function SchedulePage() {
   const league = useLeague()
   return league === 'nba' ? <DaysSchedule key={league} league={league} /> : <WeekSchedule key={league} league={league} />
@@ -27,20 +27,18 @@ function WeekSchedule({ league }: { league: LeagueId }) {
     enabled: !!week && !!current.data,
   })
   const q = week ? selected : current
-  const label = (current.data?.weeks ?? []).find(
-    (w) => w.week === (week ?? String(current.data?.week)) && w.seasonType === (seasonType ?? String(current.data?.seasonType)),
-  )
   return (
-    <div>
-      <SectionBar label={label ? `${label.label} · ${label.detail}` : undefined} />
-      <div className="space-y-4 px-3 lg:px-0">
-        <div className="rounded-card border border-line bg-sidebar p-1.5">
-          <WeekStrip league={league} week={week} seasonType={seasonType} onWeek={(w, st) => setParams({ w, st }, { replace: true })} />
-        </div>
-        {q.isPending && <Loading rows={6} />}
-        {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
-        {q.data && <Days games={q.data.games} league={league} />}
-      </div>
+    <div className="space-y-6 px-3 pt-4 lg:px-0 lg:pt-6">
+      <WeekNav
+        league={league}
+        week={week}
+        seasonType={seasonType}
+        onWeek={(w, st) => setParams({ w, st }, { replace: true })}
+        onReset={() => setParams({}, { replace: true })}
+      />
+      {q.isPending && <Loading rows={6} />}
+      {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
+      {q.data && <Days games={q.data.games} league={league} />}
     </div>
   )
 }
@@ -63,35 +61,27 @@ function DaysSchedule({ league }: { league: LeagueId }) {
     const d = ymd(addDays(monday, n * 7))
     setParams(days.includes(today) && n === 0 ? {} : { d }, { replace: true })
   }
-  const range = `${fromYmd(days[0]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${fromYmd(days[6]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+  const start = fromYmd(days[0])
+  const end = fromYmd(days[6])
+  const sameMonth = start.getMonth() === end.getMonth()
+  const range = `${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${end.toLocaleDateString(undefined, sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`
   const failed = results.find((r) => r.isError)
   return (
-    <div>
-      <SectionBar label={days.includes(today) ? `This week · ${range}` : range}>
-        <div className="flex items-center gap-1.5">
-          {!days.includes(today) && (
-            <button onClick={() => setParams({}, { replace: true })} className="btn h-8 rounded-lg px-3 text-[13px] font-medium">
-              This week
-            </button>
-          )}
-          <button onClick={() => step(-1)} aria-label="Previous week" className="btn grid size-8 place-items-center rounded-lg text-muted hover:text-fg">
-            <ChevronLeft size={16} />
-          </button>
-          <button onClick={() => step(1)} aria-label="Next week" className="btn grid size-8 place-items-center rounded-lg text-muted hover:text-fg">
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      </SectionBar>
-      <div className="space-y-4 px-3 lg:px-0">
-        {results.some((r) => r.isPending) && <Loading rows={6} />}
-        {failed && <ErrorState error={failed.error} retry={() => results.forEach((r) => r.isError && r.refetch())} />}
-        {results.every((r) => r.data) && <Days games={results.flatMap((r) => r.data!.games)} league={league} />}
-      </div>
+    <div className="space-y-6 px-3 pt-4 lg:px-0 lg:pt-6">
+      <PeriodStepper
+        label={range}
+        onPrev={() => step(-1)}
+        onNext={() => step(1)}
+        prevLabel="Previous week"
+        nextLabel="Next week"
+        reset={!days.includes(today) ? { label: 'This week', onClick: () => setParams({}, { replace: true }) } : undefined}
+      />
+      {results.some((r) => r.isPending) && <Loading rows={6} />}
+      {failed && <ErrorState error={failed.error} retry={() => results.forEach((r) => r.isError && r.refetch())} />}
+      {results.every((r) => r.data) && <Days games={results.flatMap((r) => r.data!.games)} league={league} />}
     </div>
   )
 }
-
-const COLS = 'sm:grid-cols-[minmax(0,1fr)_10rem_6rem] lg:grid-cols-[minmax(0,1fr)_11rem_7rem_minmax(0,13rem)]'
 
 function Days({ games, league }: { games: Game[]; league: LeagueId }) {
   if (!games.length) return <Empty>No games scheduled.</Empty>
@@ -100,93 +90,86 @@ function Days({ games, league }: { games: Game[]; league: LeagueId }) {
     const key = ymd(new Date(g.date))
     days.set(key, [...(days.get(key) ?? []), g])
   }
-  const today = todayYmd()
   return (
-    <>
+    <div className="space-y-6">
       {[...days].map(([day, list]) => (
-        <Card
-          key={day}
-          title={
-            <span className="flex items-baseline gap-2">
-              {fromYmd(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
-              {day === today && <span className="text-[12px] font-medium text-faint">Today</span>}
-            </span>
-          }
-          action={<span className="font-mono text-[12px] text-faint">{list.length}</span>}
-        >
-          <div className={`hidden gap-4 sm:grid ${COLS} border-b border-line px-4 pb-2 font-mono text-[11px] text-faint`}>
-            <span>Matchup</span>
-            <span>Result</span>
-            <span>TV</span>
-            <span className="hidden lg:block">Venue</span>
-          </div>
-          <ul className="divide-y divide-line">
+        <section key={day}>
+          <h2 className="px-1 pb-2 text-[14px] font-semibold text-fg">
+            {fromYmd(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+          </h2>
+          <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
             {list.map((g) => (
               <ScheduleRow key={g.id} game={g} league={league} />
             ))}
           </ul>
-        </Card>
+        </section>
       ))}
-    </>
+    </div>
   )
 }
 
 function ScheduleRow({ game, league }: { game: Game; league: LeagueId }) {
+  const tv = game.broadcast?.split(',')[0]
   return (
     <li>
       <Link
         to={`/${league}/game/${game.id}`}
-        className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 transition-colors hover:bg-hover ${COLS}`}
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 transition-colors hover:bg-hover sm:grid-cols-[minmax(0,1.35fr)_120px_minmax(0,1fr)]"
       >
-        <span className="flex min-w-0 items-center gap-2 text-[14px]">
-          <Team side={game.away} game={game} />
-          <span className="text-[12px] text-faint">@</span>
-          <Team side={game.home} game={game} />
-        </span>
-        <Result game={game} />
-        <span className="hidden truncate text-[12px] text-muted sm:block">{game.broadcast?.split(',')[0] ?? '—'}</span>
-        <span className="hidden truncate text-[12px] text-faint lg:block">{game.venue}</span>
+        <div className="min-w-0 space-y-1">
+          <TeamLine side={game.away} other={game.home} game={game} />
+          <TeamLine side={game.home} other={game.away} game={game} />
+        </div>
+        <div className="flex flex-col items-end gap-0.5 text-right sm:items-center sm:text-center">
+          <Status game={game} />
+          {tv && <span className="text-[11px] text-faint sm:hidden">{tv}</span>}
+        </div>
+        <div className="hidden min-w-0 flex-col items-end gap-0.5 text-right sm:flex">
+          {tv && <span className="truncate text-[12.5px] text-fg-2">{tv}</span>}
+          {game.venue && <span className="max-w-full truncate text-[11.5px] text-faint">{game.venue}</span>}
+        </div>
       </Link>
     </li>
   )
 }
 
-function Team({ side, game }: { side: Side; game: Game }) {
+function TeamLine({ side, other, game }: { side: Side; other: Side; game: Game }) {
   const { isFav } = useFavorites()
-  const lost = game.state === 'post' && side.winner === false
+  const lost = game.state === 'post' && Number(side.score) !== Number(other.score) && (side.winner === false || Number(side.score) < Number(other.score))
   return (
-    <span className={clsx('flex min-w-0 items-center gap-2', lost && 'text-muted')}>
-      <Logo src={side.logo} alt="" size={20} />
-      {side.rank && <span className="font-mono text-[11px] text-faint">{side.rank}</span>}
-      <span className="truncate font-medium">
-        <span className="sm:hidden">{side.abbr}</span>
-        <span className="hidden sm:inline">{side.name}</span>
+    <div className={clsx('flex h-[22px] items-center gap-2.5 text-[14px]', lost ? 'text-dim' : 'text-fg')}>
+      <Logo src={side.logo} alt="" size={20} className={clsx(lost && 'opacity-60')} />
+      <span className="flex min-w-0 items-center gap-1.5">
+        {side.rank && <span className="font-mono text-[11px] text-faint">{side.rank}</span>}
+        <span className="truncate font-medium">{side.name}</span>
+        {isFav(game.league, side.id) && <span className="text-[9px] text-muted" aria-label="Following">★</span>}
+        {hasPossession(game, side) && (
+          <svg viewBox="0 0 6 8" aria-label="Has possession" className="h-2 w-1.5 shrink-0 fill-fg">
+            <path d="M6 4 0 0v8z" />
+          </svg>
+        )}
       </span>
-      {isFav(game.league, side.id) && <span className="text-[9px] text-muted" aria-label="Following">★</span>}
-    </span>
+      {game.state === 'pre' ? (
+        <span className="ml-auto font-mono text-[12px] text-faint">{side.record}</span>
+      ) : (
+        <span className="ml-auto font-mono text-[14px] font-semibold tnum">{side.score ?? '-'}</span>
+      )}
+    </div>
   )
 }
 
-function Result({ game }: { game: Game }) {
-  const cls = 'font-mono text-[12.5px] whitespace-nowrap text-right sm:text-left'
-  if (game.state === 'pre') {
-    const odd = /postponed|canceled|delayed/i.test(game.detail)
-    return <span className={clsx(cls, 'text-fg-2')}>{odd ? game.shortDetail : game.timeTBD ? 'TBD' : time(game.date)}</span>
-  }
-  const [win, lose] = Number(game.home.score) >= Number(game.away.score) ? [game.home, game.away] : [game.away, game.home]
-  const score = `${win.abbr} ${win.score}, ${lose.abbr} ${lose.score}`
-  if (game.state === 'in')
+function Status({ game }: { game: Game }) {
+  if (game.state === 'in') {
     return (
-      <span className={clsx(cls, 'flex flex-col sm:flex-row sm:gap-2')}>
-        <span className="text-live">{game.shortDetail.replace(/ - /, ' · ')}</span>
-        <span className="text-fg">{score}</span>
+      <span className="inline-flex items-center gap-1.5 font-mono text-[12.5px] whitespace-nowrap text-live">
+        <span className="size-1.5 animate-pulse rounded-full bg-live" />
+        {liveClock(game)}
       </span>
     )
-  const extra = game.shortDetail.replace(/^Final\/?/, '')
-  return (
-    <span className={clsx(cls, 'text-fg')}>
-      {score}
-      {extra && <span className="ml-1.5 text-faint">{extra}</span>}
-    </span>
-  )
+  }
+  if (game.state === 'post') {
+    return <span className="font-mono text-[12.5px] whitespace-nowrap text-muted">{game.shortDetail}</span>
+  }
+  const odd = /postponed|canceled|delayed/i.test(game.detail)
+  return <span className="font-mono text-[12.5px] whitespace-nowrap text-fg-2">{odd ? game.shortDetail : game.timeTBD ? 'TBD' : time(game.date)}</span>
 }

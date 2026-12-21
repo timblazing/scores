@@ -1,6 +1,6 @@
 import clsx from 'clsx'
-import { Star } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
 
 export function Logo({ src, alt, size = 32, className }: { src?: string; alt: string; size?: number; className?: string }) {
@@ -19,17 +19,33 @@ export function Logo({ src, alt, size = 32, className }: { src?: string; alt: st
   )
 }
 
-export function Headshot({ src, alt, size = 40 }: { src?: string; alt: string; size?: number }) {
+function initials(name?: string) {
+  if (!name) return ''
+  const parts = name.trim().split(/\s+/)
+  return parts.length > 1 ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase() : name.slice(0, 2).toUpperCase()
+}
+
+export function Headshot({ src, alt, name, size = 40, className }: { src?: string; alt: string; name?: string; size?: number; className?: string }) {
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    setFailed(false)
+  }, [src])
+  const showImg = !!src && !failed
   return (
-    <div className="shrink-0 overflow-hidden rounded-full bg-raised" style={{ width: size, height: size }}>
-      {src && (
+    <div
+      className={clsx('grid shrink-0 place-items-center overflow-hidden rounded-full bg-raised ring-1 ring-inset ring-white/[0.07]', className)}
+      style={{ width: size, height: size }}
+    >
+      {showImg ? (
         <img
           src={src}
           alt={alt}
           loading="lazy"
           className="h-full w-full object-cover object-top"
-          onError={(e) => (e.currentTarget.style.display = 'none')}
+          onError={() => setFailed(true)}
         />
+      ) : (
+        name && <span className="font-mono text-[10px] font-medium text-faint select-none">{initials(name)}</span>
       )}
     </div>
   )
@@ -176,12 +192,58 @@ export function PageHeader({ title, sub, children }: { title: ReactNode; sub?: R
   )
 }
 
-/** The row under a sport's tabs: an optional label (a week, a date range) and the section's controls. */
-export function SectionBar({ label, children }: { label?: ReactNode; children?: ReactNode }) {
+/** Compact single-period navigator: < Label > with an optional reset button (Today / This week). */
+export function PeriodStepper({
+  label,
+  onPrev,
+  onNext,
+  canPrev = true,
+  canNext = true,
+  prevLabel = 'Previous',
+  nextLabel = 'Next',
+  reset,
+  children,
+}: {
+  label?: ReactNode
+  onPrev: () => void
+  onNext: () => void
+  canPrev?: boolean
+  canNext?: boolean
+  prevLabel?: string
+  nextLabel?: string
+  reset?: { label: string; onClick: () => void }
+  children?: ReactNode
+}) {
   return (
-    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-4 pb-4 lg:px-0 lg:pt-6">
-      {label && <p className="text-[14px] font-medium text-fg-2">{label}</p>}
-      {children}
+    <div className="flex items-center gap-2">
+      <div className="inline-flex h-9 items-center rounded-lg border border-line bg-surface p-0.5 shadow-card">
+        <button
+          type="button"
+          onClick={onPrev}
+          disabled={!canPrev}
+          aria-label={prevLabel}
+          className="grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
+        >
+          <ChevronLeft size={16} />
+        </button>
+        {children ?? (
+          <span className="min-w-[140px] px-3 text-center text-[13px] font-medium whitespace-nowrap text-fg select-none">{label}</span>
+        )}
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={!canNext}
+          aria-label={nextLabel}
+          className="grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
+        >
+          <ChevronRight size={16} />
+        </button>
+      </div>
+      {reset && (
+        <button type="button" onClick={reset.onClick} className="btn h-9 rounded-lg px-3 text-[13px] font-medium text-fg-2 transition-colors hover:text-fg">
+          {reset.label}
+        </button>
+      )}
     </div>
   )
 }
