@@ -2,9 +2,10 @@ import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import type { Game, Side } from '@/lib/espn'
+import { colors } from '@/theme'
 import { StatTable, type TableRow } from '../StatTable'
 import { Card, Empty, Logo, Text } from '../ui'
-import { colors } from '@/theme'
+import { entryFor } from './sections'
 
 type Any = any
 
@@ -27,7 +28,7 @@ export function BoxScore({ raw, game }: { raw: Any; game: Game }) {
   const [side, setSide] = useState<'away' | 'home'>('away')
   const players: Any[] = raw.boxscore?.players ?? []
   const s = side === 'away' ? game.away : game.home
-  const team = players.find((p) => String(p.team?.id) === s.id)
+  const team = entryFor(players, s)
   if (!players.length) return <Empty>Box score will appear once the game starts.</Empty>
 
   return (
@@ -97,7 +98,7 @@ function StatGroup({ group, league, title, side }: { group: Any; league: string;
     ...(bench.length ? [{ key: 'bench', left: <Text style={{ fontSize: 11, color: colors.faint }}>Bench</Text>, cells: [], note: ' ' } satisfies TableRow] : []),
     ...bench.map(toRow),
     ...(group.totals?.some(Boolean)
-      ? [{ key: 'totals', left: <Text style={{ fontSize: 13, fontWeight: '600' }}>Team</Text>, cells: group.totals as string[], bold: true, topBorder: 'strong' } satisfies TableRow]
+      ? [{ key: 'totals', left: <Text style={{ fontSize: 13, fontWeight: '600' }}>Team</Text>, cells: group.totals as string[], bold: true } satisfies TableRow]
       : []),
   ]
   const boldCols = labels.map((l, i) => (l === 'PTS' ? i : -1)).filter((i) => i >= 0)

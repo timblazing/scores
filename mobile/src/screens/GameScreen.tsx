@@ -1,19 +1,28 @@
 import { useQuery } from '@tanstack/react-query'
-import { useLocalSearchParams } from 'expo-router'
 import * as Haptics from 'expo-haptics'
+import { useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { Animated, Pressable, ScrollView, View } from 'react-native'
+import { Animated, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useHeaderInset } from '@/components/Hero'
+import { HeroPlaceholder, heroScroll, useHeaderInset } from '@/components/Hero'
 import { BoxScore } from '@/components/game/BoxScore'
 import { CurrentDrive } from '@/components/game/Gamecast'
 import { CompactHeader, GameHeader } from '@/components/game/GameHeader'
+import { GameInfo } from '@/components/game/GameInfo'
+import { Injuries } from '@/components/game/Injuries'
+import { Leaders } from '@/components/game/Leaders'
+import { LineScore } from '@/components/game/LineScore'
+import { OddsCard } from '@/components/game/OddsCard'
+import { LastFive, SeasonSeries } from '@/components/game/PastGames'
 import { chartPlays, PlayByPlayCard, Plays } from '@/components/game/Plays'
-import { isFootball, liveDrive } from '@/lib/football'
-import { GameInfo, Injuries, LastFive, Leaders, LineScore, OddsCard, periodLabel, Predictor, SeasonSeries, Section, Standings, TeamStatsBars, TeamStatsTable } from '@/components/game/sections'
+import { Predictor } from '@/components/game/Predictor'
+import { periodLabel, Section } from '@/components/game/sections'
+import { Standings } from '@/components/game/Standings'
+import { TeamStatsBars, TeamStatsTable } from '@/components/game/TeamStats'
 import { WinChart } from '@/components/game/WinChart'
-import { Card, ErrorState, Loading, Muted, Text, usePullRefresh } from '@/components/ui'
-import { getSummary, type Game, type LeagueId } from '@/lib/espn'
+import { Card, Muted, Tabs, Text, usePullRefresh } from '@/components/ui'
+import { getSummary, type LeagueId, type Situation } from '@/lib/espn'
+import { isFootball, liveDrive } from '@/lib/football'
 import { colors } from '@/theme'
 
 type Tab = 'game' | 'box' | 'plays' | 'stats'
@@ -49,25 +58,11 @@ export default function GameScreen() {
   )
 
   const data = q.data
-  const drive = useMemo(() => (data && data.game.state === 'in' && isFootball(data.game) ? liveDrive(data.raw, data.game) : undefined), [data])
+  const drive = useMemo(() => data && liveDrive(data.raw, data.game), [data])
 
-  const scroll = { contentInsetAdjustmentBehavior: 'never' as const, showsVerticalScrollIndicator: false, refreshControl: refresh }
-  const bottom = insets.bottom + 90
+  if (!q.isSuccess) return <HeroPlaceholder query={q} refreshControl={refresh} />
 
-  if (q.isPending)
-    return (
-      <ScrollView {...scroll} contentContainerStyle={{ paddingTop: headerInset }}>
-        <Loading />
-      </ScrollView>
-    )
-  if (q.isError || !data)
-    return (
-      <ScrollView {...scroll} contentContainerStyle={{ paddingTop: headerInset + 12, paddingHorizontal: 12 }}>
-        <ErrorState error={q.error} retry={q.refetch} />
-      </ScrollView>
-    )
-
-  const { game, raw } = data
+  const { game, raw } = q.data
   const started = game.state !== 'pre'
   const football = isFootball(game)
   const tabs: { value: Tab; label: string }[] = started
@@ -79,35 +74,36 @@ export default function GameScreen() {
       ]
     : [{ value: 'game', label: 'Gamecast' }]
   const plays = chartPlays(raw)
-  const pl = (p: number) => periodLabel(league, p)
   const active = started ? tab : 'game'
-  const go = (t: Tab) => {
-    setTab(t)
+  const openTab = (t: Tab) => {
     Haptics.selectionAsync()
+    setTab(t)
   }
-  const hasChart = started && (raw.winprobability?.length > 1 || plays.length > 1)
+  const hasWinProbability = raw.winprobability?.length > 1
 
   return (
     <View style={{ flex: 1 }}>
-      <Animated.ScrollView {...scroll} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: bottom }}>
+      <Animated.ScrollView {...heroScroll} refreshControl={refresh} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}>
         <View onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
           <GameHeader game={game} drive={drive} />
         </View>
-        <Tabs tabs={tabs} value={active} onChange={go} />
+        <View style={{ borderBottomWidth: 0.5, borderBottomColor: colors.lineStrong }}>
+          <Tabs options={tabs} value={active} onChange={setTab} />
+        </View>
         <View style={{ padding: 12, gap: 12 }}>
           {active === 'game' && (
             <>
-              {drive ? <CurrentDrive raw={raw} game={game} /> : null}
-              {!football && game.state === 'in' && game.situation?.lastPlay ? <Situation game={game} /> : null}
+              {drive ? <CurrentDrive raw={raw} game={game} drive={drive} /> : null}
+              {!football && game.state === 'in' && game.situation?.lastPlay ? <LastPlay situation={game.situation} /> : null}
               <LineScore game={game} />
-              {started && football ? <PlayByPlayCard raw={raw} game={game} onMore={() => go('plays')} /> : null}
+              {started && football ? <PlayByPlayCard raw={raw} game={game} onMore={() => openTab('plays')} /> : null}
               {!started && <Predictor raw={raw} game={game} />}
               <Leaders raw={raw} game={game} title={started ? 'Game leaders' : 'Season leaders'} />
-              {started && <TeamStatsBars raw={raw} game={game} onMore={() => go('stats')} />}
-              {hasChart ? (
-                <Section title={raw.winprobability?.length > 1 ? 'Win probability' : 'Game flow'} sub={raw.winprobability?.length > 1 ? 'According to ESPN Analytics' : undefined}>
+              {started && <TeamStatsBars raw={raw} game={game} onMore={() => openTab('stats')} />}
+              {started && (hasWinProbability || plays.length > 1) ? (
+                <Section title={hasWinProbability ? 'Win probability' : 'Game flow'} sub={hasWinProbability ? 'According to ESPN Analytics' : undefined}>
                   <View style={{ paddingTop: 12 }}>
-                    <WinChart winprob={raw.winprobability ?? []} plays={plays} home={game.home} away={game.away} periodLabel={pl} />
+                    <WinChart winprob={raw.winprobability ?? []} plays={plays} home={game.home} away={game.away} periodLabel={(p) => periodLabel(league, p)} />
                   </View>
                 </Section>
               ) : null}
@@ -129,32 +125,12 @@ export default function GameScreen() {
   )
 }
 
-/** ESPN's text tabs: the active one is white with an underline, the rest are dimmed. */
-function Tabs({ tabs, value, onChange }: { tabs: { value: Tab; label: string }[]; value: Tab; onChange: (t: Tab) => void }) {
-  return (
-    <View style={{ borderBottomWidth: 0.5, borderBottomColor: colors.lineStrong }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 22 }}>
-        {tabs.map((t) => {
-          const on = t.value === value
-          return (
-            <Pressable key={t.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => !on && onChange(t.value)} style={{ paddingTop: 14 }}>
-              <Text style={{ fontSize: 15, fontWeight: on ? '700' : '500', color: on ? colors.fg : colors.faint, paddingBottom: 11 }}>{t.label}</Text>
-              <View style={{ height: 3, borderRadius: 1.5, backgroundColor: on ? colors.fg : 'transparent' }} />
-            </Pressable>
-          )
-        })}
-      </ScrollView>
-    </View>
-  )
-}
-
-function Situation({ game }: { game: Game }) {
-  const s = game.situation!
+function LastPlay({ situation }: { situation: Situation }) {
   return (
     <Card>
       <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 4 }}>
-        {s.downDistance ? <Text style={{ fontSize: 13, fontWeight: '600' }}>{s.downDistance}</Text> : null}
-        <Muted style={{ fontSize: 13 }}>{s.lastPlay}</Muted>
+        {situation.downDistance ? <Text style={{ fontSize: 13, fontWeight: '600' }}>{situation.downDistance}</Text> : null}
+        <Muted style={{ fontSize: 13 }}>{situation.lastPlay}</Muted>
       </View>
     </Card>
   )

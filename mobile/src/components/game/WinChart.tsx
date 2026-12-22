@@ -3,8 +3,8 @@ import { View } from 'react-native'
 import Svg, { ClipPath, Defs, Line, Path, Rect } from 'react-native-svg'
 import type { Side } from '@/lib/espn'
 import { readable } from '@/lib/format'
-import { Logo, Segmented, Text } from '../ui'
 import { colors } from '@/theme'
+import { Logo, Segmented, Text } from '../ui'
 
 export interface ChartPlay {
   id: string

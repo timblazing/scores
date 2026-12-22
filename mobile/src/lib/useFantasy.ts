@@ -16,7 +16,6 @@ import {
   type FantasyLeague,
   type FantasyMatchup,
   type FantasyPlayer,
-  type FantasyTeam,
 } from './sleeper'
 
 export const useNflState = () => useQuery({ queryKey: ['sleeper', 'state'], queryFn: getNflState, staleTime: 5 * 60_000 })
@@ -58,11 +57,11 @@ export function useNflWeekGames(season: string | undefined, week: number) {
 
 const fromEspn = (abbr: string) => (abbr === 'WSH' ? 'WAS' : abbr)
 
-export function useFantasyMatchups(id: string, week: number, live: boolean) {
+function useFantasyMatchups(id: string, week: number, live: boolean) {
   return useQuery({ queryKey: ['sleeper', 'matchups', id, week], queryFn: () => getFantasyMatchups(id, week), refetchInterval: live ? 15_000 : 5 * 60_000 })
 }
 
-export function useProjections(season: string | undefined, week: number) {
+function useProjections(season: string | undefined, week: number) {
   return useQuery({ queryKey: ['sleeper', 'proj', season, week], queryFn: () => getWeekProjections(season!, week), enabled: !!season, staleTime: 30 * 60_000, retry: 0 })
 }
 
@@ -97,11 +96,11 @@ export interface Slot {
 }
 
 /** Scores each player in a matchup and projects the team total for the week. */
-export function scoreMatchup(m: FantasyMatchup, league: FantasyLeague, proj: Map<string, Record<string, number>> | undefined, team: (abbr: string | null | undefined) => Game | undefined, players: Map<string, FantasyPlayer>) {
+export function scoreMatchup(m: FantasyMatchup, league: FantasyLeague, proj: Map<string, Record<string, number>> | undefined, games: Map<string, Game>, players: Map<string, FantasyPlayer>) {
   const slot = (id: string): Slot => {
     const points = m.playersPoints[id] ?? 0
     const projection = projectPoints(proj?.get(id), league.scoring)
-    const game = team(players.get(id)?.team)
+    const game = games.get(players.get(id)?.team ?? '')
     const live = projection == null ? undefined : points + projection * remaining(game)
     return { id, points, projection, live, game }
   }
@@ -113,7 +112,41 @@ export function scoreMatchup(m: FantasyMatchup, league: FantasyLeague, proj: Map
   return { starters, bench, projected, done }
 }
 
-export const teamFor = (teams: FantasyTeam[] | undefined, rosterId: number) => teams?.find((t) => t.rosterId === rosterId)
+export type MatchupScore = ReturnType<typeof scoreMatchup>
+
+/** A team's matchup and its opponent's, if it has one that week. */
+export type MatchupPair = [FantasyMatchup, FantasyMatchup | undefined]
+
+/** Pairs each team's matchup with its opponent's (same matchup id), mine first. */
+function pairMatchups(matchups: FantasyMatchup[], myRoster?: number) {
+  const pairs: MatchupPair[] = []
+  const seen = new Set<number>()
+  const sorted = [...matchups].sort((x, y) => Number(y.rosterId === myRoster) - Number(x.rosterId === myRoster) || (x.matchupId ?? 99) - (y.matchupId ?? 99))
+  for (const m of sorted) {
+    if (seen.has(m.rosterId)) continue
+    const opponent = m.matchupId == null ? undefined : matchups.find((o) => o.matchupId === m.matchupId && o.rosterId !== m.rosterId)
+    seen.add(m.rosterId)
+    if (opponent) seen.add(opponent.rosterId)
+    pairs.push([m, opponent])
+  }
+  return pairs
+}
+
+/** Everything a league's week needs: matchups, teams, projections and the NFL games they depend on. */
+export function useFantasyWeek(id: string, week: number) {
+  const userId = useSettings().sleeper?.userId
+  const state = useNflState()
+  const league = useFantasyLeague(id)
+  const teams = useFantasyTeams(id)
+  const season = league.data?.season ?? state.data?.season
+  const nfl = useNflWeekGames(season, week)
+  const matchups = useFantasyMatchups(id, week, nfl.live)
+  const proj = useProjections(season, week)
+  const myRoster = teams.data?.find((t) => t.ownerId === userId)?.rosterId
+  return { teams, matchups, proj, games: nfl.byTeam, myRoster, pairs: pairMatchups(matchups.data ?? [], myRoster) }
+}
+
+export type FantasyWeek = ReturnType<typeof useFantasyWeek>
 
 /* ---------- RosterAudit and PropLine ---------- */
 
@@ -128,10 +161,10 @@ export function useSlateLines() {
   return useQuery({ queryKey: ['propline', 'slate'], queryFn: getSlateLines, enabled: !!PROPLINE_KEY, staleTime: 30 * 60_000, retry: 1 })
 }
 
-export const useLeagueHistory = (league: string, enabled = true) => ({
-  managers: useQuery({ queryKey: ['ra', 'managers', league], queryFn: () => getHistoryManagers(league), enabled, staleTime: 60 * 60_000, retry: 0 }),
-  titles: useQuery({ queryKey: ['ra', 'titles', league], queryFn: () => getChampionships(league), enabled, staleTime: 60 * 60_000, retry: 0 }),
-  records: useQuery({ queryKey: ['ra', 'records', league], queryFn: () => getRecords(league), enabled, staleTime: 60 * 60_000, retry: 0 }),
+export const useLeagueHistory = (league: string) => ({
+  managers: useQuery({ queryKey: ['ra', 'managers', league], queryFn: () => getHistoryManagers(league), staleTime: 60 * 60_000, retry: 0 }),
+  titles: useQuery({ queryKey: ['ra', 'titles', league], queryFn: () => getChampionships(league), staleTime: 60 * 60_000, retry: 0 }),
+  records: useQuery({ queryKey: ['ra', 'records', league], queryFn: () => getRecords(league), staleTime: 60 * 60_000, retry: 0 }),
 })
 
 export function useRosterGrades(league: string) {

@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { Image } from 'expo-image'
 import { Link, useLocalSearchParams } from 'expo-router'
-import * as WebBrowser from 'expo-web-browser'
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Hero, shade, useHeaderInset } from '@/components/Hero'
+import { openUrl } from '@/components/Article'
+import { Hero, HeroPlaceholder, heroScroll, shade } from '@/components/Hero'
 import { StatTable, type TableRow } from '@/components/StatTable'
 import { Card, Divider, Empty, ErrorState, Loading, Logo, Muted, Segmented, Text, usePullRefresh } from '@/components/ui'
 import { getAthlete, getAthleteGamelog, getAthleteOverview, headshot, teamLogo, type LeagueId } from '@/lib/espn'
@@ -17,26 +17,13 @@ type Tab = 'overview' | 'log' | 'news'
 export default function PlayerScreen() {
   const { league, id } = useLocalSearchParams<{ league: LeagueId; id: string }>()
   const insets = useSafeAreaInsets()
-  const headerInset = useHeaderInset()
+  const [tab, setTab] = useState<Tab>('overview')
   const athlete = useQuery({ queryKey: ['athlete', league, id], queryFn: () => getAthlete(league, id), staleTime: 10 * 60_000 })
   const overview = useQuery({ queryKey: ['athlete-ov', league, id], queryFn: () => getAthleteOverview(league, id), staleTime: 5 * 60_000 })
-  const log = useQuery({ queryKey: ['gamelog', league, id], queryFn: () => getAthleteGamelog(league, id), staleTime: 5 * 60_000, enabled: false })
-  const [tab, setTab] = useState<Tab>('overview')
+  const log = useQuery({ queryKey: ['gamelog', league, id], queryFn: () => getAthleteGamelog(league, id), staleTime: 5 * 60_000, enabled: tab === 'log' })
   const refresh = usePullRefresh(() => Promise.all([athlete.refetch(), overview.refetch(), tab === 'log' ? log.refetch() : undefined]))
-  const scroll = { contentInsetAdjustmentBehavior: 'never' as const, showsVerticalScrollIndicator: false, refreshControl: refresh }
 
-  if (athlete.isPending)
-    return (
-      <ScrollView {...scroll} contentContainerStyle={{ paddingTop: headerInset }}>
-        <Loading />
-      </ScrollView>
-    )
-  if (athlete.isError)
-    return (
-      <ScrollView {...scroll} contentContainerStyle={{ paddingTop: headerInset + 12, paddingHorizontal: 12 }}>
-        <ErrorState error={athlete.error} retry={athlete.refetch} />
-      </ScrollView>
-    )
+  if (!athlete.isSuccess) return <HeroPlaceholder query={athlete} refreshControl={refresh} />
 
   const a = athlete.data
   const color = readable(a.team?.color ? `#${a.team.color}` : '#333333')
@@ -50,12 +37,12 @@ export default function PlayerScreen() {
   const injury = a.injuries?.[0]
 
   return (
-    <ScrollView {...scroll} contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}>
-      <Hero colors={[shade(color, 0.6), '#000000']} start={{ x: 0, y: 0 }} end={{ x: 0.35, y: 1 }} watermarks={[{ src: a.team && teamLogo(league, a.team.abbreviation, 400, a.team.id), side: 'right' }]} bottom={0}>
+    <ScrollView {...heroScroll} refreshControl={refresh} contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}>
+      <Hero colors={[shade(color, 0.6), '#000000']} watermarks={[{ src: a.team && teamLogo(league, a.team.abbreviation, 400, a.team.id), side: 'right' }]} bottom={0}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
           <Image source={headshot(league, id, 180)} contentFit="contain" contentPosition="bottom" style={{ width: 150, height: 150 }} cachePolicy="memory-disk" />
           <View style={{ flex: 1, paddingBottom: 20 }}>
-            <Text style={{ fontSize: 15, color: 'rgba(245,245,245,0.8)' }}>{a.firstName}</Text>
+            <Text style={{ fontSize: 15, color: colors.muted }}>{a.firstName}</Text>
             <Text numberOfLines={2} style={{ fontSize: 30, lineHeight: 33, fontWeight: '800' }}>{a.lastName}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
               {a.team ? (
@@ -66,7 +53,7 @@ export default function PlayerScreen() {
                   </Pressable>
                 </Link>
               ) : null}
-              <Text style={{ fontSize: 13, color: 'rgba(245,245,245,0.7)' }}>{[a.jersey && `#${a.jersey}`, a.position?.displayName ?? a.position?.abbreviation].filter(Boolean).join(' · ')}</Text>
+              <Text style={{ fontSize: 13, color: colors.muted }}>{[a.jersey && `#${a.jersey}`, a.position?.displayName ?? a.position?.abbreviation].filter(Boolean).join(' · ')}</Text>
             </View>
             {injury ? (
               <Text style={{ marginTop: 6, fontSize: 12, fontWeight: '500', color: colors.bad }}>
@@ -80,10 +67,7 @@ export default function PlayerScreen() {
       <View style={{ padding: 12, gap: 12 }}>
         <Segmented
           value={tab}
-          onChange={(t) => {
-            setTab(t)
-            if (t === 'log') log.refetch()
-          }}
+          onChange={setTab}
           options={[
             { value: 'overview', label: 'Overview' },
             { value: 'log', label: 'Game log' },
@@ -153,7 +137,7 @@ function pickKeyStats(labels: string[]) {
 }
 
 function GameLog({ league, q }: { league: LeagueId; q: ReturnType<typeof useQuery<any>> }) {
-  if (q.isPending || q.isFetching) return <Loading />
+  if (q.isPending) return <Loading />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   const d = q.data
   const labels: string[] = d?.labels ?? []
@@ -198,7 +182,7 @@ function PlayerNews({ news }: { news?: any[] }) {
       {news.map((n, i) => (
         <View key={n.id ?? n.headline}>
           {i > 0 && <Divider />}
-          <Pressable onPress={() => n.links?.web?.href && WebBrowser.openBrowserAsync(n.links.web.href)} style={({ pressed }) => ({ flexDirection: 'row', gap: 12, padding: 14, backgroundColor: pressed ? colors.raised : 'transparent' })}>
+          <Pressable onPress={() => openUrl(n.links?.web?.href)} style={({ pressed }) => ({ flexDirection: 'row', gap: 12, padding: 14, backgroundColor: pressed ? colors.raised : 'transparent' })}>
             {n.images?.[0]?.url ? <Image source={n.images[0].url} contentFit="cover" style={{ width: 104, height: 58, borderRadius: 10, borderCurve: 'continuous' }} /> : null}
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 14, fontWeight: '500', lineHeight: 19 }}>{n.headline}</Text>

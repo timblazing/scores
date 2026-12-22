@@ -38,7 +38,6 @@ export interface FantasyLeague {
   id: string
   name: string
   season: string
-  status: string
   rosterPositions: string[]
   scoring: Record<string, number>
   playoffWeekStart: number
@@ -49,7 +48,6 @@ export interface FantasyTeam {
   rosterId: number
   ownerId: string | null
   name: string
-  manager: string
   avatar?: string
   wins: number
   losses: number
@@ -65,7 +63,6 @@ export interface FantasyMatchup {
   matchupId: number | null
   points: number
   starters: string[]
-  startersPoints: number[]
   players: string[]
   playersPoints: Record<string, number>
 }
@@ -110,7 +107,6 @@ export async function getFantasyLeague(id: string): Promise<FantasyLeague> {
     id: l.league_id,
     name: l.name,
     season: l.season,
-    status: l.status,
     rosterPositions: l.roster_positions ?? [],
     scoring: l.scoring_settings ?? {},
     playoffWeekStart: l.settings?.playoff_week_start || 15,
@@ -131,7 +127,6 @@ export async function getFantasyTeams(id: string): Promise<FantasyTeam[]> {
       rosterId: r.roster_id,
       ownerId: r.owner_id ?? null,
       name: u?.metadata?.team_name || u?.display_name || `Team ${r.roster_id}`,
-      manager: u?.display_name ?? '',
       avatar: avatarUrl(u?.metadata?.avatar || u?.avatar),
       wins: s.wins ?? 0,
       losses: s.losses ?? 0,
@@ -151,7 +146,6 @@ export async function getFantasyMatchups(id: string, week: number): Promise<Fant
     matchupId: m.matchup_id ?? null,
     points: m.custom_points ?? m.points ?? 0,
     starters: m.starters ?? [],
-    startersPoints: m.starters_points ?? [],
     players: m.players ?? [],
     playersPoints: m.players_points ?? {},
   }))
@@ -201,5 +195,5 @@ export const slotLabel = (slot: string) => SLOT_LABELS[slot] ?? slot
 /** Lineup slots that count toward the score (everything but bench, taxi and IR). */
 export const starterSlots = (league: FantasyLeague) => league.rosterPositions.filter((p) => !['BN', 'TAXI', 'IR'].includes(p))
 
-export const fmtPts = (n: number | undefined) => (n == null ? '–' : n.toFixed(2))
+export const teamOf = (teams: FantasyTeam[] | undefined, m: FantasyMatchup | undefined) => (m ? teams?.find((t) => t.rosterId === m.rosterId) : undefined)
 export const record = (t: FantasyTeam) => `${t.wins}-${t.losses}${t.ties ? `-${t.ties}` : ''}`

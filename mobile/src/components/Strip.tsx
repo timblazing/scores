@@ -1,9 +1,8 @@
-import { BlurView } from 'expo-blur'
 import * as Haptics from 'expo-haptics'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native'
-import { Text } from './ui'
 import { colors } from '@/theme'
+import { BarBackdrop, Text } from './ui'
 
 export interface StripItem {
   key: string
@@ -14,8 +13,8 @@ export interface StripItem {
 export const STRIP_HEIGHT = 52
 
 /**
- * Horizontally scrolling date/week picker pinned under the header, styled like the web app: a full-width
- * dark bar with a hairline bottom edge and an underline on the selected item, which is kept centered.
+ * Horizontally scrolling date/week picker pinned under the header: a full-width dark bar with a hairline
+ * bottom edge and an underline on the selected item, which is kept centered.
  * `top` is the header height; the bar's background also covers the header area above it.
  */
 export function Strip({ items, selected, onSelect, itemWidth = 76, top }: { items: StripItem[]; selected?: string; onSelect: (key: string) => void; itemWidth?: number; top: number }) {
@@ -33,8 +32,7 @@ export function Strip({ items, selected, onSelect, itemWidth = 76, top }: { item
 
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: top, zIndex: 10 }}>
-      <BlurView tint="dark" intensity={40} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.85)' }} />
+      <BarBackdrop />
       <View style={{ height: STRIP_HEIGHT, borderBottomWidth: 0.5, borderBottomColor: colors.line }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false}>
           {items.map((it) => {

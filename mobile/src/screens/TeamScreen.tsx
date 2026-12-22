@@ -1,51 +1,41 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Article } from '@/components/Article'
-import { Hero, shade, useHeaderInset } from '@/components/Hero'
+import { Hero, HeroPlaceholder, heroScroll, shade } from '@/components/Hero'
 import { Card, Divider, Empty, ErrorState, Headshot, Loading, Logo, Muted, Segmented, Text, toggleFollow, usePullRefresh } from '@/components/ui'
 import { getNews, getRoster, getTeamSchedule, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { readable, time } from '@/lib/format'
 import { colors } from '@/theme'
 
-type Tab = 'schedule' | 'roster' | 'news'
+/** Each tab's `value` is also the first part of its query key. */
+const TABS = [
+  { value: 'schedule', label: 'Schedule' },
+  { value: 'roster', label: 'Roster' },
+  { value: 'news', label: 'News' },
+] as const
+type Tab = (typeof TABS)[number]['value']
 
 export default function TeamScreen() {
   const { league, id } = useLocalSearchParams<{ league: LeagueId; id: string }>()
   const insets = useSafeAreaInsets()
-  const headerInset = useHeaderInset()
   const team = useQuery({ queryKey: ['schedule', league, id, '2'], queryFn: () => getTeamSchedule(league, id, '2'), staleTime: 60_000 })
   const [tab, setTab] = useState<Tab>('schedule')
   const { isFav } = useFavorites()
-  const [nonce, setNonce] = useState(0) // bumped on pull-to-refresh so child queries refetch
-  const refresh = usePullRefresh(async () => {
-    setNonce((n) => n + 1)
-    await team.refetch()
-  })
-  const scroll = { contentInsetAdjustmentBehavior: 'never' as const, showsVerticalScrollIndicator: false, refreshControl: refresh }
+  const queryClient = useQueryClient()
+  const refresh = usePullRefresh(() => Promise.all(TABS.map((t) => queryClient.refetchQueries({ queryKey: [t.value, league, id], type: 'active' }))))
 
-  if (team.isPending)
-    return (
-      <ScrollView {...scroll} contentContainerStyle={{ paddingTop: headerInset }}>
-        <Loading />
-      </ScrollView>
-    )
-  if (team.isError)
-    return (
-      <ScrollView {...scroll} contentContainerStyle={{ paddingTop: headerInset + 12, paddingHorizontal: 12 }}>
-        <ErrorState error={team.error} retry={team.refetch} />
-      </ScrollView>
-    )
+  if (!team.isSuccess) return <HeroPlaceholder query={team} refreshControl={refresh} />
 
   const t = team.data.team
   const color = readable(t.color)
   const fav = isFav(league, id)
 
   return (
-    <ScrollView {...scroll} contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}>
+    <ScrollView {...heroScroll} refreshControl={refresh} contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           icon={fav ? 'star.fill' : 'star'}
@@ -53,39 +43,31 @@ export default function TeamScreen() {
           onPress={() => toggleFollow({ league, id, abbr: t.abbr, name: t.displayName }, fav)}
         />
       </Stack.Toolbar>
-      <Hero colors={[shade(color, 0.6), '#000000']} start={{ x: 0, y: 0 }} end={{ x: 0.35, y: 1 }} watermarks={[{ src: teamLogo(league, t.abbr, 400, id), side: 'right' }]} bottom={24}>
+      <Hero colors={[shade(color, 0.6), '#000000']} watermarks={[{ src: teamLogo(league, t.abbr, 400, id), side: 'right' }]} bottom={24}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 8 }}>
           <Logo src={teamLogo(league, t.abbr, 160, id)} size={84} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 13, color: 'rgba(245,245,245,0.7)' }}>{t.location}</Text>
+            <Text style={{ fontSize: 13, color: colors.muted }}>{t.location}</Text>
             <Text numberOfLines={2} style={{ fontSize: 30, lineHeight: 34, fontWeight: '800' }}>
               {t.name}
             </Text>
-            <Text style={{ fontSize: 13, color: 'rgba(245,245,245,0.7)', marginTop: 2 }}>{[t.record, t.standing].filter(Boolean).join(' · ')}</Text>
+            <Text style={{ fontSize: 13, color: colors.muted, marginTop: 2 }}>{[t.record, t.standing].filter(Boolean).join(' · ')}</Text>
           </View>
         </View>
       </Hero>
       <View style={{ padding: 12, gap: 12 }}>
-        <Segmented
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'schedule', label: 'Schedule' },
-            { value: 'roster', label: 'Roster' },
-            { value: 'news', label: 'News' },
-          ]}
-        />
-        {tab === 'schedule' && <Schedule league={league} id={id} nonce={nonce} />}
-        {tab === 'roster' && <Roster league={league} id={id} nonce={nonce} />}
-        {tab === 'news' && <TeamNews league={league} id={id} nonce={nonce} />}
+        <Segmented value={tab} onChange={setTab} options={TABS} />
+        {tab === 'schedule' && <Schedule league={league} id={id} />}
+        {tab === 'roster' && <Roster league={league} id={id} />}
+        {tab === 'news' && <TeamNews league={league} id={id} />}
       </View>
     </ScrollView>
   )
 }
 
-function Schedule({ league, id, nonce }: { league: LeagueId; id: string; nonce: number }) {
+function Schedule({ league, id }: { league: LeagueId; id: string }) {
   const [type, setType] = useState<'2' | '3'>('2')
-  const q = useQuery({ queryKey: ['schedule', league, id, type, nonce], queryFn: () => getTeamSchedule(league, id, type), staleTime: 60_000 })
+  const q = useQuery({ queryKey: ['schedule', league, id, type], queryFn: () => getTeamSchedule(league, id, type), staleTime: 60_000 })
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   const games = q.data.games
@@ -146,8 +128,8 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
 
 const GROUPS: Record<string, string> = { offense: 'Offense', defense: 'Defense', specialTeam: 'Special teams' }
 
-function Roster({ league, id, nonce }: { league: LeagueId; id: string; nonce: number }) {
-  const q = useQuery({ queryKey: ['roster', league, id, nonce], queryFn: () => getRoster(league, id), staleTime: 10 * 60_000 })
+function Roster({ league, id }: { league: LeagueId; id: string }) {
+  const q = useQuery({ queryKey: ['roster', league, id], queryFn: () => getRoster(league, id), staleTime: 10 * 60_000 })
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   const athletes: any[] = q.data.athletes ?? []
@@ -186,8 +168,8 @@ function Roster({ league, id, nonce }: { league: LeagueId; id: string; nonce: nu
   )
 }
 
-function TeamNews({ league, id, nonce }: { league: LeagueId; id: string; nonce: number }) {
-  const q = useQuery({ queryKey: ['news', league, id, nonce], queryFn: () => getNews(league, id, 15), staleTime: 2 * 60_000 })
+function TeamNews({ league, id }: { league: LeagueId; id: string }) {
+  const q = useQuery({ queryKey: ['news', league, id], queryFn: () => getNews(league, id, 15), staleTime: 2 * 60_000 })
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   if (!q.data.length) return <Empty>No recent stories.</Empty>

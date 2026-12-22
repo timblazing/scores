@@ -5,10 +5,10 @@ import { View } from 'react-native'
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated'
 import Svg, { Defs, Ellipse, Line, LinearGradient, Path, Polygon, Rect, Stop, Text as SvgText } from 'react-native-svg'
 import type { Game, Side } from '@/lib/espn'
-import { readable } from '@/lib/format'
-import { Logo } from '../ui'
-import { colors } from '@/theme'
 import { spotX, type LiveDrive } from '@/lib/football'
+import { readable } from '@/lib/format'
+import { colors } from '@/theme'
+import { Logo } from '../ui'
 import { playKind } from './football'
 
 const AnimatedLine = Animated.createAnimatedComponent(Line)
@@ -273,7 +273,7 @@ function MiniCanvas({ W, drive, game }: { W: number; drive: LiveDrive; game: Gam
           <Line key={x} x1={mx(x, W)} x2={mx(x, W)} y1={base} y2={base - (x % 10 ? 3 : 6)} stroke="#fff" strokeOpacity={x % 10 ? 0.25 : 0.45} strokeWidth={1} />
         ))}
         {[20, 50, 80].map((x) => (
-          <SvgText key={x} x={mx(x, W)} y={24} fill="rgba(245,245,245,0.55)" fontSize={10} fontWeight="600" textAnchor="middle">
+          <SvgText key={x} x={mx(x, W)} y={24} fill={colors.muted} fontSize={10} fontWeight="600" textAnchor="middle">
             {x === 80 ? '20' : String(x)}
           </SvgText>
         ))}

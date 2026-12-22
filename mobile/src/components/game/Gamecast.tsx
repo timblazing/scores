@@ -1,14 +1,14 @@
 import { useQueries } from '@tanstack/react-query'
+import * as Haptics from 'expo-haptics'
 import { Link } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
-import * as Haptics from 'expo-haptics'
 import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { getRoster, headshot, type Game } from '@/lib/espn'
-import { Divider, Headshot, Logo, Muted, Text } from '../ui'
+import type { LiveDrive } from '@/lib/football'
 import { colors } from '@/theme'
+import { Divider, Headshot, Logo, Muted, Text } from '../ui'
 import { Field } from './Field'
-import { liveDrive, type LiveDrive } from '@/lib/football'
 import { playPlayers, playTitle, rosterPositions, winAfter } from './football'
 import { PlayCard } from './Plays'
 import { Chip, Section } from './sections'
@@ -16,13 +16,12 @@ import { Chip, Section } from './sections'
 type Any = any
 
 /** Team rosters, only for player positions on the last-play cards. Cached for a day. */
-function usePositions(game: Game, enabled: boolean) {
+function usePositions(game: Game) {
   const rosters = useQueries({
     queries: [game.away.id, game.home.id].map((id) => ({
       queryKey: ['roster', game.league, id],
       queryFn: () => getRoster(game.league, id),
       staleTime: 24 * 3600_000,
-      enabled,
     })),
   })
   const a = rosters[0].data
@@ -31,11 +30,9 @@ function usePositions(game: Game, enabled: boolean) {
 }
 
 /** ESPN Gamecast "Current Drive": down and spot, the animated field, and the last play with the players in it. */
-export function CurrentDrive({ raw, game }: { raw: Any; game: Game }) {
-  const drive = useMemo(() => liveDrive(raw, game), [raw, game])
-  const positions = usePositions(game, !!drive)
+export function CurrentDrive({ raw, game, drive }: { raw: Any; game: Game; drive: LiveDrive }) {
+  const positions = usePositions(game)
   const [expanded, setExpanded] = useState(false)
-  if (!drive?.team) return null
   return (
     <Section
       title="Current drive"

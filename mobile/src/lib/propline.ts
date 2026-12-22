@@ -18,7 +18,7 @@ export const STATS = [
   { key: 'rush', market: 'player_rush_yds', label: 'Rush yds' },
   { key: 'rec', market: 'player_reception_yds', label: 'Rec yds' },
 ] as const
-export type StatKey = (typeof STATS)[number]['key']
+type StatKey = (typeof STATS)[number]['key']
 
 export interface PlayerLines {
   /** ESPN team ids of the game, to tell apart two players with the same name. */
@@ -29,7 +29,7 @@ export interface PlayerLines {
 }
 
 /** "D.J. Moore", "DJ Moore" and "Kenneth Walker III" → "dj moore", "dj moore", "kenneth walker". */
-export const normName = (s: string) =>
+const normName = (s: string) =>
   s
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -107,8 +107,5 @@ export function linesFor(slate: Map<string, PlayerLines[]> | undefined, name: st
   if (!all?.length) return undefined
   return all.find((p) => p.teams.some((t) => gameTeamIds.includes(t))) ?? (all.length === 1 ? all[0] : undefined)
 }
-
-/** The yardage stat that matters for a position. */
-export const statFor = (position?: string): StatKey | undefined => (position === 'QB' ? 'pass' : position === 'RB' ? 'rush' : position === 'WR' || position === 'TE' ? 'rec' : undefined)
 
 export const american = (n: number) => (n > 0 ? `+${n}` : `${n}`.replace('-', '−'))

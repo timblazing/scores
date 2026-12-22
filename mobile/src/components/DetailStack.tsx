@@ -1,7 +1,6 @@
 import { Stack } from 'expo-router'
 import { colors } from '@/theme'
 
-/** Stack used by every tab. Detail routes (game, team, player) are shared across tabs. */
 // Detail pages draw their team-color hero under the status bar, so the header has no background of its own.
 const detail = {
   title: '',
@@ -11,6 +10,7 @@ const detail = {
   scrollEdgeEffects: { top: 'hidden' },
 } as const
 
+/** Stack used by every tab. Detail routes (game, team, player) are shared across tabs. */
 export function DetailStack() {
   return (
     <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg }, headerTintColor: colors.fg }}>

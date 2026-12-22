@@ -3,13 +3,15 @@
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { ScrollView, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import { BOOK_COLORS, RosterAuditCredit } from '@/components/fantasy'
+import { RosterAuditCredit } from '@/components/fantasy/RosterAuditCredit'
 import { StatTable, type TableRow } from '@/components/StatTable'
 import { Card, Divider, Headshot, Loading, Muted, Text } from '@/components/ui'
-import { american, BOOKS, linesFor, STATS, type PlayerLines } from '@/lib/propline'
+import { american, BOOKS, linesFor, STATS, type BookKey, type PlayerLines } from '@/lib/propline'
 import { isSuperflex, type PlayerValue, type RaPlayerPage } from '@/lib/rosteraudit'
 import { useFantasyLeague, useFantasyPlayer, useNflState, useNflWeekGames, usePlayerValues, useRaPlayerPage, useSlateLines } from '@/lib/useFantasy'
 import { colors } from '@/theme'
+
+const BOOK_COLORS: Record<BookKey, string> = { draftkings: '#61b510', underdog: '#f5c518', prizepicks: '#a77bff' }
 
 const signed = (n: number) => (n > 0 ? `+${n.toLocaleString()}` : n < 0 ? `−${Math.abs(n).toLocaleString()}` : '0')
 
@@ -65,13 +67,7 @@ function LinesCard({ lines }: { lines: PlayerLines }) {
   const table: TableRow[] = rows.map((r) => ({ key: r.label, left: <Text style={{ fontSize: 14 }}>{r.label}</Text>, cells: books.map((b) => (r.by[b.key] != null ? r.fmt(r.by[b.key]!) : '–')) }))
   return (
     <Card title="This week’s lines">
-      <StatTable
-        headLeft=""
-        headers={books.map((b) => b.short)}
-        rows={table}
-        leftWidth={130}
-        minCol={60}
-      />
+      <StatTable headLeft="" headers={books.map((b) => b.short)} rows={table} leftWidth={130} minCol={60} />
       <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
         {books.map((b) => (
           <Muted key={b.key} style={{ fontSize: 11, color: colors.faint }}>
@@ -188,9 +184,9 @@ function OutlookCard({ page, sf }: { page: RaPlayerPage; sf: boolean }) {
       ) : null}
       {o && (
         <View style={{ flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 12 }}>
-          <Stat label="Floor" value={o.p10.finish ?? '–'} />
-          <Stat label="Median" value={o.p50.finish ?? '–'} />
-          <Stat label="Ceiling" value={o.p90.finish ?? '–'} />
+          <Stat label="Floor" value={o.p10 ?? '–'} />
+          <Stat label="Median" value={o.p50 ?? '–'} />
+          <Stat label="Ceiling" value={o.p90 ?? '–'} />
           {o.breakoutPct != null ? <Stat label="Breakout" value={`${Math.round(o.breakoutPct)}%`} /> : null}
           {o.bustPct != null ? <Stat label="Bust" value={`${Math.round(o.bustPct)}%`} /> : null}
         </View>

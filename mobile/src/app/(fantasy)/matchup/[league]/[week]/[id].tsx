@@ -1,12 +1,12 @@
 import { Stack, useLocalSearchParams } from 'expo-router'
-import { MatchupDetail } from '@/screens/FantasyScreen'
+import MatchupScreen from '@/screens/MatchupScreen'
 
 export default function MatchupRoute() {
   const { league, week, id } = useLocalSearchParams<{ league: string; week: string; id: string }>()
   return (
     <>
       <Stack.Screen options={{ title: `Week ${week}` }} />
-      <MatchupDetail id={league} week={Number(week)} matchup={id} />
+      <MatchupScreen id={league} week={Number(week)} matchup={id} />
     </>
   )
 }
