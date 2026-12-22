@@ -1,5 +1,5 @@
 # Website build and native checks on every PR and push to main; a push to main that passes them deploys the website.
-# Builds and device checks for iOS stay on the Mac.
+# iOS builds and releases run in ios-release.yml.
 name: CI
 on:
   pull_request:

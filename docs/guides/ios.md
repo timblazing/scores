@@ -43,10 +43,10 @@ In T3 Code, use the built-in **Device panel** so the owner can watch and interac
 Ship through proj's SideStore source, which the phone already has in **SideStore → Sources**:
 
 ```sh
-mobile/scripts/publish-ipa.sh
+gh workflow run ios-release.yml -R timblazing/scores
 ```
 
-It builds the unsigned IPA (`mobile/ios/build/Scores.ipa`) and publishes it with proj's `ios/scripts/publish-to-source.sh` (proj checked out at `~/DEV/github/proj`, or set `PROJ_REPO`; needs the `cf` CLI signed in). Then **SideStore → My Apps → Update**. Details: [Releases](releases.md).
+GitHub's Mac builds the unsigned IPA and publishes it with proj's `ios/scripts/publish-to-source.sh`; `mobile/scripts/publish-ipa.sh` on the Mac is the fallback when GitHub has no machine free. Then **SideStore → My Apps → Update**. Details: [Releases](releases.md).
 
 See [iOS sideloading options](../IOS_SIDELOADING.md) for the current SideStore setup, ArcticSign paid certificates, LiveContainer, and the trade-offs for Scores.
 

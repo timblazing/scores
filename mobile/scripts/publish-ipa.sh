@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Usage: publish-ipa.sh [build|publish]   (no argument: both)
+# Releases normally run on GitHub (.github/workflows/ios-release.yml), which calls the two steps separately so the
+# build never sees the publishing secrets. Running it on the Mac is the fallback.
 # Builds the unsigned Scores IPA and publishes it to proj's SideStore source, where SideStore offers it as an update.
 # The source and its deploy belong to proj (ios/scripts/publish-to-source.sh, proj ADR 0102); set PROJ_REPO if proj
 # isn't checked out at ~/DEV/github/proj. Needs Xcode, CocoaPods, mobile/node_modules and the cf CLI signed in.
@@ -12,10 +15,13 @@ if [[ -z "${MAC_THROTTLED:-}${MAC_THROTTLE_OFF:-}${CI:-}" ]]; then
   [[ -x "$throttle" ]] || { echo "No $throttle. Pull timblazing/skills and run its install.sh, or set MAC_THROTTLE_OFF=1." >&2; exit 1; }
   exec "$throttle" "$0" "$@"
 fi
+step="${1:-all}"
+[[ "$step" =~ ^(all|build|publish)$ ]] || { echo "Usage: $0 [build|publish]" >&2; exit 2; }
 mobile="$(cd "$(dirname "$0")/.." && pwd)"
+build="$mobile/ios/build"
 proj="${PROJ_REPO:-$HOME/DEV/github/proj}"
 publish="$proj/ios/scripts/publish-to-source.sh"
-[[ -x "$publish" ]] || { echo "No $publish. Check out proj or set PROJ_REPO." >&2; exit 1; }
+[[ "$step" == build || -x "$publish" ]] || { echo "No $publish. Check out proj or set PROJ_REPO." >&2; exit 1; }
 
 if [[ "${SCORES_PUBLISH_ANY:-}" != 1 ]]; then
   git -C "$mobile" fetch --quiet origin main
@@ -29,18 +35,20 @@ if [[ "${SCORES_PUBLISH_ANY:-}" != 1 ]]; then
   fi
 fi
 
-cd "$mobile"
-npx expo prebuild -p ios
-build="$mobile/ios/build"
-rm -rf "$build/Scores.xcarchive" "$build/Payload" "$build/Scores.ipa"
-(cd ios && xcodebuild -workspace Scores.xcworkspace -scheme Scores -configuration Release -sdk iphoneos -jobs "${XCODE_JOBS:-4}" \
-  -destination 'generic/platform=iOS' -archivePath "$build/Scores.xcarchive" archive CODE_SIGNING_ALLOWED=NO -quiet)
+if [[ "$step" != publish ]]; then
+  cd "$mobile"
+  npx expo prebuild -p ios
+  rm -rf "$build/Scores.xcarchive" "$build/Payload" "$build/Scores.ipa"
+  (cd ios && xcodebuild -workspace Scores.xcworkspace -scheme Scores -configuration Release -sdk iphoneos -jobs "${XCODE_JOBS:-4}" \
+    -destination 'generic/platform=iOS' -archivePath "$build/Scores.xcarchive" archive CODE_SIGNING_ALLOWED=NO -quiet)
 
-mkdir -p "$build/Payload"
-cp -R "$build/Scores.xcarchive/Products/Applications/Scores.app" "$build/Payload/"
-# Plain zip, never ditto: AppleDouble entries (._Scores.app) make SideStore reject the IPA as "an invalid format".
-(cd "$build" && COPYFILE_DISABLE=1 zip -qr Scores.ipa Payload -x '*/._*' '*/.DS_Store')
-unzip -tq "$build/Scores.ipa"
+  mkdir -p "$build/Payload"
+  cp -R "$build/Scores.xcarchive/Products/Applications/Scores.app" "$build/Payload/"
+  # Plain zip, never ditto: AppleDouble entries (._Scores.app) make SideStore reject the IPA as "an invalid format".
+  (cd "$build" && COPYFILE_DISABLE=1 zip -qr Scores.ipa Payload -x '*/._*' '*/.DS_Store')
+  unzip -tq "$build/Scores.ipa"
+fi
+[[ "$step" == build ]] && exit 0
 
 "$publish" "$build/Scores.ipa" "$mobile/assets/icon.png" \
   Scores "NFL, college and NBA scores" "Live scores, Gamecast and fantasy from ESPN and Sleeper."
