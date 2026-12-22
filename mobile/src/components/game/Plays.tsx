@@ -1,13 +1,13 @@
 import { SymbolView } from 'expo-symbols'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Pressable, Switch, View } from 'react-native'
 import { teamLogo, type Game } from '@/lib/espn'
-import { Card, Divider, Empty, Logo, Muted, Segmented, Text } from '../ui'
 import { sideById } from '@/lib/football'
-import { allDrives, isKeyPlay, playTitle, type Drive } from './football'
+import { colors } from '@/theme'
+import { Card, Divider, Empty, Logo, Muted, Segmented, Text } from '../ui'
+import { allDrives, isKeyPlay, playTitle, uniquePlays, type Drive } from './football'
 import { Chip, MoreLink, periodLabel, quarterName, Section } from './sections'
 import type { ChartPlay } from './WinChart'
-import { colors } from '@/theme'
 
 type Any = any
 
@@ -24,11 +24,7 @@ export function chartPlays(raw: Any): ChartPlay[] {
   })
   if (raw.plays?.length) return raw.plays.map(toPlay)
   const drives = [...(raw.drives?.previous ?? []), ...(raw.drives?.current ? [raw.drives.current] : [])]
-  const seen = new Set<string>()
-  return drives
-    .flatMap((d: Any) => d.plays ?? [])
-    .filter((p: Any) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
-    .map(toPlay)
+  return uniquePlays(drives.flatMap((d: Any) => d.plays ?? [])).map(toPlay)
 }
 
 type Filter = 'all' | 'scoring' | 'key'
@@ -54,7 +50,7 @@ function FootballPlays({ raw, game }: { raw: Any; game: Game }) {
         ]}
       />
       {filter === 'all' && <DriveList raw={raw} game={game} />}
-      {filter === 'scoring' && <ScoringPlays raw={raw} game={game} card />}
+      {filter === 'scoring' && <ScoringPlays raw={raw} game={game} />}
       {filter === 'key' && <KeyPlays raw={raw} game={game} />}
     </View>
   )
@@ -62,9 +58,8 @@ function FootballPlays({ raw, game }: { raw: Any; game: Game }) {
 
 /** Gamecast's play-by-play section: scoring plays by default, the latest drives or key plays on request. */
 export function PlayByPlayCard({ raw, game, onMore }: { raw: Any; game: Game; onMore: () => void }) {
-  const football = !raw.plays?.length
   const [filter, setFilter] = useState<Filter>('scoring')
-  if (!football || !(raw.scoringPlays?.length || raw.drives?.previous?.length)) return null
+  if (raw.plays?.length || !(raw.scoringPlays?.length || raw.drives?.previous?.length)) return null
   return (
     <Section title="Play-by-play" divider={false}>
       <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
@@ -78,12 +73,18 @@ export function PlayByPlayCard({ raw, game, onMore }: { raw: Any; game: Game; on
           ]}
         />
       </View>
-      {filter === 'scoring' && <ScoringPlays raw={raw} game={game} />}
+      {filter === 'scoring' && <ScoringPlays raw={raw} game={game} flat />}
       {filter === 'all' && <DriveList raw={raw} game={game} limit={4} flat />}
       {filter === 'key' && <KeyPlays raw={raw} game={game} limit={6} flat />}
       <MoreLink label="Full Play-by-Play" onPress={onMore} />
     </Section>
   )
+}
+
+/** A list of plays: a card on the Play-by-Play tab, `flat` inside Gamecast's section. */
+function PlayList({ flat, bottom = 12, children }: { flat?: boolean; bottom?: number; children: ReactNode }) {
+  const style = { paddingBottom: bottom }
+  return flat ? <View style={style}>{children}</View> : <Card style={style}>{children}</Card>
 }
 
 function QuarterHeader({ label, first }: { label: string; first?: boolean }) {
@@ -100,12 +101,12 @@ function byPeriod<T>(items: T[], period: (t: T) => number, latestFirst: boolean)
 
 /* ---------- scoring plays ---------- */
 
-export function ScoringPlays({ raw, game, card }: { raw: Any; game: Game; card?: boolean }) {
+function ScoringPlays({ raw, game, flat }: { raw: Any; game: Game; flat?: boolean }) {
   const plays: Any[] = raw.scoringPlays ?? []
   const drives = useMemo(() => allDrives(raw, game), [raw, game])
-  if (!plays.length) return card ? <Empty>No scoring plays yet.</Empty> : <Muted style={{ padding: 20, textAlign: 'center', fontSize: 14 }}>No scoring plays yet.</Muted>
-  const body = (
-    <View style={{ paddingBottom: 12 }}>
+  if (!plays.length) return flat ? <Muted style={{ padding: 20, textAlign: 'center', fontSize: 14 }}>No scoring plays yet.</Muted> : <Empty>No scoring plays yet.</Empty>
+  return (
+    <PlayList flat={flat}>
       {byPeriod(plays, (p) => p.period?.number ?? 0, false).map((g, gi) => (
         <View key={g.period}>
           <QuarterHeader label={quarterName(game.league, g.period)} first={gi === 0} />
@@ -113,7 +114,6 @@ export function ScoringPlays({ raw, game, card }: { raw: Any; game: Game; card?:
             {g.items.map((p) => {
               const side = sideById(game, String(p.team?.id))
               const drive = drives.find((d) => d.plays.some((x) => String(x.id) === String(p.id)))
-              const scorerIsAway = side === game.away
               return (
                 <View key={p.id} style={{ backgroundColor: colors.raised, borderRadius: 14, borderCurve: 'continuous', padding: 12 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -124,7 +124,7 @@ export function ScoringPlays({ raw, game, card }: { raw: Any; game: Game; card?:
                         {p.clock?.displayValue} - {periodLabel(game.league, p.period?.number)}
                       </Muted>
                     </View>
-                    <ScorePair away={p.awayScore} home={p.homeScore} game={game} bold={scorerIsAway ? 'away' : 'home'} />
+                    <ScorePair away={p.awayScore} home={p.homeScore} game={game} bold={side === game.away ? 'away' : 'home'} />
                   </View>
                   <Text style={{ marginTop: 8, fontSize: 13, lineHeight: 18, color: colors.muted }}>{p.text}</Text>
                   {drive?.description ? <Text style={{ marginTop: 4, fontSize: 12, color: colors.faint }}>{drive.description}</Text> : null}
@@ -134,9 +134,8 @@ export function ScoringPlays({ raw, game, card }: { raw: Any; game: Game; card?:
           </View>
         </View>
       ))}
-    </View>
+    </PlayList>
   )
-  return card ? <Card>{body}</Card> : body
 }
 
 function ScorePair({ away, home, game, bold }: { away: number; home: number; game: Game; bold: 'away' | 'home' }) {
@@ -181,18 +180,21 @@ function DriveList({ raw, game, limit, flat }: { raw: Any; game: Game; limit?: n
   const shown = limit ? drives.slice(0, limit) : drives
   const [open, setOpen] = useState<string | null>(drives[0]?.id ?? null)
   const lastPlayId = String(drives[0]?.plays[drives[0].plays.length - 1]?.id ?? '')
-  const body = byPeriod(shown, (d) => d.period, true).map((g, gi) => (
-    <View key={g.period}>
-      <QuarterHeader label={quarterName(game.league, g.period)} first={gi === 0} />
-      {g.items.map((d, i) => (
-        <View key={d.id}>
-          {i > 0 && <Divider />}
-          <DriveRow d={d} game={game} open={open === d.id} onToggle={() => setOpen(open === d.id ? null : d.id)} lastPlayId={game.state === 'in' ? lastPlayId : ''} />
+  return (
+    <PlayList flat={flat} bottom={8}>
+      {byPeriod(shown, (d) => d.period, true).map((g, gi) => (
+        <View key={g.period}>
+          <QuarterHeader label={quarterName(game.league, g.period)} first={gi === 0} />
+          {g.items.map((d, i) => (
+            <View key={d.id}>
+              {i > 0 && <Divider />}
+              <DriveRow d={d} game={game} open={open === d.id} onToggle={() => setOpen(open === d.id ? null : d.id)} lastPlayId={game.state === 'in' ? lastPlayId : ''} />
+            </View>
+          ))}
         </View>
       ))}
-    </View>
-  ))
-  return flat ? <View style={{ paddingBottom: 8 }}>{body}</View> : <Card style={{ paddingBottom: 8 }}>{body}</Card>
+    </PlayList>
+  )
 }
 
 function DriveRow({ d, game, open, onToggle, lastPlayId }: { d: Drive; game: Game; open: boolean; onToggle: () => void; lastPlayId: string }) {
@@ -203,7 +205,7 @@ function DriveRow({ d, game, open, onToggle, lastPlayId }: { d: Drive; game: Gam
       <Pressable onPress={onToggle} accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
         <Logo src={side?.logo} size={28} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: d.isScore ? colors.fg : colors.fg }}>{d.title}</Text>
+          <Text style={{ fontSize: 15, fontWeight: '700' }}>{d.title}</Text>
           {d.description ? <Muted style={{ fontSize: 12 }}>{d.description}</Muted> : null}
         </View>
         {d.current ? (
@@ -233,26 +235,24 @@ function DriveRow({ d, game, open, onToggle, lastPlayId }: { d: Drive; game: Gam
 
 function KeyPlays({ raw, game, limit, flat }: { raw: Any; game: Game; limit?: number; flat?: boolean }) {
   const plays = useMemo(() => {
-    const seen = new Set<string>()
-    const all = allDrives(raw, game)
-      .flatMap((d) => d.plays)
-      .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
-      .filter(isKeyPlay)
-      .reverse()
+    const all = uniquePlays(allDrives(raw, game).flatMap((d) => d.plays)).filter(isKeyPlay).reverse()
     return limit ? all.slice(0, limit) : all
   }, [raw, game, limit])
   if (!plays.length) return <Muted style={{ padding: 20, textAlign: 'center', fontSize: 14 }}>No key plays yet.</Muted>
-  const body = byPeriod(plays, (p) => p.period?.number ?? 0, true).map((g, gi) => (
-    <View key={g.period}>
-      <QuarterHeader label={quarterName(game.league, g.period)} first={gi === 0} />
-      <View style={{ gap: 8, paddingHorizontal: 12 }}>
-        {g.items.map((p) => (
-          <PlayCard key={p.id} p={p} game={game} logo />
-        ))}
-      </View>
-    </View>
-  ))
-  return flat ? <View style={{ paddingBottom: 12 }}>{body}</View> : <Card style={{ paddingBottom: 12 }}>{body}</Card>
+  return (
+    <PlayList flat={flat}>
+      {byPeriod(plays, (p) => p.period?.number ?? 0, true).map((g, gi) => (
+        <View key={g.period}>
+          <QuarterHeader label={quarterName(game.league, g.period)} first={gi === 0} />
+          <View style={{ gap: 8, paddingHorizontal: 12 }}>
+            {g.items.map((p) => (
+              <PlayCard key={p.id} p={p} game={game} logo />
+            ))}
+          </View>
+        </View>
+      ))}
+    </PlayList>
+  )
 }
 
 /* ---------- basketball ---------- */
@@ -261,7 +261,6 @@ function NbaPlays({ raw, game }: { raw: Any; game: Game }) {
   const periods: number[] = useMemo(() => [...new Set<number>(raw.plays.map((p: Any) => p.period?.number))].filter(Boolean), [raw.plays])
   const [period, setPeriod] = useState<string>(String(periods[periods.length - 1] ?? 1))
   const [scoringOnly, setScoringOnly] = useState(false)
-  const teamAbbr = (id?: string) => (id === game.home.id ? game.home.abbr : id === game.away.id ? game.away.abbr : undefined)
 
   const plays = raw.plays
     .filter((p: Any) => String(p.period?.number) === period && (!scoringOnly || p.scoringPlay))
@@ -277,7 +276,7 @@ function NbaPlays({ raw, game }: { raw: Any; game: Game }) {
       </View>
       <Card>
         {plays.map((p: Any, i: number) => {
-          const abbr = teamAbbr(p.team?.id)
+          const abbr = sideById(game, p.team?.id)?.abbr
           return (
             <View key={p.id}>
               {i > 0 && <Divider />}

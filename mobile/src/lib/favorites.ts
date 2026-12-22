@@ -1,45 +1,20 @@
-import Storage from 'expo-sqlite/kv-store'
-import { useSyncExternalStore } from 'react'
 import type { LeagueId } from './espn'
-
 import type { Favorite } from './scoresFeed'
+import { createStore } from './store'
 
 export type { Favorite }
 
-const KEY = 'scores.favorites.v1'
-const listeners = new Set<() => void>()
+/** Teams the user follows. The app says "Following"; the key keeps its old name so saved teams survive. */
+const store = createStore<Favorite[]>('scores.favorites.v1', (saved) => (Array.isArray(saved) ? saved : []))
 
-let cache: Favorite[] = (() => {
-  try {
-    return JSON.parse(Storage.getItemSync(KEY) ?? '[]')
-  } catch {
-    return []
-  }
-})()
+const has = (favs: Favorite[], league: LeagueId, id: string) => favs.some((f) => f.league === league && f.id === id)
 
-function set(next: Favorite[]) {
-  cache = next
-  Storage.setItemSync(KEY, JSON.stringify(next))
-  listeners.forEach((l) => l())
-}
-
-export function toggleFavorite(f: Favorite) {
-  const has = cache.some((x) => x.league === f.league && x.id === f.id)
-  set(has ? cache.filter((x) => !(x.league === f.league && x.id === f.id)) : [...cache, f])
-}
-
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => {
-    listeners.delete(l)
-  }
+export function toggleFavorite(fav: Favorite) {
+  const favs = store.get()
+  store.set(has(favs, fav.league, fav.id) ? favs.filter((f) => f.league !== fav.league || f.id !== fav.id) : [...favs, fav])
 }
 
 export function useFavorites() {
-  const favs = useSyncExternalStore(subscribe, () => cache)
-  const isFav = (league: LeagueId, id: string) => favs.some((x) => x.league === league && x.id === id)
-  return { favs, isFav }
+  const favs = store.use()
+  return { favs, isFav: (league: LeagueId, id: string) => has(favs, league, id) }
 }
-
-/** User-facing terminology is Following; retain the storage/API for saved team compatibility. */
-export const useFollowing = useFavorites

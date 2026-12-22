@@ -1,33 +1,19 @@
 import Storage from 'expo-sqlite/kv-store'
-import { useSyncExternalStore } from 'react'
+import { createValue } from './store'
 
 export type FantasyView = 'matchup' | 'league' | 'standings'
 
+// Saved as plain text, not JSON: Sleeper ids are digits too long to survive being read as a number.
 const KEY = 'fantasy.league'
-const listeners = new Set<() => void>()
 
-let snapshot = { league: Storage.getItemSync(KEY) ?? undefined as string | undefined, view: 'matchup' as FantasyView }
-
-const emit = (patch: Partial<typeof snapshot>) => {
-  snapshot = { ...snapshot, ...patch }
-  listeners.forEach((l) => l())
-}
+const selection = createValue<{ league?: string; view: FantasyView }>({ league: Storage.getItemSync(KEY) ?? undefined, view: 'matchup' })
 
 export function setFantasyLeague(league: string) {
   Storage.setItemSync(KEY, league)
-  emit({ league })
+  selection.set({ ...selection.get(), league })
 }
 
-export const setFantasyView = (view: FantasyView) => emit({ view })
+export const setFantasyView = (view: FantasyView) => selection.set({ ...selection.get(), view })
 
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => {
-    listeners.delete(l)
-  }
-}
-
-/** Fantasy tab's league id (persisted; may no longer be visible) and Matchup / League / Standings view (session only). */
-export function useFantasySelection() {
-  return useSyncExternalStore(subscribe, () => snapshot)
-}
+/** The Fantasy tab's league id (saved; may no longer be visible) and its view (this session only). */
+export const useFantasySelection = selection.use

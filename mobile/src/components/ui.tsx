@@ -1,14 +1,14 @@
 import { HStack, Host, Image as SUIImage, Menu, Picker, Text as SUIText } from '@expo/ui/swift-ui'
 import { font, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers'
-import { Image } from 'expo-image'
+import { BlurView } from 'expo-blur'
 import * as Haptics from 'expo-haptics'
+import { Image } from 'expo-image'
 import { SymbolView } from 'expo-symbols'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native'
 import type { LeagueId } from '@/lib/espn'
-import { ActivityIndicator, Pressable, RefreshControl, Text as RNText, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
 import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
-import { card, colors, radius } from '@/theme'
-import { useState } from 'react'
+import { card, colors } from '@/theme'
 
 /** Text with the app's default color. Use `tnum` for tabular numerals. */
 export function Text({ style, tnum, ...rest }: TextProps & { tnum?: boolean }) {
@@ -29,10 +29,11 @@ export function LeagueIcon({ league, size = 22, color = colors.muted }: { league
   return <SymbolView name={LEAGUE_SYMBOLS[league]} size={size} tintColor={color} />
 }
 
-export function Headshot({ src, size = 40 }: { src?: string; size?: number }) {
+/** Round player photo or fantasy avatar. `logo` shows a team logo whole, without the grey disc. */
+export function Headshot({ src, size = 40, logo }: { src?: string; size?: number; logo?: boolean }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.raised, overflow: 'hidden' }}>
-      {src ? <Image source={src} style={{ width: size, height: size }} contentFit="cover" contentPosition="top" cachePolicy="memory-disk" /> : null}
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: logo ? 'transparent' : colors.raised, overflow: 'hidden' }}>
+      {src ? <Image source={src} style={{ width: size, height: size }} contentFit={logo ? 'contain' : 'cover'} contentPosition="top" cachePolicy="memory-disk" recyclingKey={src} /> : null}
     </View>
   )
 }
@@ -70,10 +71,6 @@ export function Rows({ children }: { children: ReactNode[] | ReactNode }) {
   )
 }
 
-export function SectionTitle({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
-  return <Text style={[{ fontSize: 20, fontWeight: '700', marginBottom: 8, marginLeft: 4 }, style]}>{children}</Text>
-}
-
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <View style={[card, { padding: 28, alignItems: 'center' }]}>
@@ -93,7 +90,7 @@ export function Loading() {
 export function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) {
   return (
     <View style={[card, { padding: 24, alignItems: 'center', gap: 6 }]}>
-      <Text style={{ fontWeight: '600' }}>Couldn’t load this from ESPN.</Text>
+      <Text style={{ fontWeight: '600' }}>Couldn’t load this.</Text>
       <Muted style={{ fontSize: 13, textAlign: 'center' }}>{error instanceof Error ? error.message : 'Check your connection and try again.'}</Muted>
       {retry && (
         <Pressable onPress={retry} style={{ marginTop: 10, backgroundColor: colors.raised, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 100 }}>
@@ -111,7 +108,7 @@ export function toggleFollow(fav: Favorite, following?: boolean) {
   toggleFavorite(fav)
 }
 
-export function FavButton({ fav, size = 18, color }: { fav: Favorite; size?: number; color?: string }) {
+export function FavButton({ fav, size = 18 }: { fav: Favorite; size?: number }) {
   const { isFav } = useFavorites()
   const on = isFav(fav.league, fav.id)
   return (
@@ -122,7 +119,7 @@ export function FavButton({ fav, size = 18, color }: { fav: Favorite; size?: num
       accessibilityLabel={on ? `Unfollow ${fav.name}` : `Follow ${fav.name}`}
       style={{ padding: 4 }}
     >
-      <SymbolView name={on ? 'star.fill' : 'star'} size={size} tintColor={on ? colors.warn : (color ?? colors.faint)} />
+      <SymbolView name={on ? 'star.fill' : 'star'} size={size} tintColor={on ? colors.warn : colors.faint} />
     </Pressable>
   )
 }
@@ -135,17 +132,15 @@ export function Segmented<T extends string>({
   onChange,
   options,
   maxSegments = 5,
-  width,
 }: {
   value: T
   onChange: (v: T) => void
-  options: { value: T; label: string }[]
+  options: readonly { value: T; label: string }[]
   maxSegments?: number
-  width?: number
 }) {
   const menu = options.length > maxSegments
   return (
-    <Host style={{ height: menu ? 36 : 34, width: width ?? (menu ? 180 : undefined), alignSelf: menu ? 'flex-start' : 'stretch' }}>
+    <Host style={{ height: menu ? 36 : 34, width: menu ? 180 : undefined, alignSelf: menu ? 'flex-start' : 'stretch' }}>
       <Picker
         modifiers={[pickerStyle(menu ? 'menu' : 'segmented')]}
         label=""
@@ -197,30 +192,46 @@ export function HeaderMenu<T extends string>({ value, onChange, options }: { val
   )
 }
 
-/** Plain text tabs with an underline on the active one, matching the web app's tabs (no glass, no pill). */
-export function Tabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+/**
+ * Page tabs: plain text, with an underline on the active one. `fill` spreads them over the full width
+ * instead of letting them scroll sideways.
+ */
+export function Tabs<T extends string>({ value, onChange, options, fill }: { value: T; onChange: (v: T) => void; options: readonly { value: T; label: string }[]; fill?: boolean }) {
+  const tabs = options.map((o) => {
+    const on = o.value === value
+    return (
+      <Pressable
+        key={o.value}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        onPress={() => {
+          if (on) return
+          Haptics.selectionAsync()
+          onChange(o.value)
+        }}
+        style={[{ height: TABS_HEIGHT, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? colors.fg : 'transparent' }, fill && { flex: 1, alignItems: 'center' }]}
+      >
+        <Text style={{ fontSize: 15, fontWeight: on ? '700' : '500', color: on ? colors.fg : colors.muted }}>{o.label}</Text>
+      </Pressable>
+    )
+  })
+  if (fill) return <View style={{ flexDirection: 'row', paddingHorizontal: 12 }}>{tabs}</View>
   return (
-    <View style={{ flexDirection: 'row', gap: 12 }}>
-      {options.map((o) => {
-        const on = o.value === value
-        return (
-          <Pressable
-            key={o.value}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => {
-              if (on) return
-              Haptics.selectionAsync()
-              onChange(o.value)
-            }}
-            style={{ paddingVertical: 6, borderBottomWidth: 2, borderBottomColor: on ? colors.fg : 'transparent' }}
-          >
-            <Text style={{ fontSize: 14, fontWeight: '500', color: on ? colors.fg : colors.muted }}>{o.label}</Text>
-          </Pressable>
-        )
-      })}
-    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 22 }}>
+      {tabs}
+    </ScrollView>
+  )
+}
+
+export const TABS_HEIGHT = 44
+
+/** Dark blurred fill behind bars pinned under the header. */
+export function BarBackdrop() {
+  return (
+    <>
+      <BlurView tint="dark" intensity={40} style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.85)' }]} />
+    </>
   )
 }
 
@@ -243,6 +254,3 @@ export function usePullRefresh(refetch: () => Promise<unknown> | unknown) {
     />
   )
 }
-
-export const pageStyle = { paddingHorizontal: 12, paddingBottom: 32, gap: 20 } as const
-export { colors, radius }

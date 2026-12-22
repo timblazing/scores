@@ -1,6 +1,5 @@
-import Storage from 'expo-sqlite/kv-store'
-import { useSyncExternalStore } from 'react'
-import { isLeague, LEAGUE_IDS, type LeagueId } from './espn'
+import { LEAGUE_IDS, type LeagueId } from './espn'
+import { createStore } from './store'
 
 export interface SleeperUser {
   username: string
@@ -17,52 +16,33 @@ export interface Settings {
   onboarded: boolean
 }
 
-const KEY = 'scores.settings.v1'
-const listeners = new Set<() => void>()
-
-const defaults: Settings = { leagues: LEAGUE_IDS, hiddenFantasy: [], onboarded: false }
-
-let cache: Settings = (() => {
-  try {
-    const s = JSON.parse(Storage.getItemSync(KEY) ?? 'null')
-    if (!s) return defaults
-    const leagues = LEAGUE_IDS.filter((l) => (s.leagues ?? []).includes(l) && isLeague(l))
-    return {
-      leagues: leagues.length ? leagues : LEAGUE_IDS,
-      sleeper: s.sleeper?.userId ? s.sleeper : undefined,
-      hiddenFantasy: Array.isArray(s.hiddenFantasy) ? s.hiddenFantasy : [],
-      onboarded: s.onboarded === true,
-    }
-  } catch {
-    return defaults
+const store = createStore<Settings>('scores.settings.v1', (saved) => {
+  const s = (saved ?? {}) as Partial<Settings>
+  const leagues = LEAGUE_IDS.filter((l) => s.leagues?.includes(l))
+  return {
+    leagues: leagues.length ? leagues : LEAGUE_IDS,
+    sleeper: s.sleeper?.userId ? s.sleeper : undefined,
+    hiddenFantasy: Array.isArray(s.hiddenFantasy) ? s.hiddenFantasy : [],
+    onboarded: s.onboarded === true,
   }
-})()
+})
 
-function set(patch: Partial<Settings>) {
-  cache = { ...cache, ...patch }
-  Storage.setItemSync(KEY, JSON.stringify(cache))
-  listeners.forEach((l) => l())
-}
+const update = (patch: Partial<Settings>) => store.set({ ...store.get(), ...patch })
+
+const toggled = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item])
 
 /** Ignores an empty selection: at least one league stays followed. */
 export function setLeagues(leagues: LeagueId[]) {
   const next = LEAGUE_IDS.filter((l) => leagues.includes(l))
-  if (next.length) set({ leagues: next })
+  if (next.length) update({ leagues: next })
 }
 
-export const toggleLeague = (l: LeagueId) => setLeagues(cache.leagues.includes(l) ? cache.leagues.filter((x) => x !== l) : [...cache.leagues, l])
+export const toggleLeague = (league: LeagueId) => setLeagues(toggled(store.get().leagues, league))
 
-export const setSleeper = (sleeper: SleeperUser | undefined) => set({ sleeper })
+export const setSleeper = (sleeper: SleeperUser | undefined) => update({ sleeper })
 
-export const toggleFantasyLeague = (id: string) => set({ hiddenFantasy: cache.hiddenFantasy.includes(id) ? cache.hiddenFantasy.filter((x) => x !== id) : [...cache.hiddenFantasy, id] })
+export const toggleFantasyLeague = (id: string) => update({ hiddenFantasy: toggled(store.get().hiddenFantasy, id) })
 
-export const setOnboarded = (onboarded: boolean) => set({ onboarded })
+export const setOnboarded = (onboarded: boolean) => update({ onboarded })
 
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => {
-    listeners.delete(l)
-  }
-}
-
-export const useSettings = () => useSyncExternalStore(subscribe, () => cache)
+export const useSettings = store.use

@@ -2,6 +2,8 @@
 // Terms: show "Values by RosterAudit.com" with a link wherever these numbers appear (`RosterAuditCredit`).
 // Values, history and grades are keyless; the player page needs the free key in EXPO_PUBLIC_ROSTERAUDIT_KEY.
 
+import { avatarUrl } from './sleeper'
+
 type Any = any
 
 const API = 'https://rosteraudit.com/wp-json/ra/v1'
@@ -28,8 +30,6 @@ export const isSuperflex = (rosterPositions: string[]) => rosterPositions.includ
 export interface PlayerValue {
   value: number
   rankOverall: number
-  rankPos: number
-  tier?: number
   trend7d: number
   trend30d: number
   buyLow: boolean
@@ -47,8 +47,6 @@ export async function getValues(format: 'sf' | '1qb'): Promise<Map<string, Playe
       out.set(String(p.sleeper_id), {
         value: Number(p.value) || 0,
         rankOverall: Number(p.rank_overall) || 0,
-        rankPos: Number(p.rank_pos) || 0,
-        tier: num(p.tier),
         trend7d: Number(p.trend_7d) || 0,
         trend30d: Number(p.trend_30d) || 0,
         buyLow: flag(p.buy_low),
@@ -64,7 +62,6 @@ export interface HistoryManager {
   userId: string
   name: string
   avatar?: string
-  seasons: number
   wins: number
   losses: number
   ties: number
@@ -79,8 +76,7 @@ export async function getHistoryManagers(league: string): Promise<HistoryManager
   return (d.managers ?? []).map((m: Any) => ({
     userId: String(m.user_id),
     name: m.display_name,
-    avatar: m.avatar ? `https://sleepercdn.com/avatars/thumbs/${m.avatar}` : undefined,
-    seasons: Number(m.seasons_played) || 0,
+    avatar: avatarUrl(m.avatar),
     wins: Number(m.total_wins) || 0,
     losses: Number(m.total_losses) || 0,
     ties: Number(m.total_ties) || 0,
@@ -161,7 +157,6 @@ export interface RosterGrade {
   dynastyRank: number
   contender: string
   dynasty: string
-  totalValue: number
   projectedPpg: number
   weakness?: string
 }
@@ -176,7 +171,6 @@ export async function getRosterGrades(league: string, userId: string): Promise<R
     dynastyRank: Number(t.dynasty_rank),
     contender: t.contender_grade,
     dynasty: t.dynasty_grade,
-    totalValue: Number(t.total_value) || 0,
     projectedPpg: Number(t.projected_ppg) || 0,
     weakness: t.weakness || undefined,
   }))
@@ -194,19 +188,12 @@ export interface RaPlayerPage {
   ppgPpr?: number
   ppgHalf?: number
   ppgStd?: number
-  /** Value and positional finish at the 10th / 50th / 90th percentile outcome. */
-  outcome?: { p10: Outcome; p50: Outcome; p90: Outcome; breakoutPct?: number; bustPct?: number }
+  /** Positional finish at the 10th / 50th / 90th percentile outcome. */
+  outcome?: { p10?: string; p50?: string; p90?: string; breakoutPct?: number; bustPct?: number }
   years: { year: number; sf: number; oneQb?: number; confidence: string }[]
-  weekly: { week: number; opp?: string; snapPct?: number; targets?: number; carries?: number; rzTouches?: number; airYards?: number }[]
+  weekly: { week: number; opp?: string; snapPct?: number; targets?: number; carries?: number; rzTouches?: number }[]
   cliff?: { level: string; summary?: string }
 }
-
-interface Outcome {
-  finish?: string
-  value: number
-}
-
-const outcome = (x: Any): Outcome => ({ finish: x?.finish || undefined, value: Number(x?.value) || 0 })
 
 export async function getRaPlayerPage(id: string): Promise<RaPlayerPage> {
   const d = await get(`/player-page/${id}`, true)
@@ -240,7 +227,7 @@ export async function getRaPlayerPage(id: string): Promise<RaPlayerPage> {
     ppgPpr: num(d.projection_ppg_ppr),
     ppgHalf: num(d.projection_ppg),
     ppgStd: num(d.projection_ppg_std),
-    outcome: o?.p50 ? { p10: outcome(o.p10), p50: outcome(o.p50), p90: outcome(o.p90), breakoutPct: num(o.breakout_pct), bustPct: num(o.bust_pct) } : undefined,
+    outcome: o?.p50 ? { p10: o.p10?.finish || undefined, p50: o.p50.finish || undefined, p90: o.p90?.finish || undefined, breakoutPct: num(o.breakout_pct), bustPct: num(o.bust_pct) } : undefined,
     years: (d.projection ?? []).map((y: Any) => ({ year: Number(y.year), sf: Number(y.value), oneQb: oneQbYears.get(Number(y.year)), confidence: y.confidence })),
     weekly: weeks.map((w) => {
       const s = snaps.get(w)
@@ -252,7 +239,6 @@ export async function getRaPlayerPage(id: string): Promise<RaPlayerPage> {
         targets: num(p?.targets),
         carries: num(p?.carries),
         rzTouches: p ? (Number(p.targets_rz) || 0) + (Number(p.carries_rz) || 0) : undefined,
-        airYards: num(p?.total_air_yards),
       }
     }),
     cliff: d.cliff_risk?.risk_level ? { level: d.cliff_risk.risk_level, summary: d.cliff_risk.recommendation?.summary || undefined } : undefined,

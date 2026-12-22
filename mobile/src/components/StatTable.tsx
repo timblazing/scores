@@ -1,8 +1,8 @@
+import { Link } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
-import { Link } from 'expo-router'
-import { Text } from './ui'
 import { colors } from '@/theme'
+import { Text } from './ui'
 
 export interface TableRow {
   key: string
@@ -13,7 +13,6 @@ export interface TableRow {
   /** Replaces the cells with a single muted note. */
   note?: string
   bold?: boolean
-  topBorder?: 'dashed' | 'strong'
 }
 
 const ROW_H = 40
@@ -50,11 +49,7 @@ export function StatTable({
     ) : (
       <View key={r.key}>{child}</View>
     )
-  const border = (r: TableRow, i: number) => ({
-    borderTopWidth: i === 0 ? 0 : 0.5,
-    borderTopColor: colors.lineStrong,
-    ...(r.topBorder === 'dashed' ? { borderStyle: 'dashed' as const, borderTopWidth: 1 } : null),
-  })
+  const border = (i: number) => ({ borderTopWidth: i === 0 ? 0 : 0.5, borderTopColor: colors.lineStrong })
 
   return (
     <View style={{ flexDirection: 'row', paddingBottom: 6 }}>
@@ -65,7 +60,7 @@ export function StatTable({
         {rows.map((r, i) =>
           wrap(
             r,
-            <View style={[{ height: ROW_H, justifyContent: 'center', paddingLeft: 16, paddingRight: 6, backgroundColor: colors.surface }, border(r, i)]}>{r.left}</View>,
+            <View style={[{ height: ROW_H, justifyContent: 'center', paddingLeft: 16, paddingRight: 6, backgroundColor: colors.surface }, border(i)]}>{r.left}</View>,
           ),
         )}
       </View>
@@ -81,22 +76,20 @@ export function StatTable({
           {rows.map((r, i) =>
             wrap(
               r,
-              <View style={[{ flexDirection: 'row', height: ROW_H, alignItems: 'center' }, border(r, i)]}>
+              <View style={[{ flexDirection: 'row', height: ROW_H, alignItems: 'center' }, border(i)]}>
                 {r.note ? (
                   <Text numberOfLines={1} style={{ fontSize: 12, color: colors.faint, paddingLeft: 8 }}>
                     {r.note}
                   </Text>
                 ) : (
-                  headers.map((_, c) => (
-                    <Text
-                      key={c}
-                      tnum
-                      numberOfLines={1}
-                      style={{ width: widths[c], textAlign: 'center', fontSize: 14, color: r.bold || boldCols.includes(c) ? colors.fg : colors.muted, fontWeight: r.bold || boldCols.includes(c) ? '600' : '400' }}
-                    >
-                      {r.cells[c] ?? '-'}
-                    </Text>
-                  ))
+                  headers.map((_, c) => {
+                    const bold = r.bold || boldCols.includes(c)
+                    return (
+                      <Text key={c} tnum numberOfLines={1} style={{ width: widths[c], textAlign: 'center', fontSize: 14, color: bold ? colors.fg : colors.muted, fontWeight: bold ? '600' : '400' }}>
+                        {r.cells[c] ?? '-'}
+                      </Text>
+                    )
+                  })
                 )}
               </View>,
             ),

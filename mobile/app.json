@@ -2,7 +2,7 @@
   "expo": {
     "name": "Scores",
     "slug": "scores",
-    "version": "1.4.2",
+    "version": "1.4.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "scores",
@@ -10,7 +10,7 @@
     "backgroundColor": "#000000",
     "ios": {
       "bundleIdentifier": "dev.blasingame.scores",
-      "buildNumber": "12",
+      "buildNumber": "13",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false

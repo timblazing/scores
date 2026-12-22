@@ -1,8 +1,12 @@
-import { LinearGradient } from 'expo-linear-gradient'
 import { Image } from 'expo-image'
-import type { ReactNode } from 'react'
-import { View } from 'react-native'
+import { LinearGradient } from 'expo-linear-gradient'
+import type { ComponentProps, ReactNode } from 'react'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ErrorState, Loading } from './ui'
+
+/** Scroll settings for pages that start with a Hero. */
+export const heroScroll = { contentInsetAdjustmentBehavior: 'never', showsVerticalScrollIndicator: false } as const
 
 /** Height of the transparent native header: status bar inset plus the 44pt bar. */
 export function useHeaderInset() {
@@ -24,12 +28,12 @@ export function shade(color: string, amount: number) {
 
 /**
  * Full-bleed team-color gradient that runs under the transparent header and status bar.
- * Place it as the first child of a ScrollView with contentInsetAdjustmentBehavior="never".
+ * Place it as the first child of a ScrollView with the `heroScroll` props.
  */
 export function Hero({
   colors,
   start = { x: 0, y: 0 },
-  end = { x: 1, y: 1 },
+  end = { x: 0.35, y: 1 },
   locations,
   watermarks = [],
   children,
@@ -46,7 +50,7 @@ export function Hero({
   const top = useHeaderInset()
   return (
     <View style={{ overflow: 'hidden', paddingTop: top, paddingBottom: bottom }}>
-      <LinearGradient colors={colors} start={start} end={end} locations={locations} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <LinearGradient colors={colors} start={start} end={end} locations={locations} style={StyleSheet.absoluteFill} />
       {watermarks.map((w, i) =>
         w.src ? (
           <Image
@@ -61,5 +65,15 @@ export function Hero({
       <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 60 }} pointerEvents="none" />
       {children}
     </View>
+  )
+}
+
+/** Stands in for a Hero page that has no data to show: a spinner while it loads, or the error. */
+export function HeroPlaceholder({ query, refreshControl }: { query: { isPending: boolean; error: unknown; refetch: () => void }; refreshControl: ComponentProps<typeof ScrollView>['refreshControl'] }) {
+  const inset = useHeaderInset()
+  return (
+    <ScrollView {...heroScroll} refreshControl={refreshControl} contentContainerStyle={query.isPending ? { paddingTop: inset } : { paddingTop: inset + 12, paddingHorizontal: 12 }}>
+      {query.isPending ? <Loading /> : <ErrorState error={query.error} retry={query.refetch} />}
+    </ScrollView>
   )
 }

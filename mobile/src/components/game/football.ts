@@ -78,6 +78,16 @@ export function allDrives(raw: Any, game: Game): Drive[] {
   })
 }
 
+/** ESPN can list a play under two drives; keeps the first of each. */
+export function uniquePlays(plays: Any[]): Any[] {
+  const seen = new Set<string>()
+  return plays.filter((p) => {
+    if (seen.has(p.id)) return false
+    seen.add(p.id)
+    return true
+  })
+}
+
 /** Win probability after a play, as the leading team and its percentage. */
 export function winAfter(raw: Any, game: Game, playId?: string): { side: Side; pct: number } | undefined {
   const wp: Any[] = raw.winprobability ?? []

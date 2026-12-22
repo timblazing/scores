@@ -13,6 +13,7 @@ export const colors = {
   muted: '#999999', // ink-muted
   faint: '#666666', // ink-faint
   live: '#0099ff', // accent: live games
+  liveSoft: 'rgba(0,153,255,0.12)', // accent-soft: behind live marks
   win: '#00bb88', // good
   warn: '#f7b95c',
   bad: '#ff5a4f', // losses, injuries, errors, destructive actions
@@ -26,7 +27,7 @@ export const positions: Record<string, { fg: string; bg: string }> = {
   TE: { fg: '#ecc35e', bg: 'rgba(96,72,18,0.55)' },
 }
 
-export const radius = 20
+const radius = 20
 
 export const scoreFont = 'BarlowCondensed_600SemiBold'
 

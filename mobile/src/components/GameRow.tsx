@@ -1,21 +1,17 @@
-import type { ReactNode } from 'react'
 import { Link } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
+import type { ReactNode } from 'react'
 import { Pressable, Share, View } from 'react-native'
-import { LEAGUES, type Game, type Side } from '@/lib/espn'
+import { hasLost, hasPossession, LEAGUES, type Game, type Side } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { dayLabel, shortDate, time, ymd } from '@/lib/format'
-import { Logo, Text, toggleFollow } from './ui'
 import { colors } from '@/theme'
-
-const LOST = 'rgba(245,245,245,0.45)'
+import { Logo, Text, toggleFollow } from './ui'
 
 /** One team line, ESPN-style: logo, rank and name, possession, then the score. */
-function Team({ game, side, other }: { game: Game; side: Side; other: Side }) {
-  const lost = game.state === 'post' && Number(side.score) < Number(other.score)
-  const ball = game.state === 'in' && game.situation?.possessionId === side.id
+function Team({ game, side }: { game: Game; side: Side }) {
   const name = game.league === 'cfb' ? side.location || side.name : side.name
-  const tone = lost ? LOST : colors.fg
+  const tone = hasLost(game, side) ? colors.faint : colors.fg
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', height: 28 }}>
       <Logo src={side.logo} size={24} />
@@ -23,7 +19,7 @@ function Team({ game, side, other }: { game: Game; side: Side; other: Side }) {
         {side.rank ? <Text tnum style={{ fontSize: 12, fontWeight: '500', color: colors.faint }}>{side.rank} </Text> : null}
         {name}
       </Text>
-      {ball ? <SymbolView name="football.fill" size={12} tintColor={colors.muted} style={{ marginLeft: 8 }} /> : null}
+      {hasPossession(game, side) ? <SymbolView name="football.fill" size={12} tintColor={colors.muted} style={{ marginLeft: 8 }} /> : null}
       <View style={{ flex: 1, minWidth: 8 }} />
       {game.state !== 'pre' ? (
         <Text tnum style={{ fontSize: 17, fontWeight: '600', textAlign: 'right', color: tone }}>{side.score}</Text>
@@ -32,7 +28,7 @@ function Team({ game, side, other }: { game: Game; side: Side; other: Side }) {
   )
 }
 
-const head = { fontSize: 14, fontWeight: '600', color: '#c7c7c7' } as const
+const head = { fontSize: 14, fontWeight: '600', color: colors.fg } as const
 const line = { fontSize: 14, color: colors.muted } as const
 
 /** Right column: live clock, down and spot; final; or day, kickoff and line. */
@@ -42,7 +38,7 @@ function Status({ game, showDay }: { game: Game; showDay?: boolean }) {
     return (
       <>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: 'rgba(255,69,58,0.25)', alignItems: 'center', justifyContent: 'center', marginRight: 6 }}>
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.liveSoft, alignItems: 'center', justifyContent: 'center', marginRight: 6 }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.live }} />
           </View>
           <Text numberOfLines={1} style={[head, { flexShrink: 1 }]}>{game.shortDetail}</Text>
@@ -69,8 +65,8 @@ function Status({ game, showDay }: { game: Game; showDay?: boolean }) {
 function shareGame(game: Game) {
   const url = `https://www.espn.com/${LEAGUES[game.league].slug}/game/_/gameId/${game.id}`
   const { away, home } = game
-  const line = game.state === 'pre' ? `${away.abbr} at ${home.abbr}` : `${away.abbr} ${away.score ?? ''}, ${home.abbr} ${home.score ?? ''} · ${game.shortDetail}`
-  Share.share({ message: line, url })
+  const message = game.state === 'pre' ? `${away.abbr} at ${home.abbr}` : `${away.abbr} ${away.score ?? ''}, ${home.abbr} ${home.score ?? ''} · ${game.shortDetail}`
+  Share.share({ message, url })
 }
 
 export function GameRow({ game, showDay }: { game: Game; showDay?: boolean }) {
@@ -82,8 +78,8 @@ export function GameRow({ game, showDay }: { game: Game; showDay?: boolean }) {
         <Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16 }}>
             <View style={{ flex: 1, gap: 6 }}>
-              <Team game={game} side={game.away} other={game.home} />
-              <Team game={game} side={game.home} other={game.away} />
+              <Team game={game} side={game.away} />
+              <Team game={game} side={game.home} />
             </View>
             <View style={{ width: 112, marginLeft: 16, gap: 3, alignSelf: 'flex-start', paddingTop: 5 }}>
               <Status game={game} showDay={showDay} />
