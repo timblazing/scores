@@ -13,7 +13,7 @@ Choose the affected platforms from the changed code and the owner's request. Cha
 Builds reach the phone through proj's SideStore source, which the owner has added in SideStore; it lists only Scores since proj was taken out on 2026-12-20 ([proj ADR 0102](https://github.com/timblazing/proj/blob/main/docs/decisions/0102-sidestore-source-many-apps.md)). Running proj's own `ios/scripts/publish-ipa.sh` would add proj back. Run on the Mac with Xcode. Do not boot a simulator.
 
 1. In the PR, bump `expo.version` in `mobile/app.json` and increment `expo.ios.buildNumber`. SideStore offers an update only when the version (major.minor.patch) goes up; a build number alone doesn't show.
-2. Install with `npm ci` in `mobile/`; run `npm run typecheck` and `npm run lint`, and from the root `node tests/scoresFeed.cjs`, `node tests/playerOverview.cjs` and `node tests/picks.cjs` (they use mobile's TypeScript). CI runs the same checks on every PR.
+2. Install with `npm ci` in `mobile/`; run `npm run typecheck` and `npm run lint`, and from the root `pnpm test` (it uses mobile's TypeScript). CI runs the same checks on every PR.
 3. After merging, from an up-to-date `main`:
 
    ```sh

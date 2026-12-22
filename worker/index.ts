@@ -10,19 +10,17 @@ interface Ctx {
   waitUntil(p: Promise<unknown>): void
 }
 
-const HOSTS = { site: 'site.api.espn.com' } as const
-
 const L = '(?:football/nfl|football/college-football|basketball/nba)'
 const MIN = 60
 
-// [host, path pattern, TTL seconds]. `live` TTLs drop when a game is in progress.
-const ROUTES: [keyof typeof HOSTS, RegExp, number | 'live'][] = [
-  ['site', new RegExp(`^/apis/site/v2/sports/${L}/(?:scoreboard|summary)$`), 'live'],
-  ['site', new RegExp(`^/apis/site/v2/sports/${L}/teams/\\d+/schedule$`), 2 * MIN],
-  ['site', new RegExp(`^/apis/site/v2/sports/${L}/teams/\\d+/roster$`), 30 * MIN],
-  ['site', new RegExp(`^/apis/site/v2/sports/${L}/news$`), 5 * MIN],
-  ['site', new RegExp(`^/apis/v2/sports/${L}/standings$`), 5 * MIN],
-  ['site', new RegExp(`^/apis/site/v3/sports/${L}/leaders$`), 30 * MIN],
+// [path pattern, TTL seconds]. `live` TTLs drop when a game is in progress.
+const ROUTES: [RegExp, number | 'live'][] = [
+  [new RegExp(`^/apis/site/v2/sports/${L}/(?:scoreboard|summary)$`), 'live'],
+  [new RegExp(`^/apis/site/v2/sports/${L}/teams/\\d+/schedule$`), 2 * MIN],
+  [new RegExp(`^/apis/site/v2/sports/${L}/teams/\\d+/roster$`), 30 * MIN],
+  [new RegExp(`^/apis/site/v2/sports/${L}/news$`), 5 * MIN],
+  [new RegExp(`^/apis/v2/sports/${L}/standings$`), 5 * MIN],
+  [new RegExp(`^/apis/site/v3/sports/${L}/leaders$`), 30 * MIN],
 ]
 
 // Query params the client sends. Anything else is dropped so it can't fragment the cache.
@@ -43,17 +41,15 @@ const fail = (status: number, msg: string) =>
 export default {
   async fetch(request: Request, _env: unknown, ctx: Ctx): Promise<Response> {
     const url = new URL(request.url)
-    const m = url.pathname.match(/^\/api\/espn\/(site)(\/.*)$/)
-    if (!m) return fail(404, 'Not found')
+    const path = url.pathname.match(/^\/api\/espn\/site(\/.*)$/)?.[1]
+    if (!path) return fail(404, 'Not found')
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
     if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405, 'Method not allowed')
 
-    const host = m[1] as keyof typeof HOSTS
-    const path = m[2]
-    const route = ROUTES.find(([h, re]) => h === host && re.test(path))
-    if (!route) return fail(403, 'Path not allowed')
+    const maxAge = ROUTES.find(([pattern]) => pattern.test(path))?.[1]
+    if (!maxAge) return fail(403, 'Path not allowed')
 
-    const upstream = new URL(`https://${HOSTS[host]}${path}`)
+    const upstream = new URL(`https://site.api.espn.com${path}`)
     for (const [k, v] of [...url.searchParams].sort(([a], [b]) => a.localeCompare(b)))
       if (PARAMS.has(k) && v.length <= 100) upstream.searchParams.append(k, v)
 
@@ -68,7 +64,8 @@ export default {
     if (!res.ok) return fail(res.status === 404 ? 404 : 502, `ESPN returned ${res.status}`)
 
     const body = await res.text()
-    const ttl = route[2] === 'live' ? (/"state":\s*"in"/.test(body) ? LIVE_TTL : IDLE_TTL) : route[2]
+    const liveTtl = /"state":\s*"in"/.test(body) ? LIVE_TTL : IDLE_TTL
+    const ttl = maxAge === 'live' ? liveTtl : maxAge
     const stored = new Response(body, {
       headers: {
         'Content-Type': 'application/json; charset=utf-8',

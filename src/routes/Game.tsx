@@ -1,47 +1,35 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { Check, Share } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { BoxScore } from '@/components/game/BoxScore'
-import { chartPlays, Plays } from '@/components/game/Plays'
-import {
-  GameInfo,
-  Injuries,
-  LastFive,
-  Leaders,
-  LineScore,
-  OddsCard,
-  periodLabel,
-  Matchup,
-  ScoringSummary,
-  SeasonSeries,
-  TeamStatsCompare,
-} from '@/components/game/sections'
+import { Leaders, TeamStatsCompare } from '@/components/game/Compare'
+import { CurrentDrive, Field } from '@/components/game/Field'
+import { Hero } from '@/components/game/Hero'
+import { Injuries, LastFive, SeasonSeries } from '@/components/game/History'
+import { Matchup, OddsCard } from '@/components/game/Odds'
+import { Plays } from '@/components/game/Plays'
+import { GameInfo, LineScore, ScoringSummary } from '@/components/game/Summary'
 import { WinChart } from '@/components/game/WinChart'
-import { liveClock } from '@/components/GameRow'
 import { Back } from '@/components/Layout'
-import { Card, ErrorState, FavButton, Logo, Possession, Tabs } from '@/components/ui'
-import { getSummary, hasPossession, LEAGUES, teamLogo, type Game, type LeagueId, type Side } from '@/lib/espn'
-import { readable, time } from '@/lib/format'
+import { ErrorState, Tabs } from '@/components/ui'
+import { getSummary, LEAGUES, type Game, type LeagueId } from '@/lib/espn'
+import { liveDrive, type LiveDrive } from '@/lib/football'
 
 type Any = any
 type Tab = 'game' | 'box' | 'plays' | 'stats'
 
+const pad = 'px-3 lg:px-0'
+
 export function GamePage() {
   const { league, id } = useParams() as { league: LeagueId; id: string }
-  return <Gamecast league={league} id={id} />
-}
-
-export function Gamecast({ league, id }: { league: LeagueId; id: string }) {
   const q = useQuery({
     queryKey: ['summary', league, id],
     queryFn: () => getSummary(league, id),
     refetchInterval: (query) => (query.state.data?.game.state === 'in' ? 15_000 : false),
   })
   const [tab, setTab] = useState<Tab>('game')
-  const pad = 'px-3 lg:px-0'
 
   if (q.isPending)
     return (
@@ -54,10 +42,16 @@ export function Gamecast({ league, id }: { league: LeagueId; id: string }) {
         </div>
       </div>
     )
-  if (q.isError) return <div className={clsx('py-6', pad)}><ErrorState error={q.error} retry={q.refetch} /></div>
+  if (q.isError)
+    return (
+      <div className={clsx('py-6', pad)}>
+        <ErrorState error={q.error} retry={q.refetch} />
+      </div>
+    )
 
   const { game, raw } = q.data
   const started = game.state !== 'pre'
+  const drive = liveDrive(raw, game)
   const tabs: { value: Tab; label: string }[] = [
     { value: 'game', label: 'Game' },
     { value: 'box', label: 'Box score' },
@@ -65,15 +59,12 @@ export function Gamecast({ league, id }: { league: LeagueId; id: string }) {
     { value: 'stats', label: 'Team stats' },
   ]
 
-  const plays = chartPlays(raw)
-  const pl = (p: number) => periodLabel(league, p)
-
   return (
     <div className="pb-8 lg:pt-6">
       <div className={clsx('space-y-3 pt-3 lg:space-y-4 lg:pt-0', pad)}>
         <Meta game={game} />
-        <Hero game={game} />
-        <Field game={game} raw={raw} />
+        <Hero game={game} drive={drive} />
+        {drive && <Field game={game} drive={drive} />}
       </div>
       {started && (
         <div className={clsx('sticky top-bar z-20 mt-2 bg-ground/90 backdrop-blur-xl', pad)}>
@@ -81,55 +72,75 @@ export function Gamecast({ league, id }: { league: LeagueId; id: string }) {
         </div>
       )}
       <div className={clsx('pt-3 lg:pt-4', pad)}>
-        {tab === 'game' &&
-          (started ? (
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-4">
-              <div className="min-w-0 space-y-3 lg:space-y-4">
-                <LineScore game={game} />
-                {game.state === 'in' && <CurrentDrive raw={raw} game={game} />}
-                {(raw.winprobability?.length > 1 || plays.length > 1) && (
-                  <WinChart winprob={raw.winprobability ?? []} plays={plays} home={game.home} away={game.away} periodLabel={pl} />
-                )}
-                <ScoringSummary raw={raw} game={game} />
-              </div>
-              <div className="min-w-0 space-y-3 lg:space-y-4">
-                <TeamStatsCompare raw={raw} game={game} limit={7} />
-                <Leaders raw={raw} game={game} title="Game leaders" />
-                <OddsCard game={game} />
-                <SeasonSeries raw={raw} game={game} />
-                <GameInfo raw={raw} game={game} />
-              </div>
-            </div>
-          ) : (
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-4">
-              <div className="min-w-0 space-y-3 lg:space-y-4">
-                <Matchup raw={raw} game={game} />
-                <Leaders raw={raw} game={game} title="Season leaders" />
-                <Injuries raw={raw} game={game} />
-              </div>
-              <div className="min-w-0 space-y-3 lg:space-y-4">
-                <LastFive raw={raw} game={game} />
-                <SeasonSeries raw={raw} game={game} />
-                <GameInfo raw={raw} game={game} />
-              </div>
-            </div>
-          ))}
-        {tab === 'box' && <BoxScore raw={raw} game={game} />}
-        {tab === 'plays' && <Plays raw={raw} game={game} />}
-        {tab === 'stats' && <TeamStatsCompare raw={raw} game={game} />}
+        {!started && <Preview raw={raw} game={game} />}
+        {started && tab === 'game' && <Gamecast raw={raw} game={game} drive={drive} />}
+        {started && tab === 'box' && <BoxScore raw={raw} game={game} />}
+        {started && tab === 'plays' && <Plays raw={raw} game={game} />}
+        {started && tab === 'stats' && <TeamStatsCompare raw={raw} game={game} />}
       </div>
     </div>
   )
 }
 
+const Columns = ({ left, right }: { left: ReactNode; right: ReactNode }) => (
+  <div className="grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-4">
+    <div className="min-w-0 space-y-3 lg:space-y-4">{left}</div>
+    <div className="min-w-0 space-y-3 lg:space-y-4">{right}</div>
+  </div>
+)
+
+function Preview({ raw, game }: { raw: Any; game: Game }) {
+  return (
+    <Columns
+      left={
+        <>
+          <Matchup raw={raw} game={game} />
+          <Leaders raw={raw} game={game} title="Season leaders" />
+          <Injuries raw={raw} game={game} />
+        </>
+      }
+      right={
+        <>
+          <LastFive raw={raw} game={game} />
+          <SeasonSeries raw={raw} game={game} />
+          <GameInfo raw={raw} game={game} />
+        </>
+      }
+    />
+  )
+}
+
+function Gamecast({ raw, game, drive }: { raw: Any; game: Game; drive?: LiveDrive }) {
+  return (
+    <Columns
+      left={
+        <>
+          <LineScore game={game} />
+          {drive && <CurrentDrive drive={drive} />}
+          <WinChart raw={raw} game={game} />
+          <ScoringSummary raw={raw} game={game} />
+        </>
+      }
+      right={
+        <>
+          <TeamStatsCompare raw={raw} game={game} limit={7} />
+          <Leaders raw={raw} game={game} title="Game leaders" />
+          <OddsCard game={game} />
+          <SeasonSeries raw={raw} game={game} />
+          <GameInfo raw={raw} game={game} />
+        </>
+      }
+    />
+  )
+}
+
 /** Back on phones, the league and any game note, and Share. */
 function Meta({ game }: { game: Game }) {
-  const bits = [LEAGUES[game.league].name, game.note].filter(Boolean)
   return (
     <div className="flex items-center gap-2">
       <Back className="size-8 lg:hidden" />
       <Link to={`/${game.league}`} className="min-w-0 flex-1 truncate text-[13px] text-ink-soft hover:text-ink">
-        {bits.join(' · ')}
+        {[LEAGUES[game.league].name, game.note].filter(Boolean).join(' · ')}
       </Link>
       <ShareButton game={game} />
     </div>
@@ -154,174 +165,5 @@ function ShareButton({ game }: { game: Game }) {
     >
       {copied ? <Check size={15} /> : <Share size={15} />}
     </button>
-  )
-}
-
-/**
- * The scoreboard card: both teams and the score or start time on a plain panel. Each side packs
- * toward the middle (logo, name, score) so scores sit beside their teams; spare width goes to the edges.
- */
-function Hero({ game }: { game: Game }) {
-  return (
-    <section className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-card border border-line bg-panel px-3 py-4 sm:px-6 sm:py-7">
-      <TeamSide side={game.away} other={game.home} game={game} align="left" />
-      <Middle game={game} />
-      <TeamSide side={game.home} other={game.away} game={game} align="right" />
-    </section>
-  )
-}
-
-function TeamSide({ side, other, game, align }: { side: Side; other: Side; game: Game; align: 'left' | 'right' }) {
-  const lost = game.state === 'post' && (side.winner === false || Number(side.score) < Number(other.score))
-  const right = align === 'right'
-  const team = `/${game.league}/team/${side.id}`
-  return (
-    <div className={clsx('flex min-w-0 items-center gap-3 sm:gap-6', right ? 'flex-row-reverse justify-end' : 'justify-end')}>
-      <div className={clsx('flex min-w-0 flex-col items-center gap-1.5 max-sm:w-[76px] sm:flex-row sm:gap-3.5', right && 'sm:flex-row-reverse')}>
-        <Link to={team} className="shrink-0" tabIndex={-1} aria-hidden>
-          <Logo src={side.logo} alt="" size={56} className={clsx('size-10 sm:size-14', lost && 'opacity-50')} />
-        </Link>
-        <div className={clsx('min-w-0 max-sm:text-center', right && 'sm:text-right')}>
-          <div className={clsx('flex min-w-0 items-center gap-1 max-sm:justify-center', right && 'sm:flex-row-reverse')}>
-            <Link to={team} className={clsx('truncate font-display text-[14px] font-medium tracking-display hover:underline sm:text-[20px]', lost && 'text-ink-soft')}>
-              {side.rank && <span className="mr-1 font-mono text-[10px] font-normal text-ink-muted sm:text-[12px]">{side.rank}</span>}
-              {side.name}
-            </Link>
-            <FavButton fav={{ league: game.league, id: side.id, abbr: side.abbr, name: side.displayName }} size={13} className="shrink-0 p-1 max-md:hidden" />
-          </div>
-          {game.state !== 'in' && <div className="font-mono text-[11px] text-ink-muted tnum sm:text-[12px]">{side.record}</div>}
-        </div>
-      </div>
-      {game.state !== 'pre' && (
-        <span className={clsx('score relative text-[34px] tracking-display sm:text-heading', lost ? 'text-ink-soft' : 'text-ink')}>
-          {side.score}
-          {hasPossession(game, side) && <Possession side={right ? 'right' : 'left'} className={clsx('h-2.5 w-2 text-ink', right ? 'mr-2' : 'ml-2')} />}
-        </span>
-      )}
-    </div>
-  )
-}
-
-function Middle({ game }: { game: Game }) {
-  const s = game.situation
-  const o = game.odds
-  return (
-    <div className="min-w-[84px] px-1 text-center sm:min-w-[132px] sm:px-4">
-      {game.state === 'in' ? (
-        <>
-          <div className="flex items-center justify-center gap-1.5 font-mono text-[12px] font-medium text-live sm:text-[14px]">
-            <span className="size-1.5 animate-pulse rounded-full bg-live" />
-            {liveClock(game)}
-          </div>
-          {s?.downDistance && <div className="mt-1 text-[11px] text-ink-soft sm:text-[13px]">{s.downDistance}</div>}
-          {s?.isRedZone && <div className="mt-1 text-[11px] font-medium text-bad">Red zone</div>}
-        </>
-      ) : game.state === 'post' ? (
-        <div className="font-mono text-[12px] text-ink-soft sm:text-[14px]">{game.shortDetail}</div>
-      ) : (
-        <>
-          <div className="score text-[18px] sm:text-[24px]">{game.timeTBD ? 'TBD' : time(game.date)}</div>
-          <div className="mt-0.5 text-[11px] text-ink-soft sm:text-[12px]">{new Date(game.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
-        </>
-      )}
-      {game.state !== 'post' && (game.broadcast || o?.details) && (
-        <div className="mt-1.5 flex flex-col items-center gap-0.5 font-mono text-[10.5px] text-ink-muted sm:text-[11px]">
-          {game.broadcast && <span className="max-w-full truncate">{game.broadcast}</span>}
-          {o?.details && game.state === 'pre' && <span>{o.details}{o.overUnder != null && ` · o/u ${o.overUnder}`}</span>}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/* ---------- football field ---------- */
-
-/** Where the ball and the first-down line sit, 0 (away goal line, left) to 100 (home goal line, right). */
-function fieldSpot(game: Game) {
-  const s = game.situation
-  if (!s?.spot || !s.possessionId) return null
-  const m = s.spot.match(/^([A-Za-z&]+)?\s*(\d+)$/)
-  if (!m) return null
-  const n = Number(m[2])
-  const team = m[1]?.toUpperCase()
-  const ball = !team || n === 50 ? 50 : team === game.away.abbr.toUpperCase() ? n : team === game.home.abbr.toUpperCase() ? 100 - n : null
-  if (ball == null) return null
-  const dir = s.possessionId === game.away.id ? 1 : -1
-  const dist = s.downDistance?.match(/&\s*(\d+|Goal)/i)?.[1]
-  const first = !dist ? undefined : /goal/i.test(dist) ? (dir > 0 ? 100 : 0) : Math.max(0, Math.min(100, ball + dir * Number(dist)))
-  return { ball, first }
-}
-
-const fx = (yd: number) => `${8 + yd * 0.84}%`
-
-function Field({ game, raw }: { game: Game; raw: Any }) {
-  if (game.league === 'nba' || game.state !== 'in') return null
-  const spot = fieldSpot(game)
-  if (!spot) return null
-  const drive = raw.drives?.current
-  const endzone = (side: Side) => `color-mix(in srgb, ${readable(side.color)} 32%, #151515)`
-  return (
-    <div>
-      <div
-        className="relative grid h-[54px] grid-cols-[8%_repeat(10,1fr)_8%] overflow-hidden rounded-[10px] border border-line bg-[#151515]"
-        role="img"
-        aria-label={`Ball on ${game.situation?.spot}`}
-      >
-        <i className="grid place-items-center border-r border-[#262626]" style={{ background: endzone(game.away) }}>
-          <span className="-rotate-90 font-mono text-[10px] font-medium tracking-widest text-ink/70">{game.away.abbr}</span>
-        </i>
-        {Array.from({ length: 10 }, (_, i) => (
-          <i key={i} className="relative border-r border-[#262626] last:border-r-0">
-            {i > 0 && <span className="absolute bottom-1 left-0 -translate-x-1/2 font-mono text-[9px] text-ink-faint">{i <= 5 ? i * 10 : 100 - i * 10}</span>}
-          </i>
-        ))}
-        <i className="grid place-items-center border-l border-[#262626]" style={{ background: endzone(game.home) }}>
-          <span className="rotate-90 font-mono text-[10px] font-medium tracking-widest text-ink/70">{game.home.abbr}</span>
-        </i>
-        <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-accent" style={{ left: fx(spot.ball) }} />
-        {spot.first != null && <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-warn" style={{ left: fx(spot.first) }} />}
-        <span
-          className="absolute top-1/2 h-[9px] w-[14px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[#c58a4a] shadow-[0_0_0_3px_rgb(0_0_0/.5)]"
-          style={{ left: fx(spot.ball) }}
-        />
-      </div>
-      <div className="mt-2 flex items-baseline justify-between gap-4 text-[12px]">
-        <span className="min-w-0 truncate text-ink-soft">{game.situation?.lastPlay}</span>
-        <span className="shrink-0 font-mono text-[11px] text-ink-muted">
-          {[drive?.team?.abbreviation && `${drive.team.abbreviation} drive`, drive?.description].filter(Boolean).join(' · ') || `Ball on ${game.situation?.spot}`}
-        </span>
-      </div>
-    </div>
-  )
-}
-
-function CurrentDrive({ raw, game }: { raw: Any; game: Game }) {
-  const d = raw.drives?.current
-  const plays: Any[] = (d?.plays ?? []).slice(-6).reverse()
-  if (!plays.length) return null
-  return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Logo src={teamLogo(game.league, d.team?.abbreviation, 40, d.team?.id)} alt="" size={18} />
-          Current drive
-        </span>
-      }
-      action={d.description && <span className="font-mono text-[11px] text-ink-muted">{d.description}</span>}
-    >
-      <ol className="divide-y divide-line px-4 pb-1.5">
-        {plays.map((p) => (
-          <li key={p.id} className="grid grid-cols-[64px_1fr] gap-3 py-2.5 text-[13px] leading-snug">
-            <span className="pt-px font-mono text-[11.5px] text-ink-muted">
-              Q{p.period?.number} {p.clock?.displayValue}
-            </span>
-            <div className="min-w-0">
-              {p.start?.downDistanceText && <div className="mb-0.5 text-[11.5px] text-ink-muted">{p.start.downDistanceText}</div>}
-              <div className={p.scoringPlay ? 'font-medium text-ink' : 'text-ink-soft'}>{p.text}</div>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </Card>
   )
 }

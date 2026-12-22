@@ -1,48 +1,26 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import clsx from 'clsx'
 import { ChevronDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { teamLogo, type Game } from '@/lib/espn'
 import { Card, Empty, Logo, Segmented } from '../ui'
-import { periodLabel } from './sections'
-import type { ChartPlay } from './WinChart'
+import { periodLabel } from './period'
 
 type Any = any
 
-/** Flatten ESPN plays (NBA: `plays`, NFL: `drives`) into a single chronological list. */
-export function chartPlays(raw: Any): ChartPlay[] {
-  const toPlay = (p: Any): ChartPlay => ({
-    id: String(p.id),
-    period: p.period?.number ?? 0,
-    clock: p.clock?.displayValue ?? '',
-    text: p.text ?? p.type?.text ?? '',
-    awayScore: Number(p.awayScore ?? 0),
-    homeScore: Number(p.homeScore ?? 0),
-  })
-  if (raw.plays?.length) return raw.plays.map(toPlay)
-  const drives = [...(raw.drives?.previous ?? []), ...(raw.drives?.current ? [raw.drives.current] : [])]
-  const seen = new Set<string>()
-  return drives
-    .flatMap((d: Any) => d.plays ?? [])
-    .filter((p: Any) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
-    .map(toPlay)
-}
-
 export function Plays({ raw, game }: { raw: Any; game: Game }) {
-  if (raw.plays?.length) return <NbaPlays raw={raw} game={game} />
-  if (raw.drives?.previous?.length || raw.drives?.current) return <NflDrives raw={raw} game={game} />
+  if (raw.plays?.length) return <PlayList raw={raw} game={game} />
+  if (raw.drives?.previous?.length || raw.drives?.current) return <Drives raw={raw} game={game} />
   return <Empty>Play-by-play will appear once the game starts.</Empty>
 }
 
-function NbaPlays({ raw, game }: { raw: Any; game: Game }) {
+/** Basketball: every play in a period. */
+function PlayList({ raw, game }: { raw: Any; game: Game }) {
   const periods: number[] = useMemo(() => [...new Set<number>(raw.plays.map((p: Any) => p.period?.number))].filter(Boolean), [raw.plays])
-  const [period, setPeriod] = useState<string>(String(periods[periods.length - 1] ?? 1))
+  const [period, setPeriod] = useState<string>(String(periods.at(-1) ?? 1))
   const [scoringOnly, setScoringOnly] = useState(false)
-  const teamAbbr = (id?: string) => (id === game.home.id ? game.home.abbr : id === game.away.id ? game.away.abbr : undefined)
 
   const plays = raw.plays
     .filter((p: Any) => String(p.period?.number) === period && (!scoringOnly || p.scoringPlay))
-    .slice()
     .reverse()
 
   return (
@@ -55,11 +33,11 @@ function NbaPlays({ raw, game }: { raw: Any; game: Game }) {
       <Card>
         <ul className="divide-y divide-line">
           {plays.map((p: Any) => {
-            const abbr = teamAbbr(p.team?.id)
+            const side = [game.away, game.home].find((s) => s.id === p.team?.id)
             return (
               <li key={p.id} className="flex items-start gap-3 px-4 py-2.5">
                 <div className="w-11 shrink-0 pt-0.5 text-[12px] text-ink-muted tnum">{p.clock?.displayValue}</div>
-                <div className="w-5 shrink-0 pt-0.5">{abbr && <Logo src={teamLogo(game.league, abbr, 40, p.team?.id)} alt={abbr} size={18} />}</div>
+                <div className="w-5 shrink-0 pt-0.5">{side && <Logo src={side.logo} alt={side.abbr} size={18} />}</div>
                 <div className={clsx('min-w-0 flex-1 text-[14px] leading-snug', p.scoringPlay ? 'font-medium' : 'text-ink-soft')}>{p.text}</div>
                 <div className={clsx('shrink-0 text-[13px] tnum', p.scoringPlay ? 'font-semibold' : 'text-ink-muted')}>
                   {p.awayScore}-{p.homeScore}
@@ -74,11 +52,11 @@ function NbaPlays({ raw, game }: { raw: Any; game: Game }) {
   )
 }
 
-function NflDrives({ raw, game }: { raw: Any; game: Game }) {
-  const drives: Any[] = [...(raw.drives.previous ?? [])]
-  const cur = raw.drives.current
-  if (cur && !drives.some((d) => d.id === cur.id)) drives.push(cur)
-  drives.reverse()
+/** Football: a list of drives that open to their plays. */
+function Drives({ raw, game }: { raw: Any; game: Game }) {
+  const { previous = [], current } = raw.drives
+  // ESPN can list the live drive in both places.
+  const drives: Any[] = [...previous, ...(current && !previous.some((d: Any) => d.id === current.id) ? [current] : [])].reverse()
   const [open, setOpen] = useState<string | null>(drives[0]?.id ?? null)
 
   return (
@@ -86,7 +64,7 @@ function NflDrives({ raw, game }: { raw: Any; game: Game }) {
       <ul className="divide-y divide-line">
         {drives.map((d) => {
           const isOpen = open === d.id
-          const last = d.plays?.[d.plays.length - 1]
+          const last = d.plays?.at(-1)
           return (
             <li key={d.id}>
               <button onClick={() => setOpen(isOpen ? null : d.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left" aria-expanded={isOpen}>

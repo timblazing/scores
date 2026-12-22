@@ -10,15 +10,8 @@ export const SECTIONS = [
 ] as const
 export type Section = (typeof SECTIONS)[number]['slug']
 
-/** Nav labels: short on the bar, full in menus and headings. */
-export const SPORT_NAMES: Record<LeagueId, { short: string; long: string }> = {
-  nfl: { short: 'NFL', long: 'NFL' },
-  cfb: { short: 'CFB', long: 'College Football' },
-  nba: { short: 'NBA', long: 'NBA' },
-}
-
 /** Route handle: `split` pages are a list beside a detail pane on desktop; `section` pages are a tab of the sport page. */
-export type RouteHandle = { split?: boolean; section?: Section }
+type RouteHandle = { split?: boolean; section?: Section }
 
 export const sectionPath = (league: LeagueId, section: Section) => (section === 'scores' ? `/${league}` : `/${league}/${section}`)
 

@@ -39,10 +39,7 @@ jobs:
         working-directory: mobile
         run: npm run lint
       - name: Tests
-        run: |
-          node tests/scoresFeed.cjs
-          node tests/playerOverview.cjs
-          node tests/picks.cjs
+        run: pnpm test
 
   deploy:
     needs: checks

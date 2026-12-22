@@ -167,10 +167,6 @@
   top: calc(env(safe-area-inset-top) + var(--app-bar));
 }
 
-@utility pb-safe {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
 /* Lock page scroll behind the search dialog. */
 html:has(dialog[open]) {
   overflow: hidden;
