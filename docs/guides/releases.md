@@ -10,23 +10,25 @@ Choose the affected platforms from the changed code and the owner's request. Cha
 
 ## iOS delivery
 
-Builds reach the phone through proj's SideStore source, which the owner has added in SideStore; it lists only Scores since proj was taken out on 2026-12-20 ([proj ADR 0102](https://github.com/timblazing/proj/blob/main/docs/decisions/0102-sidestore-source-many-apps.md)). Running proj's own `ios/scripts/publish-ipa.sh` would add proj back. GitHub's Mac builds and publishes it, so the owner's Mac stays free. Do not boot a simulator.
+Builds reach the phone through proj's SideStore source, which the owner has added in SideStore; it lists only Scores since proj was taken out on 2026-12-20 ([proj ADR 0102](https://github.com/timblazing/proj/blob/main/docs/decisions/0102-sidestore-source-many-apps.md)). Running proj's own `ios/scripts/publish-ipa.sh` would add proj back. The owner's Mac builds and publishes it. Do not boot a simulator.
 
 1. In the PR, bump `expo.version` in `mobile/app.json` and increment `expo.ios.buildNumber`. SideStore offers an update only when the version (major.minor.patch) goes up; a build number alone doesn't show.
 2. Install with `npm ci` in `mobile/`; run `npm run typecheck` and `npm run lint`, and from the root `pnpm test` (it uses mobile's TypeScript). CI runs the same checks on every PR.
-3. After merging, start the release on GitHub and follow the run it lists:
+3. After merging, publish once on the owner's Mac. From another machine, delegate this step to the Mac:
 
    ```sh
-   gh workflow run ios-release.yml -R timblazing/scores      # add -f dry_run=true to build without publishing
-   gh run list -R timblazing/scores --workflow ios-release.yml --limit 1
+   cd ~/DEV/github/scores-publish-1.4.3            # the release worktree, for every version
+   git fetch origin && git checkout --detach origin/main
+   (cd mobile && npm ci)                           # only when package-lock.json changed
+   PROJ_REPO=~/DEV/github/proj-publish-scores mobile/scripts/publish-ipa.sh
    ```
 
-   The **iOS release** workflow (`.github/workflows/ios-release.yml`, runner `xcode-27`) builds with `mobile/scripts/publish-ipa.sh build`, then publishes with `publish-ipa.sh publish`, which hands the IPA to proj's `ios/scripts/publish-to-source.sh`. That keeps any other app's entry, swaps in Scores and deploys. The build takes about 16 minutes, plus the wait for a machine.
+   Always build in that worktree: Xcode reuses what it compiled there last time. 1.4.3 took 4 min 56 s including publishing. The script builds an unsigned Release IPA and hands it to proj's `ios/scripts/publish-to-source.sh`, which keeps any other app's entry, swaps in Scores and deploys. It needs the two `EXPO_PUBLIC_` keys in `mobile/.env.local`, `~/.config/proj/sidestore-source-key`, proj's latest `main` at `PROJ_REPO` and the `cf` CLI signed in. It refuses anything but a clean, latest `origin/main` (`SCORES_PUBLISH_ANY=1` overrides). Run it unsandboxed: `xcodebuild` needs CoreSimulator services even for device builds.
 
-   Its secrets are in the `ios-release` environment, which only `main` can use: `SIDESTORE_SOURCE_KEY` (the Mac's `~/.config/proj/sidestore-source-key`), `EXPO_PUBLIC_PROPLINE_KEY`, `EXPO_PUBLIC_ROSTERAUDIT_KEY`, and `PROJ_DEPLOY_KEY` (a read-only deploy key on proj). The Cloudflare token and account ID are the website deploy's repo secrets.
+   It runs itself through `mac-throttle` (from `timblazing/skills`): half the Mac's cores, one build at a time. A second build waits for the first; let it wait. `MAC_THROTTLE_OFF=1` removes the limit, only when the owner asks.
 
-   **Fallback, only when GitHub has no Mac free** (the run is still queued after 15 minutes, or GitHub cancelled it with "not acquired by Runner"): cancel the run so it can't publish too, then on the Mac, from an up-to-date `main` with `npm ci` done, run `mobile/scripts/publish-ipa.sh`. It runs itself through `mac-throttle` (from `timblazing/skills`): background priority, four build jobs, one build at a time across the Mac. A second build waits for the first; let it wait. It needs proj at `~/DEV/github/proj` (or `PROJ_REPO`) and the `cf` CLI signed in, and refuses anything but a clean, latest `origin/main` (`SCORES_PUBLISH_ANY=1` overrides). Run it unsandboxed: `xcodebuild` needs CoreSimulator services even for device builds. `MAC_THROTTLE_OFF=1` runs at full speed, only when the owner asks. If a GitHub run fails for any other reason, fix that instead.
-4. Report the version/build the publish step printed. The owner taps **SideStore → My Apps → Update** and checks the change on the phone. Update the Slate in `docs/WORKLOG.md` with what still needs a phone check.
+   **Backup, when the Mac isn't available:** `gh workflow run ios-release.yml -R timblazing/scores` (add `-f dry_run=true` to build without publishing). It takes about 16 minutes plus the wait for a machine, and GitHub sometimes has none free. Never run both. Its secrets are in the `ios-release` environment, which only `main` can use: `SIDESTORE_SOURCE_KEY`, `EXPO_PUBLIC_PROPLINE_KEY`, `EXPO_PUBLIC_ROSTERAUDIT_KEY`, and `PROJ_DEPLOY_KEY` (a read-only deploy key on proj). The Cloudflare token and account ID are the website deploy's repo secrets.
+4. Report the version/build the script printed. The owner taps **SideStore → My Apps → Update** and checks the change on the phone. Update the Slate in `docs/WORKLOG.md` with what still needs a phone check.
 
 If Scores isn't offered as an update (it was first installed from a file), install it once from the source: **SideStore → Browse → Scores → Free**. It has the same bundle ID, so it replaces the file-installed copy.
 

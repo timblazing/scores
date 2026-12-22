@@ -33,7 +33,7 @@ Only with the owner's approval in the current conversation (root `AGENTS.md` →
 - `@eN` refs go stale when the screen changes. Re-snapshot before each `press`/`fill`; a stale ref once tapped a search result and navigated away.
 - Coordinates are in points (402×874). `device_screenshot` images are 3× pixels, so divide by 3, or by about 2.29 for the 920 px-wide preview.
 - Swipe-back: `agent-device swipe 2 400 330 400 --pause-ms 300`. The native league menu opens with a plain `press` on the header popup button.
-- The simulator can't show how scrolling feels, the Dynamic Island area, push or live-game timing; ask the owner to check those on the phone. Changes reach the phone when the iOS release workflow publishes a new version to proj's SideStore source and the owner taps Update (`docs/guides/releases.md`).
+- The simulator can't show how scrolling feels, the Dynamic Island area, push or live-game timing; ask the owner to check those on the phone. Changes reach the phone when `scripts/publish-ipa.sh` publishes a new version to proj's SideStore source and the owner taps Update (`docs/guides/releases.md`).
 
 ## Design work with the owner
 

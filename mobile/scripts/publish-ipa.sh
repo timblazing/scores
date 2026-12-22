@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Usage: publish-ipa.sh [build|publish]   (no argument: both)
-# Releases normally run on GitHub (.github/workflows/ios-release.yml), which calls the two steps separately so the
-# build never sees the publishing secrets. Running it on the Mac is the fallback.
+# Releases run this on the owner's Mac. The backup, .github/workflows/ios-release.yml, calls the two steps separately
+# so the build never sees the publishing secrets.
 # Builds the unsigned Scores IPA and publishes it to proj's SideStore source, where SideStore offers it as an update.
 # The source and its deploy belong to proj (ios/scripts/publish-to-source.sh, proj ADR 0102); set PROJ_REPO if proj
 # isn't checked out at ~/DEV/github/proj. Needs Xcode, CocoaPods, mobile/node_modules and the cf CLI signed in.
 # SideStore offers an update only when expo.version (major.minor.patch) goes up, so bump it in app.json first.
 # Publishes only a clean checkout of the latest origin/main; set SCORES_PUBLISH_ANY=1 to publish something else.
-# On the Mac it runs through mac-throttle (timblazing/skills, linked by its install.sh): background priority, one build
-# at a time. MAC_THROTTLE_OFF=1 runs it at full speed; XCODE_JOBS changes the number of parallel build jobs (4).
+# On the Mac it runs through mac-throttle (timblazing/skills, linked by its install.sh): half the cores, one build at
+# a time. MAC_THROTTLE_OFF=1 runs it at full speed; XCODE_JOBS changes the number of parallel build jobs.
 set -euo pipefail
 if [[ -z "${MAC_THROTTLED:-}${MAC_THROTTLE_OFF:-}${CI:-}" ]]; then
   throttle="$HOME/.local/bin/mac-throttle"

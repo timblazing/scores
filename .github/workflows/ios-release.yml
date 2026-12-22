@@ -1,4 +1,5 @@
-# Builds the iOS app on GitHub's Mac and publishes it to the SideStore source. Start it after merging a version bump:
+# Backup for mobile/scripts/publish-ipa.sh on the owner's Mac: builds the iOS app on GitHub's Mac and publishes it to
+# the SideStore source. Start it after merging a version bump:
 #   gh workflow run ios-release.yml            (add -f dry_run=true to build without publishing)
 # Its secrets live in the ios-release environment, which only main can use, so pull requests never reach them.
 name: iOS release
