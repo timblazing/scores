@@ -21,6 +21,7 @@ Builds reach the phone through proj's SideStore source, which the owner has adde
    ```
 
    It runs `expo prebuild`, archives a Release build (`CODE_SIGNING_ALLOWED=NO`), zips a single-app Payload without AppleDouble entries, and hands it to proj's `ios/scripts/publish-to-source.sh`. That keeps any other app's entry, swaps in Scores and deploys. It needs proj checked out at `~/DEV/github/proj` (or `PROJ_REPO`) and the `cf` CLI signed in. It refuses to run unless HEAD is the latest `origin/main` with a clean `mobile/`; `SCORES_PUBLISH_ANY=1` overrides that. Agents in the Claude Code sandbox must run it unsandboxed: `xcodebuild` needs CoreSimulator services even for device builds.
+   The script runs itself through `mac-throttle` (from `timblazing/skills`, linked into `~/.local/bin` by its `install.sh`): background priority, four build jobs, and one build at a time across the Mac. It takes longer than a full-speed build, and a second build waits for the first; let it wait. `MAC_THROTTLE_OFF=1` runs at full speed, only when the owner asks.
 4. Report the version/build the script printed. The owner taps **SideStore → My Apps → Update** and checks the change on the phone. Update the Slate in `docs/WORKLOG.md` with what still needs a phone check.
 
 If Scores isn't offered as an update (it was first installed from a file), install it once from the source: **SideStore → Browse → Scores → Free**. It has the same bundle ID, so it replaces the file-installed copy.
