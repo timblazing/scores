@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { getScoreboard, type LeagueId, type Scoreboard } from '@/lib/espn'
-import { addDays, fromYmd, todayYmd, ymd } from '@/lib/format'
+import { addDays, dayDate, fromYmd, todayYmd, ymd } from '@/lib/format'
 import { PeriodStepper } from './ui'
 
 /** A chosen football week, from the URL's `w` and `st`. No week means the current one. */
@@ -70,7 +70,7 @@ export function DayNav({ value, onChange }: { value: string; onChange: (date: st
   const today = todayYmd()
   return (
     <PeriodStepper
-      label={fromYmd(value).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+      label={dayDate(fromYmd(value))}
       onPrev={() => step(-1)}
       onNext={() => step(1)}
       prevLabel="Previous day"

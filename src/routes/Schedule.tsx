@@ -4,7 +4,7 @@ import { ScheduleRow } from '@/components/GameRow'
 import { useWeek, useWeekChoice, WeekNav } from '@/components/periods'
 import { Empty, ErrorState, Loading, PeriodStepper } from '@/components/ui'
 import { getScoreboard, type Game, type LeagueId } from '@/lib/espn'
-import { addDays, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
+import { addDays, dayDate, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
 import { dayStaleMs } from '@/lib/scoresFeed'
 import { useLeague } from '@/lib/sports'
 
@@ -78,7 +78,7 @@ function Days({ games }: { games: Game[] }) {
       {[...days].map(([day, list]) => (
         <section key={day} className="flex flex-col gap-3 lg:gap-5">
           <h2 className="px-1 font-display text-section leading-heading font-medium tracking-display lg:px-0">
-            {fromYmd(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+            {dayDate(fromYmd(day))}
           </h2>
           <ul className="grid gap-2 lg:grid-cols-2 lg:gap-[15px]">
             {list.map((g) => (

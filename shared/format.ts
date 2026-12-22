@@ -21,6 +21,9 @@ export function dayLabel(s: string) {
 
 export const shortDate = (s: string) => fromYmd(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
+/** "Sun, Dec 27". */
+export const dayDate = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+
 export const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
 export const dateTime = (iso: string) =>

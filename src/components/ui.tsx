@@ -136,11 +136,6 @@ export const FollowingStar = () => (
   </span>
 )
 
-/** Marks a live game: glowing in game lists, pulsing on a page about one game. */
-export function LiveDot({ pulse, className = 'size-1.5' }: { pulse?: boolean; className?: string }) {
-  return <span aria-hidden className={clsx('shrink-0 rounded-full bg-live', pulse ? 'animate-pulse' : 'shadow-[0_0_8px_var(--color-live)]', className)} />
-}
-
 /** Filled triangle pointing at the team with the ball. */
 export function Possession({ point = 'left', className }: { point?: 'left' | 'right'; className?: string }) {
   return (
@@ -176,7 +171,7 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-card border border-dashed border-line-strong p-8 text-center text-[13px] text-ink-soft">{children}</div>
 }
 
-/** A page's title row: a 24px Outfit title, controls on the right. */
+/** A page's title row: a 24px title, controls on the right. */
 export function PageHeader({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 pt-6 pb-6 lg:px-0 lg:pt-8 lg:pb-10">
@@ -186,14 +181,11 @@ export function PageHeader({ title, children }: { title: ReactNode; children?: R
   )
 }
 
-/** A section's heading: 20px Outfit title with an optional control on the right. */
-export function SectionHeader({ title, action, live }: { title: ReactNode; action?: ReactNode; live?: boolean }) {
+/** A section's heading: 20px title with an optional control on the right. */
+export function SectionHeader({ title, action }: { title: ReactNode; action?: ReactNode }) {
   return (
     <header className="flex items-center gap-3 px-4 lg:px-0">
-      <h2 className="flex items-center gap-2 font-display text-section leading-heading font-medium tracking-display">
-        {live && <LiveDot className="size-2" />}
-        {title}
-      </h2>
+      <h2 className="font-display text-section leading-heading font-medium tracking-display">{title}</h2>
       {action && <div className="ml-auto text-ui font-medium text-ink-soft [&_a:hover]:text-ink [&_button:hover]:text-ink">{action}</div>}
     </header>
   )

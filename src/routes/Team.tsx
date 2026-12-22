@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router'
 import { Article } from '@/components/Article'
 import { liveClock } from '@/components/GameRow'
 import { Back, SplitView } from '@/components/Layout'
-import { Card, Empty, ErrorState, FavButton, Headshot, LiveDot, Loading, Logo, Segmented, Tabs } from '@/components/ui'
+import { Card, Empty, ErrorState, FavButton, Headshot, Loading, Logo, Segmented, Tabs } from '@/components/ui'
 import { getNews, getRoster, getTeamSchedule, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
 import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
 import { dateTime, time } from '@/lib/format'
@@ -112,10 +112,9 @@ function NextGame({ games, teamId }: { games: Game[]; teamId: string }) {
   return (
     <Link
       to={`/${g.league}/game/${g.id}`}
-      className={clsx('flex items-center gap-3 rounded-card border bg-panel px-4 py-3 hover:bg-hover', live ? 'border-live/40' : 'border-line')}
+      className={clsx('flex items-center gap-3 rounded-card border bg-panel px-4 py-3 hover:bg-hover', live ? 'live-card' : 'border-line')}
     >
-      <span className={clsx('flex items-center gap-1.5 text-[12px] font-medium', live ? 'text-live' : 'text-ink-muted')}>
-        {live && <LiveDot pulse />}
+      <span className={clsx('text-[12px] font-medium', live ? 'text-live' : 'text-ink-muted')}>
         {live ? 'Live' : 'Next'}
       </span>
       <span className="text-[13px] text-ink-muted">{home ? 'vs' : '@'}</span>

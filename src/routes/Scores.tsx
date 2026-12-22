@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router'
 import { cardGrid, GameGroup, gameKey } from '@/components/GameRow'
 import { DayNav, useWeek, useWeekChoice, WeekNav, type WeekChoice } from '@/components/periods'
-import { Empty, ErrorState, PageHeader } from '@/components/ui'
-import { getScoreboard, getTeamSchedule, isLeague, LEAGUE_IDS, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
+import { Empty, ErrorState } from '@/components/ui'
+import { getScoreboard, getTeamSchedule, isLeague, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
-import { addDays, dayLabel, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
+import { addDays, dayDate, shortDate, todayYmd, ymd } from '@/lib/format'
 import { buildScoresFeed, byState, dayRefetchMs, dayStaleMs } from '@/lib/scoresFeed'
 import { useSettings } from '@/lib/settings'
 import { useIsDesktop } from '@/lib/useMedia'
@@ -24,7 +24,12 @@ export function ScoresPage() {
     next.delete('league')
     return <Navigate to={`/${legacy}${next.size ? `?${next}` : ''}`} replace />
   }
-  return <Home />
+  return (
+    <div className="pt-6 lg:pt-10">
+      <h1 className="sr-only">Today’s games</h1>
+      <HomeFeed />
+    </div>
+  )
 }
 
 /** The day being shown, kept in the URL as `d` unless it's today. */
@@ -32,19 +37,6 @@ function useDay() {
   const [params, setParams] = useSearchParams()
   const setDay = (d: string) => setParams(d === todayYmd() ? {} : { d }, { replace: true })
   return [params.get('d') || todayYmd(), setDay] as const
-}
-
-function Home() {
-  const [day, setDay] = useDay()
-  const near = ['Yesterday', 'Today', 'Tomorrow'].includes(dayLabel(day))
-  return (
-    <>
-      <PageHeader title={near ? dayLabel(day) : fromYmd(day).toLocaleDateString(undefined, { weekday: 'long' })}>
-        <DayNav value={day} onChange={setDay} />
-      </PageHeader>
-      {day === todayYmd() ? <HomeFeed /> : <DayGames date={day} leagues={LEAGUE_IDS} />}
-    </>
-  )
 }
 
 const sportNav = 'px-4 pt-5 pb-6 lg:px-0 lg:pt-8 lg:pb-10'
@@ -56,7 +48,7 @@ function DayScores({ league }: { league: LeagueId }) {
       <div className={sportNav}>
         <DayNav value={day} onChange={setDay} />
       </div>
-      <DayGames date={day} leagues={[league]} />
+      <DayGames date={day} league={league} />
     </>
   )
 }
@@ -76,7 +68,6 @@ function WeekScores({ league }: { league: LeagueId }) {
 interface Group {
   title: string
   games: Game[]
-  live?: boolean
 }
 
 const withGames = (groups: Group[]) => groups.filter((g) => g.games.length)
@@ -90,25 +81,21 @@ function useFollowingSplit(games: Game[]) {
   return { following, others: games.filter((g) => !following.includes(g)) }
 }
 
-function DayGames({ date, leagues }: { date: string; leagues: LeagueId[] }) {
+function DayGames({ date, league }: { date: string; league: LeagueId }) {
   const q = useQuery({
-    queryKey: ['day', date, leagues],
-    queryFn: () => Promise.all(leagues.map((l) => getScoreboard(l, { date }))),
+    queryKey: ['day', league, date],
+    queryFn: () => getScoreboard(league, { date }),
     staleTime: dayStaleMs(date, todayYmd()),
-    refetchInterval: (query) => dayRefetchMs(date, todayYmd(), query.state.data?.flatMap((s) => s.games)),
+    refetchInterval: (query) => dayRefetchMs(date, todayYmd(), query.state.data?.games),
   })
-  const several = leagues.length > 1
-  const { following, others } = useFollowingSplit((q.data ?? []).flatMap((s) => s.games).sort(byState))
-  // With several leagues on screen, college football is limited to Top 25 games.
-  const shown = several ? others.filter((g) => g.league !== 'cfb' || isRanked(g)) : others
+  const { following, others } = useFollowingSplit([...(q.data?.games ?? [])].sort(byState))
   const groups = withGames([
     { title: 'Following', games: following },
-    { title: 'Live', games: shown.filter((g) => g.state === 'in'), live: true },
-    ...leagues.map((l) => ({ title: several ? LEAGUES[l].name : 'Games', games: shown.filter((g) => g.league === l && g.state !== 'in') })),
+    { title: 'Live', games: others.filter((g) => g.state === 'in') },
+    { title: 'Games', games: others.filter((g) => g.state !== 'in') },
   ])
-  const what = several ? 'games' : `${LEAGUES[leagues[0]].name} games`
   const when = date === todayYmd() ? 'today' : `on ${shortDate(date)}`
-  return <Results q={q} groups={groups} empty={`No ${what} ${when}.`} />
+  return <Results q={q} groups={groups} empty={`No ${LEAGUES[league].name} games ${when}.`} />
 }
 
 function WeekGames({ league, ...choice }: WeekChoice & { league: LeagueId }) {
@@ -122,12 +109,12 @@ function WeekGames({ league, ...choice }: WeekChoice & { league: LeagueId }) {
       top25.push(g)
       continue
     }
-    const day = new Date(g.date).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
+    const day = dayDate(new Date(g.date))
     days.set(day, [...(days.get(day) ?? []), g])
   }
   const groups = withGames([
     { title: 'Following', games: following.sort(byState) },
-    { title: 'Live', games: others.filter((g) => g.state === 'in'), live: true },
+    { title: 'Live', games: others.filter((g) => g.state === 'in') },
     { title: 'Top 25', games: top25 },
     ...[...days].map(([title, games]) => ({ title, games })),
   ])
@@ -179,7 +166,7 @@ function HomeFeed() {
   const live = groups.flatMap((g) => g.games).filter((g) => g.state === 'in' && !followingKeys.has(gameKey(g)))
   const sections = withGames([
     { title: 'Following', games: following },
-    { title: 'Live', games: live, live: true },
+    { title: 'Live', games: live },
     ...groups.map((group) => ({ title: LEAGUES[group.league].name, games: group.games.filter((g) => !live.includes(g)) })),
   ])
   return (
@@ -235,14 +222,13 @@ function Sections({ groups }: { groups: Group[] }) {
 }
 
 /** Phones show three games of a long section with "See all"; wider screens show every game. */
-function Section({ title, games, live }: Group) {
+function Section({ title, games }: Group) {
   const desktop = useIsDesktop()
   const [expanded, setExpanded] = useState(false)
   const collapsible = !desktop && games.length > 4
   return (
     <GameGroup
       title={title}
-      live={live}
       games={collapsible && !expanded ? games.slice(0, 3) : games}
       action={
         collapsible && (
