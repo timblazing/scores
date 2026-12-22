@@ -1,0 +1,35 @@
+# Throwaway: proves the unsigned iOS build works on GitHub's Mac runner. Publishes nothing.
+name: iOS build test
+on:
+  push:
+    branches: [test/github-ios-build]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: xcodebuild -version && sysctl -n hw.ncpu && which jq pod
+      - name: Install
+        working-directory: mobile
+        run: npm ci
+      - name: Prebuild
+        working-directory: mobile
+        run: npx expo prebuild -p ios
+      - name: Archive
+        working-directory: mobile/ios
+        run: |
+          xcodebuild -workspace Scores.xcworkspace -scheme Scores -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -archivePath build/Scores.xcarchive archive CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Package
+        working-directory: mobile/ios/build
+        run: |
+          mkdir Payload && cp -R Scores.xcarchive/Products/Applications/Scores.app Payload/
+          COPYFILE_DISABLE=1 zip -qr Scores.ipa Payload -x '*/._*' '*/.DS_Store'
+          unzip -tq Scores.ipa && ls -lh Scores.ipa
+          plutil -p Payload/Scores.app/Info.plist | grep -E 'CFBundle(Short|Version|Identifier)|DTXcode|MinimumOS'
