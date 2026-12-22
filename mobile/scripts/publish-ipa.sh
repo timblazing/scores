@@ -4,7 +4,14 @@
 # isn't checked out at ~/DEV/github/proj. Needs Xcode, CocoaPods, mobile/node_modules and the cf CLI signed in.
 # SideStore offers an update only when expo.version (major.minor.patch) goes up, so bump it in app.json first.
 # Publishes only a clean checkout of the latest origin/main; set SCORES_PUBLISH_ANY=1 to publish something else.
+# On the Mac it runs through mac-throttle (timblazing/skills, linked by its install.sh): background priority, one build
+# at a time. MAC_THROTTLE_OFF=1 runs it at full speed; XCODE_JOBS changes the number of parallel build jobs (4).
 set -euo pipefail
+if [[ -z "${MAC_THROTTLED:-}${MAC_THROTTLE_OFF:-}${CI:-}" ]]; then
+  throttle="$HOME/.local/bin/mac-throttle"
+  [[ -x "$throttle" ]] || { echo "No $throttle. Pull timblazing/skills and run its install.sh, or set MAC_THROTTLE_OFF=1." >&2; exit 1; }
+  exec "$throttle" "$0" "$@"
+fi
 mobile="$(cd "$(dirname "$0")/.." && pwd)"
 proj="${PROJ_REPO:-$HOME/DEV/github/proj}"
 publish="$proj/ios/scripts/publish-to-source.sh"
@@ -26,7 +33,7 @@ cd "$mobile"
 npx expo prebuild -p ios
 build="$mobile/ios/build"
 rm -rf "$build/Scores.xcarchive" "$build/Payload" "$build/Scores.ipa"
-(cd ios && xcodebuild -workspace Scores.xcworkspace -scheme Scores -configuration Release -sdk iphoneos \
+(cd ios && xcodebuild -workspace Scores.xcworkspace -scheme Scores -configuration Release -sdk iphoneos -jobs "${XCODE_JOBS:-4}" \
   -destination 'generic/platform=iOS' -archivePath "$build/Scores.xcarchive" archive CODE_SIGNING_ALLOWED=NO -quiet)
 
 mkdir -p "$build/Payload"
