@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { Logo, PageHeader, Switch } from '@/components/ui'
-import { LEAGUE_IDS, LEAGUES, teamLogo, type LeagueId } from '@/lib/espn'
+import { LEAGUE_IDS, LEAGUES, teamLogo } from '@/lib/espn'
 import { toggleFavorite, useFavorites } from '@/lib/favorites'
 import { toggleLeague, useSettings } from '@/lib/settings'
 
@@ -14,7 +14,7 @@ export function SettingsPage() {
         <section>
           <h2 className="mb-2 px-1 text-[13px] font-medium text-ink-soft">Leagues on Home</h2>
           <div className="divide-y divide-line rounded-card border border-line bg-panel">
-            {LEAGUE_IDS.map((l: LeagueId) => (
+            {LEAGUE_IDS.map((l) => (
               <label key={l} className="flex min-h-12 items-center justify-between gap-4 px-4 text-[14px]">
                 <span>{LEAGUES[l].name}</span>
                 <Switch

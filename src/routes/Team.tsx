@@ -1,15 +1,14 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
+import { Star } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Article } from '@/components/Article'
-import { Star } from 'lucide-react'
 import { liveClock } from '@/components/GameRow'
 import { Back, SplitView } from '@/components/Layout'
-import { Card, Empty, ErrorState, FavButton, Headshot, Loading, Logo, Segmented, Tabs } from '@/components/ui'
+import { Card, Empty, ErrorState, FavButton, Headshot, LiveDot, Loading, Logo, Segmented, Tabs } from '@/components/ui'
 import { getNews, getRoster, getTeamSchedule, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
-import { toggleFavorite, useFavorites } from '@/lib/favorites'
+import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
 import { dateTime, time } from '@/lib/format'
 import { useIsDesktop } from '@/lib/useMedia'
 
@@ -29,6 +28,7 @@ export function TeamPage() {
 
   const t = team.data.team
   const games = team.data.games
+  const fav: Favorite = { league, id, abbr: t.abbr, name: t.displayName }
 
   const list = (
     <div className="px-1.5 pt-4">
@@ -42,7 +42,7 @@ export function TeamPage() {
       <header className="relative overflow-hidden max-lg:border-b max-lg:border-line max-lg:bg-panel">
         <div className="flex items-center justify-between px-3 pt-3 lg:hidden">
           <Back />
-          <FavButton fav={{ league, id, abbr: t.abbr, name: t.displayName }} className="btn size-9" />
+          <FavButton fav={fav} className="btn size-9" />
         </div>
         <div className="flex items-center gap-4 px-5 pt-2 pb-6 lg:gap-5 lg:px-0 lg:pt-0">
           <Logo src={teamLogo(league, t.abbr, 168, id)} alt={t.displayName} size={84} className="size-16 lg:size-[84px]" />
@@ -51,7 +51,7 @@ export function TeamPage() {
             <h1 className="font-display text-[28px] leading-heading font-medium tracking-display">{t.name}</h1>
             <div className="mt-0.5 font-mono text-[12px] text-ink-muted">{[t.record, t.standing].filter(Boolean).join(' · ')}</div>
           </div>
-          <FollowButton league={league} id={id} abbr={t.abbr} name={t.displayName} />
+          <FollowButton fav={fav} />
         </div>
       </header>
       <div className="space-y-4 max-lg:px-3 max-lg:pt-4">
@@ -59,7 +59,7 @@ export function TeamPage() {
         <Kpis games={games} teamId={id} />
         <Margins games={games} teamId={id} />
       </div>
-      <div className={clsx('sticky z-20 mt-5 bg-ground/90 backdrop-blur-xl', 'top-bar lg:top-0')}>
+      <div className="sticky top-bar z-20 mt-5 bg-ground/90 backdrop-blur-xl lg:top-0">
         <Tabs
           value={tab}
           onChange={setTab}
@@ -79,15 +79,15 @@ export function TeamPage() {
     </div>
   )
 
-  return <SplitView list={list} detail={detail} mobile="detail" />
+  return <SplitView list={list} detail={detail} />
 }
 
-function FollowButton({ league, id, abbr, name }: { league: LeagueId; id: string; abbr: string; name: string }) {
+function FollowButton({ fav }: { fav: Favorite }) {
   const { isFav } = useFavorites()
-  const on = isFav(league, id)
+  const on = isFav(fav.league, fav.id)
   return (
     <button
-      onClick={() => toggleFavorite({ league, id, abbr, name })}
+      onClick={() => toggleFavorite(fav)}
       aria-pressed={on}
       className="btn hidden h-8 items-center gap-1.5 rounded-control px-3 text-[13px] font-medium lg:inline-flex"
     >
@@ -97,9 +97,11 @@ function FollowButton({ league, id, abbr, name }: { league: LeagueId; id: string
   )
 }
 
+/** A game from this team's side. */
 const ours = (g: Game, teamId: string) => {
   const home = g.home.id === teamId
-  return { home, us: home ? g.home : g.away, opp: home ? g.away : g.home }
+  const [us, opp] = home ? [g.home, g.away] : [g.away, g.home]
+  return { home, us, opp, won: us.winner ?? Number(us.score) > Number(opp.score) }
 }
 
 function NextGame({ games, teamId }: { games: Game[]; teamId: string }) {
@@ -113,7 +115,7 @@ function NextGame({ games, teamId }: { games: Game[]; teamId: string }) {
       className={clsx('flex items-center gap-3 rounded-card border bg-panel px-4 py-3 hover:bg-hover', live ? 'border-live/40' : 'border-line')}
     >
       <span className={clsx('flex items-center gap-1.5 text-[12px] font-medium', live ? 'text-live' : 'text-ink-muted')}>
-        {live && <span className="size-1.5 animate-pulse rounded-full bg-live" />}
+        {live && <LiveDot pulse />}
         {live ? 'Live' : 'Next'}
       </span>
       <span className="text-[13px] text-ink-muted">{home ? 'vs' : '@'}</span>
@@ -128,12 +130,12 @@ function NextGame({ games, teamId }: { games: Game[]; teamId: string }) {
 }
 
 function finished(games: Game[], teamId: string) {
-  return games.filter((g) => g.state === 'post').map((g) => {
-    const { us, opp } = ours(g, teamId)
-    const pf = Number(us.score)
-    const pa = Number(opp.score)
-    return { g, opp, pf, pa, won: us.winner ?? pf > pa }
-  })
+  return games
+    .filter((g) => g.state === 'post')
+    .map((g) => {
+      const { home, us, opp, won } = ours(g, teamId)
+      return { g, home, opp, won, pf: Number(us.score), pa: Number(opp.score) }
+    })
 }
 
 function Kpis({ games, teamId }: { games: Game[]; teamId: string }) {
@@ -141,13 +143,14 @@ function Kpis({ games, teamId }: { games: Game[]; teamId: string }) {
   if (!done.length) return null
   const pf = done.reduce((n, d) => n + d.pf, 0) / done.length
   const pa = done.reduce((n, d) => n + d.pa, 0) / done.length
+  const margin = pf - pa
   const last = done[done.length - 1].won
   let streak = 0
   for (let i = done.length - 1; i >= 0 && done[i].won === last; i--) streak++
   const items = [
     { label: 'Points / game', value: pf.toFixed(1) },
     { label: 'Allowed / game', value: pa.toFixed(1) },
-    { label: 'Margin', value: `${pf - pa > 0 ? '+' : ''}${(pf - pa).toFixed(1)}`, tone: pf - pa > 0 ? 'text-good' : pf - pa < 0 ? 'text-bad' : '' },
+    { label: 'Margin', value: `${margin > 0 ? '+' : ''}${margin.toFixed(1)}`, tone: margin > 0 ? 'text-good' : margin < 0 && 'text-bad' },
     { label: 'Streak', value: `${last ? 'W' : 'L'}${streak}` },
   ]
   return (
@@ -175,18 +178,18 @@ function Margins({ games, teamId }: { games: Game[]; teamId: string }) {
       action={<span className="font-mono text-[11px] text-ink-muted">+{up} / −{down}</span>}
     >
       <div className="flex h-32 items-stretch gap-1 px-4 pb-4 lg:h-36">
-        {done.map(({ g, opp, pf, pa, won }) => {
+        {done.map(({ g, home, opp, pf, pa, won }) => {
           const h = (Math.abs(pf - pa) / (up + down)) * 100
           return (
             <Link
               key={g.id}
               to={`/${g.league}/game/${g.id}`}
-              title={`${won ? 'W' : 'L'} ${pf}-${pa} ${ours(g, teamId).home ? 'vs' : '@'} ${opp.abbr}`}
+              title={`${won ? 'W' : 'L'} ${pf}-${pa} ${home ? 'vs' : '@'} ${opp.abbr}`}
               className="group relative flex-1"
             >
               <span className="absolute inset-x-0 h-px bg-line" style={{ top: `${axis}%` }} />
               <span
-                className={clsx('absolute inset-x-[15%] rounded-[3px] transition-opacity group-hover:opacity-100', won ? 'bg-ink opacity-85' : 'bg-[#4a4a4a]')}
+                className={clsx('absolute inset-x-[15%] rounded-[3px] transition-opacity group-hover:opacity-100', won ? 'bg-ink opacity-85' : 'bg-ink-faint')}
                 style={won ? { bottom: `${100 - axis}%`, height: `${Math.max(h, 1.5)}%` } : { top: `${axis}%`, height: `${Math.max(h, 1.5)}%` }}
               />
             </Link>
@@ -228,10 +231,7 @@ function Schedule({ league, id }: { league: LeagueId; id: string }) {
 }
 
 function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
-  const home = g.home.id === teamId
-  const us = home ? g.home : g.away
-  const opp = home ? g.away : g.home
-  const won = us.winner ?? Number(us.score) > Number(opp.score)
+  const { home, us, opp, won } = ours(g, teamId)
   return (
     <li>
       <Link

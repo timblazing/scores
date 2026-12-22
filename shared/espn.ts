@@ -9,10 +9,10 @@ type Any = any
 export type LeagueId = 'nfl' | 'cfb' | 'nba'
 
 // `slug` is ESPN's league path segment; `logos` is its team-logo folder.
-export const LEAGUES: Record<LeagueId, { id: LeagueId; sport: string; slug: string; logos: string; name: string; periodName: string }> = {
-  nfl: { id: 'nfl', sport: 'football', slug: 'nfl', logos: 'nfl', name: 'NFL', periodName: 'Quarter' },
-  cfb: { id: 'cfb', sport: 'football', slug: 'college-football', logos: 'ncaa', name: 'CFB', periodName: 'Quarter' },
-  nba: { id: 'nba', sport: 'basketball', slug: 'nba', logos: 'nba', name: 'NBA', periodName: 'Quarter' },
+export const LEAGUES: Record<LeagueId, { sport: string; slug: string; logos: string; name: string }> = {
+  nfl: { sport: 'football', slug: 'nfl', logos: 'nfl', name: 'NFL' },
+  cfb: { sport: 'football', slug: 'college-football', logos: 'ncaa', name: 'CFB' },
+  nba: { sport: 'basketball', slug: 'nba', logos: 'nba', name: 'NBA' },
 }
 
 export const LEAGUE_IDS: LeagueId[] = ['nfl', 'cfb', 'nba']
@@ -149,7 +149,6 @@ const fmtML = (v: unknown) => {
   return n > 0 ? `+${n}` : String(n)
 }
 
-
 function oddsAt(o: Any, when: 'open' | 'live'): { away: OddsLine; home: OddsLine } | undefined {
   const ps = o.pointSpread
   const tot = o.total
@@ -167,7 +166,13 @@ function oddsAt(o: Any, when: 'open' | 'live'): { away: OddsLine; home: OddsLine
 
 export const hasPossession = (game: Game, side: Side) => game.state === 'in' && game.situation?.possessionId === side.id
 
-export function parseOdds(o: Any): Odds | undefined {
+/** Whether this side lost a finished game. Neither side of a tie did. */
+export function hasLost(game: Game, side: Side) {
+  const other = side.id === game.home.id ? game.away : game.home
+  return game.state === 'post' && side.score != null && other.score != null && Number(side.score) < Number(other.score)
+}
+
+function parseOdds(o: Any): Odds | undefined {
   if (!o) return undefined
   const ps = o.pointSpread
   const tot = o.total
@@ -226,7 +231,15 @@ function primaryBroadcast(comp: Any): string | undefined {
   return name?.replace(/^NBA League Pass$/i, 'League Pass')
 }
 
-export function parseEvent(e: Any, league: LeagueId): Game {
+const parseSituation = (s: Any): Situation => ({
+  downDistance: s.shortDownDistanceText ?? s.downDistanceText,
+  spot: s.possessionText,
+  possessionId: s.possession ? String(s.possession) : undefined,
+  isRedZone: s.isRedZone,
+  lastPlay: s.lastPlay?.text,
+})
+
+function parseEvent(e: Any, league: LeagueId): Game {
   const comp = e.competitions?.[0] ?? {}
   const status = comp.status ?? e.status ?? {}
   const type = status.type ?? {}
@@ -234,7 +247,6 @@ export function parseEvent(e: Any, league: LeagueId): Game {
   const home = cs.find((c: Any) => c.homeAway === 'home') ?? cs[0]
   const away = cs.find((c: Any) => c.homeAway === 'away') ?? cs[1]
   const bc = league === 'nba' ? primaryBroadcast(comp) : comp.broadcast || broadcastNames(comp.broadcasts ?? []).join(', ')
-  const sit = comp.situation
   return {
     id: String(e.id),
     league,
@@ -248,15 +260,7 @@ export function parseEvent(e: Any, league: LeagueId): Game {
     away: parseSide(away, league),
     broadcast: bc || undefined,
     odds: parseOdds(comp.odds?.[0]),
-    situation: sit
-      ? {
-          downDistance: sit.shortDownDistanceText ?? sit.downDistanceText,
-          spot: sit.possessionText,
-          possessionId: sit.possession ? String(sit.possession) : undefined,
-          isRedZone: sit.isRedZone,
-          lastPlay: sit.lastPlay?.text,
-        }
-      : undefined,
+    situation: comp.situation && parseSituation(comp.situation),
     venue: comp.venue?.fullName,
     note: comp.notes?.[0]?.headline ?? comp.series?.summary,
     timeTBD: comp.timeValid === false,
@@ -265,9 +269,8 @@ export function parseEvent(e: Any, league: LeagueId): Game {
 
 /* ---------- scoreboard ---------- */
 
-export interface CalendarWeek {
+interface CalendarWeek {
   seasonType: string
-  seasonTypeLabel: string
   week: string
   label: string
   detail: string
@@ -281,7 +284,6 @@ export interface Scoreboard {
   seasonType?: number
   year?: number
   weeks?: CalendarWeek[]
-  days?: string[]
 }
 
 export async function getScoreboard(
@@ -297,13 +299,12 @@ export async function getScoreboard(
     if (q.year) p.set('dates', String(q.year))
   }
   const d = await get(`${base(league)}/scoreboard?${p}`)
-  const cal = d.leagues?.[0]?.calendar ?? []
+  const cal = d.leagues?.[0]
   const weeks: CalendarWeek[] | undefined =
-    d.leagues?.[0]?.calendarType === 'list'
-      ? cal.flatMap((t: Any) =>
+    cal?.calendarType === 'list'
+      ? cal.calendar.flatMap((t: Any) =>
           (t.entries ?? []).map((w: Any) => ({
             seasonType: String(t.value),
-            seasonTypeLabel: t.label,
             week: String(w.value),
             label: w.label,
             detail: w.detail,
@@ -318,13 +319,12 @@ export async function getScoreboard(
     seasonType: d.season?.type,
     year: d.season?.year,
     weeks,
-    days: d.leagues?.[0]?.calendarType === 'day' ? cal : undefined,
   }
 }
 
 /* ---------- game summary ---------- */
 
-export interface Summary {
+interface Summary {
   game: Game
   raw: Any
 }
@@ -336,14 +336,7 @@ export async function getSummary(league: LeagueId, id: string): Promise<Summary>
   // Header lacks odds; pull from pickcenter.
   game.odds = parseOdds(d.pickcenter?.[0]) ?? game.odds
   if (!game.venue) game.venue = d.gameInfo?.venue?.fullName
-  const sit = d.situation
-  if (sit && game.state === 'in')
-    game.situation = {
-      downDistance: sit.shortDownDistanceText ?? sit.downDistanceText,
-      possessionId: sit.possession ? String(sit.possession) : undefined,
-      isRedZone: sit.isRedZone,
-      lastPlay: sit.lastPlay?.text,
-    }
+  if (d.situation && game.state === 'in') game.situation = parseSituation(d.situation)
   // Football summaries have no top-level situation; the header competitors carry `possession`.
   const withBall = h.competitions?.[0]?.competitors?.find((c: Any) => c.possession)
   if (withBall && game.state === 'in') game.situation = { ...game.situation, possessionId: String(withBall.id) }
@@ -386,12 +379,13 @@ function parseEntries(entries: Any[], league: LeagueId): StandingRow[] {
   })
 }
 
-const sortRows = (rows: StandingRow[]) =>
-  rows.sort((a, b) => {
-    const seed = Number(a.stats.playoffSeed ?? 99) - Number(b.stats.playoffSeed ?? 99)
-    if (seed) return seed
-    return Number(b.stats.winPercent ?? 0) - Number(a.stats.winPercent ?? 0)
-  })
+/** By playoff seed, then winning percentage. */
+export const sortRows = (rows: StandingRow[]) =>
+  rows.sort(
+    (a, b) =>
+      Number(a.stats.playoffSeed ?? 99) - Number(b.stats.playoffSeed ?? 99) ||
+      Number(b.stats.winPercent ?? 0) - Number(a.stats.winPercent ?? 0),
+  )
 
 export async function getStandings(league: LeagueId): Promise<StandingGroup[]> {
   const q = league === 'nfl' ? '?level=3' : league === 'cfb' ? `?group=${FBS}` : ''
@@ -433,9 +427,8 @@ export async function getTeams(league: LeagueId): Promise<TeamLite[]> {
     .sort((a, b) => a.displayName.localeCompare(b.displayName))
 }
 
-export interface TeamSchedule {
+interface TeamSchedule {
   team: { id: string; abbr: string; location: string; name: string; displayName: string; color: string; record?: string; standing?: string }
-  season?: string
   games: Game[]
 }
 
@@ -453,7 +446,6 @@ export async function getTeamSchedule(league: LeagueId, id: string, seasonType?:
       record: t.recordSummary,
       standing: t.standingSummary,
     },
-    season: d.requestedSeason?.displayName ?? d.season?.displayName,
     games: (d.events ?? []).map((e: Any) => parseEvent(e, league)),
   }
 }
@@ -550,7 +542,7 @@ export async function searchPlayers(query: string, signal?: AbortSignal, limit =
 
 /* ---------- league leaders ---------- */
 
-export interface Leader {
+interface Leader {
   athlete: { id: string; name: string; shortName: string; position?: string; headshot?: string }
   team?: { id: string; abbr: string; logo?: string }
   value: string

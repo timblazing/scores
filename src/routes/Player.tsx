@@ -1,12 +1,12 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Back } from '@/components/Layout'
+import { LeadCell, LeadHeading, StatCells, StatTable } from '@/components/StatTable'
 import { Card, Empty, ErrorState, Loading, Logo, Tabs, Watermark } from '@/components/ui'
 import { getAthlete, getAthleteGamelog, getAthleteOverview, headshot, teamLogo, type LeagueId } from '@/lib/espn'
-import { ago, readable } from '@/lib/format'
+import { ago, monthDay, readable } from '@/lib/format'
 
 type Any = any
 type Tab = 'overview' | 'log' | 'news'
@@ -33,9 +33,9 @@ export function PlayerPage() {
 
   return (
     <div>
-      <header className="relative overflow-hidden lg:mt-4 lg:rounded-card lg:border lg:border-line" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 45%, #1c1c1c) 0%, #1c1c1c 75%)` }}>
+      <header className="relative overflow-hidden lg:mt-4 lg:rounded-card lg:border lg:border-line" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 45%, var(--color-panel)) 0%, var(--color-panel) 75%)` }}>
         <Watermark src={a.team && teamLogo(league, a.team.abbreviation, 400, a.team.id)} />
-        <div className="relative flex items-center px-3 pt-3">
+        <div className="relative px-3 pt-3">
           <Back />
         </div>
         <div className="relative flex items-end gap-2 px-4">
@@ -100,68 +100,41 @@ function StatSplits({ stats }: { stats: Any }) {
   const labels: string[] = stats.labels ?? []
   const splits: Any[] = (stats.splits ?? []).filter((s: Any) => s.displayName !== 'Projected')
   if (!splits.length) return null
-  const headline = splits[0]
-  // Show a few big numbers from the first split, then the full table.
-  const keyIdx = pickKeyStats(labels)
   return (
     <Card title={stats.displayName ?? 'Stats'}>
       <div className="grid grid-cols-4 gap-2 px-4 pb-3">
-        {keyIdx.map((i) => (
+        {pickKeyStats(labels).map((i) => (
           <div key={i} className="rounded-card bg-selected px-2 py-2.5 text-center">
-            <div className="score text-[26px]">{headline.stats[i]}</div>
+            <div className="score text-[26px]">{splits[0].stats[i]}</div>
             <div className="mt-1 text-[11px] text-ink-soft">{labels[i]}</div>
           </div>
         ))}
       </div>
-      <div className="no-scrollbar overflow-x-auto pb-2">
-        <table className="w-full min-w-max text-[13px]">
-          <thead>
-            <tr className="text-[11px] text-ink-muted">
-              <th className="sticky left-0 bg-panel py-1.5 pl-4 text-left font-normal" />
-              {labels.map((l, i) => (
-                <th key={i} className="px-2 py-1.5 font-normal last:pr-4">
-                  {l}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {splits.map((s) => (
-              <tr key={s.displayName} className="border-t border-line">
-                <td className="sticky left-0 bg-panel py-2 pr-3 pl-4 font-medium whitespace-nowrap">{s.displayName}</td>
-                {s.stats.map((v: string, i: number) => (
-                  <td key={i} className="px-2 py-2 text-center tnum last:pr-4">
-                    {v}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <StatTable labels={labels} lead={<LeadHeading />}>
+        {splits.map((s) => (
+          <tr key={s.displayName} className="border-t border-line">
+            <LeadCell className="pr-3 font-medium whitespace-nowrap">{s.displayName}</LeadCell>
+            <StatCells values={s.stats} />
+          </tr>
+        ))}
+      </StatTable>
     </Card>
   )
 }
 
 const PREFERRED = ['PTS', 'REB', 'AST', 'FG%', 'YDS', 'TD', 'REC', 'INT', 'RTG', 'CAR', 'TOT', 'SACK']
 
-function pickKeyStats(labels: string[]) {
-  const out: number[] = []
-  for (const p of PREFERRED) {
-    const i = labels.indexOf(p)
-    if (i >= 0 && !out.includes(i)) out.push(i)
-    if (out.length === 4) break
-  }
-  return out
-}
+/** Up to four stat columns worth showing big, as indexes into `labels`. */
+const pickKeyStats = (labels: string[]) =>
+  PREFERRED.map((l) => labels.indexOf(l))
+    .filter((i) => i >= 0)
+    .slice(0, 4)
 
 function GameLog({ league, id }: { league: LeagueId; id: string }) {
   const q = useQuery({ queryKey: ['gamelog', league, id], queryFn: () => getAthleteGamelog(league, id), staleTime: 5 * 60_000 })
   if (q.isPending) return <Loading rows={6} />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   const d = q.data
-  const labels: string[] = d.labels ?? []
-  const events = d.events ?? {}
   const seasons: Any[] = d.seasonTypes ?? []
   if (!seasons.length) return <Empty>No games played yet.</Empty>
 
@@ -172,51 +145,43 @@ function GameLog({ league, id }: { league: LeagueId; id: string }) {
         if (!rows.length) return null
         return (
           <Card key={st.displayName} title={st.displayName}>
-            <div className="no-scrollbar overflow-x-auto pb-2">
-              <table className="w-full min-w-max text-[13px]">
-                <thead>
-                  <tr className="text-[11px] text-ink-muted">
-                    <th className="sticky left-0 bg-panel py-1.5 pl-4 text-left font-normal">Game</th>
-                    <th className="px-2 py-1.5 text-left font-normal">Result</th>
-                    {labels.map((l, i) => (
-                      <th key={i} className="px-2 py-1.5 font-normal last:pr-4">
-                        {l}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r: Any) => {
-                    const e = events[r.eventId] ?? {}
-                    return (
-                      <tr key={r.eventId} className="border-t border-line">
-                        <td className="sticky left-0 bg-panel py-2 pr-2 pl-4 whitespace-nowrap">
-                          <Link to={`/${league}/game/${r.eventId}`} className="flex items-center gap-1.5">
-                            <span className="w-10 text-ink-muted tnum">{e.gameDate ? new Date(e.gameDate).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }) : ''}</span>
-                            <span className="w-3 text-ink-muted">{e.atVs}</span>
-                            <Logo src={teamLogo(league, e.opponent?.abbreviation, 32, e.opponent?.id)} alt="" size={16} />
-                            <span className="font-medium">{e.opponent?.abbreviation}</span>
-                          </Link>
-                        </td>
-                        <td className="px-2 py-2 whitespace-nowrap tnum">
-                          <span className={clsx('mr-1 font-semibold', e.gameResult === 'W' ? 'text-good' : 'text-bad')}>{e.gameResult}</span>
-                          {e.score}
-                        </td>
-                        {r.stats.map((v: string, i: number) => (
-                          <td key={i} className="px-2 py-2 text-center tnum last:pr-4">
-                            {v}
-                          </td>
-                        ))}
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <StatTable
+              labels={d.labels ?? []}
+              lead={
+                <>
+                  <LeadHeading>Game</LeadHeading>
+                  <th className="px-2 py-1.5 text-left font-normal">Result</th>
+                </>
+              }
+            >
+              {rows.map((r: Any) => (
+                <GameRow key={r.eventId} league={league} id={r.eventId} event={d.events?.[r.eventId] ?? {}} stats={r.stats} />
+              ))}
+            </StatTable>
           </Card>
         )
       })}
     </>
+  )
+}
+
+function GameRow({ league, id, event: e, stats }: { league: LeagueId; id: string; event: Any; stats: string[] }) {
+  return (
+    <tr className="border-t border-line">
+      <LeadCell className="pr-2 whitespace-nowrap">
+        <Link to={`/${league}/game/${id}`} className="flex items-center gap-1.5">
+          <span className="w-10 text-ink-muted tnum">{e.gameDate && monthDay(e.gameDate)}</span>
+          <span className="w-3 text-ink-muted">{e.atVs}</span>
+          <Logo src={teamLogo(league, e.opponent?.abbreviation, 32, e.opponent?.id)} alt="" size={16} />
+          <span className="font-medium">{e.opponent?.abbreviation}</span>
+        </Link>
+      </LeadCell>
+      <td className="px-2 py-2 whitespace-nowrap tnum">
+        <span className={clsx('mr-1 font-semibold', e.gameResult === 'W' ? 'text-good' : 'text-bad')}>{e.gameResult}</span>
+        {e.score}
+      </td>
+      <StatCells values={stats} />
+    </tr>
   )
 }
 

@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { Search as SearchIcon, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { Headshot, Logo, PageHeader } from '@/components/ui'
+import { Headshot, Logo } from '@/components/ui'
 import { getTeams, LEAGUE_IDS, LEAGUES, searchPlayers, teamLogo, type LeagueId, type TeamLite } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 
@@ -33,14 +33,11 @@ function useDebounced<T>(value: T, ms: number) {
   return v
 }
 
-export function SearchPage() {
-  return <><PageHeader title="Search" /><SearchDialog inline /></>
-}
-
-export function SearchDialog({ inline = false }: { inline?: boolean }) {
+/** Search over any page: opened by the top bar's button, "/" or ⌘K. */
+export function SearchDialog() {
   const ref = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
-  const [open, setOpen] = useState(inline)
+  const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
   const navigate = useNavigate()
@@ -64,14 +61,13 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
         show()
       }
     }
-    if (inline) { input.current?.focus(); return }
     window.addEventListener(OPEN_EVENT, show)
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener(OPEN_EVENT, show)
       window.removeEventListener('keydown', onKey)
     }
-  }, [inline])
+  }, [])
 
   // Close when the route changes (e.g. browser back while open).
   useEffect(() => {
@@ -95,37 +91,40 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
   const teamItems: Item[] = !term
     ? []
     : teams
-      .flatMap((r) => r.data ?? [])
-      .map((t) => ({ t, s: scoreTeam(t, term) }))
-      .filter((x) => x.s > 0)
-      .sort((a, b) => b.s - a.s || a.t.displayName.localeCompare(b.t.displayName))
-      .slice(0, 6)
+        .flatMap((r) => r.data ?? [])
+        .map((t) => ({ t, s: scoreTeam(t, term) }))
+        .filter((x) => x.s > 0)
+        .sort((a, b) => b.s - a.s || a.t.displayName.localeCompare(b.t.displayName))
+        .slice(0, 6)
         .map(({ t }) => ({ kind: 'team', key: `t-${t.league}-${t.id}`, league: t.league, id: t.id, abbr: t.abbr, name: t.displayName }))
 
-  const playersFresh = term.length >= 2 && players.data && debounced === term
-  const playerItems: Item[] =
-    term.length >= 2 && players.data
-      ? players.data.slice(0, 8).map((p) => ({
-          kind: 'player',
-          key: `p-${p.league}-${p.id}`,
-          league: p.league,
-          id: p.id,
-          name: p.name,
-          meta: [p.position, p.team ?? 'Free agent'].filter(Boolean).join(' · '),
-          headshot: p.headshot,
-        }))
-      : []
+  const searchable = term.length >= 2
+  const playerItems: Item[] = (searchable ? (players.data ?? []) : []).slice(0, 8).map((p) => ({
+    kind: 'player',
+    key: `p-${p.league}-${p.id}`,
+    league: p.league,
+    id: p.id,
+    name: p.name,
+    meta: [p.position, p.team ?? 'Free agent'].filter(Boolean).join(' · '),
+    headshot: p.headshot,
+  }))
 
   const favItems: Item[] = term
     ? []
     : favs.map((f) => ({ kind: 'team', key: `f-${f.league}-${f.id}`, league: f.league, id: f.id, abbr: f.abbr, name: f.name }))
 
   const items = term ? [...teamItems, ...playerItems] : favItems
-  const searching = term.length >= 2 && (debounced !== term || players.isFetching)
+  const searching = searchable && (debounced !== term || players.isFetching)
 
-  useEffect(() => {
-    setActive(0)
-  }, [term])
+  useEffect(() => setActive(0), [term])
+
+  let emptyMessage: string | undefined
+  if (!items.length) {
+    if (!term) emptyMessage = 'Search for a team or player. Teams you follow show up here.'
+    else if (!searchable) emptyMessage = 'Keep typing to search players.'
+    else if (searching) emptyMessage = 'Searching…'
+    else if (players.data) emptyMessage = `No teams or players match “${q.trim()}”.`
+  }
 
   const go = (i: Item | undefined) => {
     if (!i) return
@@ -184,7 +183,7 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
     )
 
   return (
-    <SearchContainer inline={inline}
+    <dialog
       ref={ref}
       aria-label="Search teams and players"
       onClose={() => {
@@ -194,7 +193,7 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
       onClick={(e) => {
         if (e.target === ref.current) close()
       }}
-      className={inline ? "mx-3 rounded-card bg-panel text-ink lg:mx-0" : "m-0 h-dvh p-0 max-h-none w-full max-w-none bg-ground text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm lg:mx-auto lg:mt-[12vh] lg:h-fit lg:max-h-[70vh] lg:w-[560px] lg:overflow-hidden lg:rounded-card lg:border lg:border-line-strong lg:bg-panel"}
+      className="m-0 h-dvh p-0 max-h-none w-full max-w-none bg-ground text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm lg:mx-auto lg:mt-[12vh] lg:h-fit lg:max-h-[70vh] lg:w-[560px] lg:overflow-hidden lg:rounded-card lg:border lg:border-line-strong lg:bg-panel"
     >
       <div className="flex h-full flex-col pt-safe lg:max-h-[70vh] lg:pt-0">
         <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
@@ -226,10 +225,10 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
               </button>
             )}
           </label>
-          <button type="button" onClick={close} className={inline ? "hidden" : "px-1 text-[15px] font-medium text-ink-soft hover:text-ink lg:hidden"}>
+          <button type="button" onClick={close} className="px-1 text-[15px] font-medium text-ink-soft hover:text-ink lg:hidden">
             Cancel
           </button>
-          <kbd className={inline ? "hidden" : "hidden rounded-md border border-line-strong px-1.5 font-sans text-[11px] text-ink-muted lg:block"}>esc</kbd>
+          <kbd className="hidden rounded-md border border-line-strong px-1.5 font-sans text-[11px] text-ink-muted lg:block">esc</kbd>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
@@ -239,21 +238,10 @@ export function SearchDialog({ inline = false }: { inline?: boolean }) {
             {section('Players', playerItems, searching && <span className="font-normal text-ink-muted">Searching…</span>)}
           </div>
 
-          {!term && !favs.length && (
-            <p className="px-3 py-6 text-center text-[14px] text-ink-soft">Search for a team or player. Teams you follow show up here.</p>
-          )}
-          {term.length === 1 && !teamItems.length && <p className="px-3 py-6 text-center text-[14px] text-ink-soft">Keep typing to search players.</p>}
-          {term.length >= 2 && !searching && playersFresh && !items.length && (
-            <p className="px-3 py-6 text-center text-[14px] text-ink-soft">No teams or players match “{q.trim()}”.</p>
-          )}
-          {term.length >= 2 && !playerItems.length && searching && !teamItems.length && (
-            <p className="px-3 py-6 text-center text-[14px] text-ink-muted">Searching…</p>
-          )}
+          {emptyMessage && <p className="px-3 py-6 text-center text-[14px] text-ink-soft">{emptyMessage}</p>}
           {players.isError && <p className="px-3 py-3 text-center text-[13px] text-ink-soft">Player search is unavailable right now. Team results still work.</p>}
         </div>
       </div>
-    </SearchContainer>
+    </dialog>
   )
 }
-
-const SearchContainer = ({ inline, children, ...props }: React.ComponentPropsWithRef<'dialog'> & { inline: boolean }) => inline ? <div className={props.className}>{children}</div> : <dialog {...props}>{children}</dialog>

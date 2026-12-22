@@ -12,8 +12,17 @@ export interface Favorite {
 const key = (g: Game) => `${g.league}:${g.id}`
 const day = (g: Game) => ymd(new Date(g.date))
 const priority = { in: 0, pre: 1, post: 2 }
-const byState = (a: Game, b: Game) => priority[a.state] - priority[b.state] || a.date.localeCompare(b.date)
+/** Live, then upcoming, then final; earliest first within each. */
+export const byState = (a: Game, b: Game) => priority[a.state] - priority[b.state] || a.date.localeCompare(b.date)
 const matches = (g: Game, t: Favorite) => g.league === t.league && (g.home.id === t.id || g.away.id === t.id)
+
+/** Today's games, plus the next day's once today's are all final. */
+function slate(games: Game[], today: string) {
+  const current = games.filter((g) => g.state === 'in' || day(g) === today)
+  const upcoming = games.filter((g) => g.state === 'pre' && day(g) > today).sort(byState)
+  const next = current.every((g) => g.state === 'post') ? upcoming.filter((g) => day(g) === day(upcoming[0])) : []
+  return [...current, ...next].sort(byState)
+}
 
 /** Scoreboards override schedule copies so live scores always win. */
 export function buildScoresFeed(board: Game[], schedules: Game[], teams: Favorite[], leagues: LeagueId[], today: string) {
@@ -34,19 +43,11 @@ export function buildScoresFeed(board: Game[], schedules: Game[], teams: Favorit
     }
   }
   const following = [...followed.values()].sort(byState)
-  const groups = leagues.map((league) => {
-    const eligible = games.filter((g) => g.league === league)
-    const current = eligible.filter((g) => g.state === 'in' || day(g) === today)
-    const nextDay = eligible.filter((g) => g.state === 'pre' && day(g) > today).sort(byState)[0]
-    const slate = current.some((g) => g.state !== 'post') || !nextDay
-      ? current
-      : [...current, ...eligible.filter((g) => g.state === 'pre' && day(g) === day(nextDay))]
-    return { league, games: slate.sort(byState) }
-  }).filter((g) => g.games.length).sort((a, b) => {
-    const aLive = a.games.some((g) => g.state === 'in')
-    const bLive = b.games.some((g) => g.state === 'in')
-    return Number(bLive) - Number(aLive) || byState(a.games[0], b.games[0])
-  })
+  // Each group's first game is its most current, so sorting by it puts live leagues first.
+  const groups = leagues
+    .map((league) => ({ league, games: slate(games.filter((g) => g.league === league), today) }))
+    .filter((g) => g.games.length)
+    .sort((a, b) => byState(a.games[0], b.games[0]))
   return { following, groups, unscheduled }
 }
 
@@ -56,7 +57,7 @@ export function buildScoresFeed(board: Game[], schedules: Game[], teams: Favorit
  */
 export function dayRefetchMs(date: string, today: string, games: Game[] | undefined): number | false {
   if (games?.some((g) => g.state === 'in')) return 15_000
-  if (date < today) return games && games.every((g) => g.state === 'post') ? false : 60_000
+  if (date < today) return games?.every((g) => g.state === 'post') ? false : 60_000
   return date === today ? 60_000 : 5 * 60_000
 }
 

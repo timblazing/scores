@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Star, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
 
@@ -28,23 +28,14 @@ function initials(name?: string) {
 
 export function Headshot({ src, alt, name, size = 40, className }: { src?: string; alt: string; name?: string; size?: number; className?: string }) {
   const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    setFailed(false)
-  }, [src])
-  const showImg = !!src && !failed
+  useEffect(() => setFailed(false), [src])
   return (
     <div
       className={clsx('grid shrink-0 place-items-center overflow-hidden rounded-full bg-selected ring-1 ring-inset ring-white/[0.07]', className)}
       style={{ width: size, height: size }}
     >
-      {showImg ? (
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          className="h-full w-full object-cover object-top"
-          onError={() => setFailed(true)}
-        />
+      {src && !failed ? (
+        <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover object-top" onError={() => setFailed(true)} />
       ) : (
         name && <span className="font-mono text-[10px] font-medium text-ink-muted select-none">{initials(name)}</span>
       )}
@@ -138,16 +129,23 @@ export function FavButton({ fav, className, size = 18 }: { fav: Favorite; classN
   )
 }
 
-/** Filled triangle beside a score, pointing at the team with the ball. `side` is which team it points at. */
-export function Possession({ side, className }: { side: 'left' | 'right'; className?: string }) {
+/** Marks a followed team beside its name. */
+export const FollowingStar = () => (
+  <span className="text-[9px] text-ink-soft" aria-label="Following">
+    ★
+  </span>
+)
+
+/** Marks a live game: glowing in game lists, pulsing on a page about one game. */
+export function LiveDot({ pulse, className = 'size-1.5' }: { pulse?: boolean; className?: string }) {
+  return <span aria-hidden className={clsx('shrink-0 rounded-full bg-live', pulse ? 'animate-pulse' : 'shadow-[0_0_8px_var(--color-live)]', className)} />
+}
+
+/** Filled triangle pointing at the team with the ball. */
+export function Possession({ point = 'left', className }: { point?: 'left' | 'right'; className?: string }) {
   return (
-    <svg
-      viewBox="0 0 6 8"
-      role="img"
-      aria-label="Has possession"
-      className={clsx('pointer-events-none absolute top-1/2 h-2 w-1.5 -translate-y-1/2 fill-current', side === 'left' ? 'left-full' : 'right-full', className)}
-    >
-      <path d={side === 'left' ? 'M0 4 6 0v8z' : 'M6 4 0 0v8z'} />
+    <svg viewBox="0 0 6 8" role="img" aria-label="Has possession" className={clsx('fill-current', className)}>
+      <path d={point === 'left' ? 'M0 4 6 0v8z' : 'M6 4 0 0v8z'} />
     </svg>
   )
 }
@@ -155,23 +153,21 @@ export function Possession({ side, className }: { side: 'left' | 'right'; classN
 export function Loading({ rows = 4 }: { rows?: number }) {
   return (
     <div className="space-y-2" aria-busy="true" aria-label="Loading">
-      {Array.from({ length: rows }).map((_, i) => (
+      {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="h-14 animate-pulse rounded-card bg-panel" />
       ))}
     </div>
   )
 }
 
-export function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) {
+export function ErrorState({ error, retry }: { error: unknown; retry: () => void }) {
   return (
     <div className="rounded-card border border-line bg-panel p-6 text-center">
       <p className="font-medium">Couldn't load this from ESPN.</p>
       <p className="mt-1 text-sm text-ink-soft">{error instanceof Error ? error.message : 'Check your connection and try again.'}</p>
-      {retry && (
-        <button onClick={retry} className="btn mt-4 h-[34px] rounded-control px-3.5 text-ui font-medium tracking-button">
-          Try again
-        </button>
-      )}
+      <button onClick={retry} className="btn mt-4 h-[34px] rounded-control px-3.5 text-ui font-medium tracking-button">
+        Try again
+      </button>
     </div>
   )
 }
@@ -195,11 +191,24 @@ export function SectionHeader({ title, action, live }: { title: ReactNode; actio
   return (
     <header className="flex items-center gap-3 px-4 lg:px-0">
       <h2 className="flex items-center gap-2 font-display text-section leading-heading font-medium tracking-display">
-        {live && <span className="size-2 self-center rounded-full bg-live shadow-[0_0_8px_var(--color-live)]" aria-hidden />}
+        {live && <LiveDot className="size-2" />}
         {title}
       </h2>
       {action && <div className="ml-auto text-ui font-medium text-ink-soft [&_a:hover]:text-ink [&_button:hover]:text-ink">{action}</div>}
     </header>
+  )
+}
+
+function StepButton({ label, icon: Icon, ...props }: { label: string; icon: LucideIcon; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className="grid size-[30px] shrink-0 place-items-center rounded-chip text-ink-soft hover:bg-selected hover:text-ink disabled:pointer-events-none disabled:opacity-30"
+      {...props}
+    >
+      <Icon size={16} />
+    </button>
   )
 }
 
@@ -210,8 +219,8 @@ export function PeriodStepper({
   onNext,
   canPrev = true,
   canNext = true,
-  prevLabel = 'Previous',
-  nextLabel = 'Next',
+  prevLabel,
+  nextLabel,
   reset,
 }: {
   label: ReactNode
@@ -219,32 +228,16 @@ export function PeriodStepper({
   onNext: () => void
   canPrev?: boolean
   canNext?: boolean
-  prevLabel?: string
-  nextLabel?: string
+  prevLabel: string
+  nextLabel: string
   reset?: { label: string; onClick: () => void }
 }) {
   return (
     <div className="flex items-center gap-2">
       <div className="inline-flex h-[34px] items-center gap-0.5 rounded-control bg-control px-0.5">
-        <button
-          type="button"
-          onClick={onPrev}
-          disabled={!canPrev}
-          aria-label={prevLabel}
-          className="grid size-[30px] shrink-0 place-items-center rounded-chip text-ink-soft hover:bg-selected hover:text-ink disabled:pointer-events-none disabled:opacity-30"
-        >
-          <ChevronLeft size={16} />
-        </button>
+        <StepButton onClick={onPrev} disabled={!canPrev} label={prevLabel} icon={ChevronLeft} />
         <span className="min-w-24 px-1.5 text-center text-ui font-medium tracking-ui whitespace-nowrap text-ink tnum select-none">{label}</span>
-        <button
-          type="button"
-          onClick={onNext}
-          disabled={!canNext}
-          aria-label={nextLabel}
-          className="grid size-[30px] shrink-0 place-items-center rounded-chip text-ink-soft hover:bg-selected hover:text-ink disabled:pointer-events-none disabled:opacity-30"
-        >
-          <ChevronRight size={16} />
-        </button>
+        <StepButton onClick={onNext} disabled={!canNext} label={nextLabel} icon={ChevronRight} />
       </div>
       {reset && (
         <button type="button" onClick={reset.onClick} className="btn h-[34px] rounded-control px-3.5 text-ui font-medium tracking-button">
@@ -256,11 +249,10 @@ export function PeriodStepper({
 }
 
 /**
- * Oversized, low-opacity team logo for team-color gradient headers. Bleeds off the
- * given edge and fades toward the content so it never competes with text.
+ * Oversized, faint team logo off the right edge of a team-colour header.
  * The parent must be `relative overflow-hidden`; content above it needs `relative`.
  */
-export function Watermark({ src, side = 'right' }: { src?: string; side?: 'left' | 'right' }) {
+export function Watermark({ src }: { src?: string }) {
   if (!src) return null
   return (
     <img
@@ -269,11 +261,7 @@ export function Watermark({ src, side = 'right' }: { src?: string; side?: 'left'
       aria-hidden
       draggable={false}
       onError={(e) => (e.currentTarget.style.display = 'none')}
-      className={clsx(
-        'pointer-events-none absolute top-1/2 size-[240px] -translate-y-1/2 object-contain opacity-[0.09] select-none sm:size-[320px]',
-        side === 'right' ? '-right-24 sm:-right-16' : '-left-24 sm:-left-16',
-      )}
-      style={{ maskImage: `linear-gradient(to ${side === 'right' ? 'left' : 'right'}, #000 30%, transparent 90%)` }}
+      className="pointer-events-none absolute top-1/2 -right-24 size-[240px] -translate-y-1/2 mask-[linear-gradient(to_left,#000_30%,transparent_90%)] object-contain opacity-[0.09] select-none sm:-right-16 sm:size-[320px]"
     />
   )
 }

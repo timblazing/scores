@@ -1,12 +1,10 @@
 import clsx from 'clsx'
 import { ChevronLeft, Search, Settings } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { LEAGUE_IDS, type LeagueId } from '@/lib/espn'
-import { SECTIONS, sectionPath, SPORT_NAMES, useSport, type Section } from '@/lib/sports'
+import { LEAGUE_IDS, LEAGUE_TITLES, LEAGUES, type LeagueId } from '@/lib/espn'
+import { SECTIONS, sectionPath, useSport, type Section } from '@/lib/sports'
 import { openSearch, SearchDialog } from './Search'
-
-export type { RouteHandle } from '@/lib/sports'
 
 export function Layout() {
   const { pathname } = useLocation()
@@ -61,7 +59,7 @@ function TopBar({ league }: { league?: LeagueId }) {
                   league === l ? 'bg-selected text-ink' : 'text-ink-soft hover:text-ink',
                 )}
               >
-                {SPORT_NAMES[l].short}
+                {LEAGUES[l].name}
               </Link>
             ))}
           </nav>
@@ -89,8 +87,8 @@ function TopBar({ league }: { league?: LeagueId }) {
 function SportHeader({ league, section }: { league: LeagueId; section: Section }) {
   return (
     <div className="px-4 pt-3 lg:px-0 lg:pt-10">
-      <h1 className="hidden font-display text-title leading-heading font-medium tracking-display lg:block">{SPORT_NAMES[league].long}</h1>
-      <nav aria-label={`${SPORT_NAMES[league].long} sections`} className="no-scrollbar -mx-4 flex gap-5 overflow-x-auto border-b border-line px-4 lg:mx-0 lg:mt-5 lg:gap-6 lg:px-0">
+      <h1 className="hidden font-display text-title leading-heading font-medium tracking-display lg:block">{LEAGUE_TITLES[league]}</h1>
+      <nav aria-label={`${LEAGUE_TITLES[league]} sections`} className="no-scrollbar -mx-4 flex gap-5 overflow-x-auto border-b border-line px-4 lg:mx-0 lg:mt-5 lg:gap-6 lg:px-0">
         {SECTIONS.map((s) => (
           <Link
             key={s.slug}
@@ -121,22 +119,12 @@ export function Back({ className }: { className?: string }) {
   )
 }
 
-/**
- * Desktop split view: a fixed-width list pane and a detail pane, each scrolling on its own
- * under the top bar. On phones only `list` renders, unless `mobile` says to show the detail.
- */
-export function SplitView({ list, detail, mobile = 'list' }: { list: React.ReactNode; detail: React.ReactNode; mobile?: 'list' | 'detail' }) {
+/** Desktop: a fixed-width list pane beside a detail pane, each scrolling on its own under the top bar. Phones get only the detail. */
+export function SplitView({ list, detail }: { list: ReactNode; detail: ReactNode }) {
   return (
     <div className="lg:grid lg:h-[calc(100dvh-var(--app-bar))] lg:grid-cols-[384px_1fr]">
-      <aside
-        className={clsx(
-          'thin-scrollbar lg:block lg:overflow-y-auto lg:border-r lg:border-line lg:bg-panel lg:pb-6',
-          mobile === 'list' ? 'block' : 'hidden',
-        )}
-      >
-        {list}
-      </aside>
-      <section className={clsx('thin-scrollbar min-w-0 lg:block lg:overflow-y-auto', mobile === 'detail' ? 'block' : 'hidden')}>{detail}</section>
+      <aside className="thin-scrollbar hidden lg:block lg:overflow-y-auto lg:border-r lg:border-line lg:bg-panel lg:pb-6">{list}</aside>
+      <section className="thin-scrollbar min-w-0 lg:overflow-y-auto">{detail}</section>
     </div>
   )
 }

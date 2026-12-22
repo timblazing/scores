@@ -2,7 +2,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 ## Shared code
 
-`src/lib/espn.ts`, `format.ts` and `scoresFeed.ts` re-export `../shared/` at the repo root, which the website uses too (`metro.config.js` adds it to Metro's watch folders). Change ESPN parsing and the score feed there, keep it free of React Native and browser imports, and check both clients: `pnpm build` at the root plus the native typecheck.
+`src/lib/espn.ts`, `football.ts`, `format.ts` and `scoresFeed.ts` re-export `../shared/` at the repo root, which the website uses too (`metro.config.js` adds it to Metro's watch folders). Change ESPN parsing and the score feed there, keep it free of React Native and browser imports, and check both clients: `pnpm build` at the root plus the native typecheck.
 
 ## Expo has changed — do not trust your training data
 

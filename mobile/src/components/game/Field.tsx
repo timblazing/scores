@@ -8,7 +8,8 @@ import type { Game, Side } from '@/lib/espn'
 import { readable } from '@/lib/format'
 import { Logo } from '../ui'
 import { colors } from '@/theme'
-import { playKind, spotX, type LiveDrive } from './football'
+import { spotX, type LiveDrive } from '@/lib/football'
+import { playKind } from './football'
 
 const AnimatedLine = Animated.createAnimatedComponent(Line)
 const AnimatedPath = Animated.createAnimatedComponent(Path)

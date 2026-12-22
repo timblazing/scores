@@ -5,9 +5,10 @@ import { getLeaders, type LeaderCategory, type LeagueId } from '@/lib/espn'
 import { useLeague } from '@/lib/sports'
 
 /** The categories worth a card, in order. Anything else the feed sends is left out. */
-export const LEADER_ORDER: Record<LeagueId, string[]> = {
-  nfl: ['passingYards', 'rushingYards', 'receivingYards', 'passingTouchdowns', 'rushingTouchdowns', 'receivingTouchdowns', 'receptions', 'totalTackles', 'sacks', 'interceptions'],
-  cfb: ['passingYards', 'rushingYards', 'receivingYards', 'passingTouchdowns', 'rushingTouchdowns', 'receivingTouchdowns', 'receptions', 'totalTackles', 'sacks', 'interceptions'],
+const FOOTBALL = ['passingYards', 'rushingYards', 'receivingYards', 'passingTouchdowns', 'rushingTouchdowns', 'receivingTouchdowns', 'receptions', 'totalTackles', 'sacks', 'interceptions']
+const LEADER_ORDER: Record<LeagueId, string[]> = {
+  nfl: FOOTBALL,
+  cfb: FOOTBALL,
   nba: ['pointsPerGame', 'reboundsPerGame', 'assistsPerGame', 'stealsPerGame', 'blocksPerGame', 'fieldGoalPercentage', '3PointPct', 'freeThrowPct'],
 }
 
@@ -16,18 +17,16 @@ export function StatsPage() {
   const q = useQuery({ queryKey: ['leaders', league], queryFn: () => getLeaders(league), staleTime: 30 * 60_000 })
   const cats = q.data ? LEADER_ORDER[league].map((n) => q.data.find((c) => c.name === n)).filter((c): c is LeaderCategory => !!c?.leaders.length) : []
   return (
-    <div>
-      <div className="px-3 pt-4 lg:px-0 lg:pt-6">
-        {q.isPending && <Loading rows={6} />}
-        {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
-        {q.data && (
-          <div className="grid gap-4 md:grid-cols-2">
-            {cats.map((c) => (
-              <Category key={c.name} cat={c} league={league} />
-            ))}
-          </div>
-        )}
-      </div>
+    <div className="px-3 pt-4 lg:px-0 lg:pt-6">
+      {q.isPending && <Loading rows={6} />}
+      {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
+      {q.data && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {cats.map((c) => (
+            <Category key={c.name} cat={c} league={league} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

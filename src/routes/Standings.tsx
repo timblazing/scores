@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { ErrorState, Loading, Logo, Segmented } from '@/components/ui'
-import { getStandings, type LeagueId, type StandingGroup, type StandingRow } from '@/lib/espn'
+import { ErrorState, FollowingStar, Loading, Logo, Segmented } from '@/components/ui'
+import { getStandings, sortRows, type LeagueId, type StandingGroup, type StandingRow } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { useLeague } from '@/lib/sports'
 
@@ -82,14 +82,10 @@ function Standings({ league }: { league: LeagueId }) {
 }
 
 function Seeds({ conf, league }: { conf: StandingGroup; league: LeagueId }) {
-  const rows = conf.groups
-    .flatMap((g) => g.rows)
-    .sort((a, b) => Number(a.stats.playoffSeed ?? 99) - Number(b.stats.playoffSeed ?? 99) || Number(b.stats.winPercent ?? 0) - Number(a.stats.winPercent ?? 0))
-  return <Table rows={rows} league={league} cut={7} />
+  return <Table rows={sortRows(conf.groups.flatMap((g) => g.rows))} league={league} cut={7} />
 }
 
-function Conference({ conf, league }: { conf?: StandingGroup; league: LeagueId }) {
-  if (!conf) return null
+function Conference({ conf, league }: { conf: StandingGroup; league: LeagueId }) {
   return (
     <div className="space-y-8">
       {conf.groups.map((g) => (
@@ -102,6 +98,7 @@ function Conference({ conf, league }: { conf?: StandingGroup; league: LeagueId }
   )
 }
 
+/** `cut`: how many teams sit above the dashed playoff line. */
 function Table({ rows, league, cut }: { rows: StandingRow[]; league: LeagueId; cut?: number }) {
   const { isFav } = useFavorites()
   const cols = COLS[league]
@@ -120,14 +117,13 @@ function Table({ rows, league, cut }: { rows: StandingRow[]; league: LeagueId; c
         </thead>
         <tbody>
           {rows.map((r, i) => {
-            const line = cut != null && i === cut
             const diff = Number(r.stats.differential)
             return (
               <tr
                 key={r.team.id}
                 className={clsx(
                   'border-t hover:bg-panel/80 last:border-b last:border-b-line',
-                  line ? 'border-dashed border-t-[#4a4a4a]' : 'border-t-line',
+                  i === cut ? 'border-dashed border-t-ink-faint' : 'border-t-line',
                 )}
               >
                 <td className="py-2.5 pl-1">
@@ -138,7 +134,7 @@ function Table({ rows, league, cut }: { rows: StandingRow[]; league: LeagueId; c
                       <span className="sm:hidden">{r.team.abbr}</span>
                       <span className="hidden sm:inline">{r.team.name}</span>
                     </span>
-                    {isFav(league, r.team.id) && <span className="text-[9px] text-ink-soft">★</span>}
+                    {isFav(league, r.team.id) && <FollowingStar />}
                     {r.stats.clincher && <span className="rounded bg-good/15 px-1 font-mono text-[10px] text-good">{r.stats.clincher}</span>}
                   </Link>
                 </td>

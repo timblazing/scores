@@ -11,7 +11,7 @@ import { readable, time } from '@/lib/format'
 import { Logo, Text } from '../ui'
 import { colors } from '@/theme'
 import { MiniField } from './Field'
-import type { LiveDrive } from './football'
+import type { LiveDrive } from '@/lib/football'
 
 const DIM = 'rgba(245,245,245,0.65)'
 

@@ -1,39 +1,21 @@
-import { useSyncExternalStore } from 'react'
 import { LEAGUE_IDS, type LeagueId } from './espn'
+import { createStore } from './store'
+
 interface Settings {
+  /** Leagues shown on Home, in LEAGUE_IDS order. Never empty. */
   leagues: LeagueId[]
 }
-const KEY = 'scores.settings.v1'
-const listeners = new Set<() => void>()
-const read = (): Settings => {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-    const leagues = LEAGUE_IDS.filter((l) => s.leagues?.includes(l))
-    return {
-      leagues: leagues.length ? leagues : LEAGUE_IDS,
-    }
-  } catch {
-    return { leagues: LEAGUE_IDS }
-  }
+
+const store = createStore('scores.settings.v1', (saved): Settings => {
+  const picked = (saved as Partial<Settings> | null)?.leagues
+  const leagues = LEAGUE_IDS.filter((l) => picked?.includes(l))
+  return { leagues: leagues.length ? leagues : LEAGUE_IDS }
+})
+
+export function toggleLeague(league: LeagueId) {
+  const { leagues } = store.get()
+  const next = LEAGUE_IDS.filter((l) => (l === league ? !leagues.includes(l) : leagues.includes(l)))
+  if (next.length) store.set({ leagues: next })
 }
-let cache = read()
-function set(patch: Partial<Settings>) {
-  cache = { ...cache, ...patch }
-  localStorage.setItem(KEY, JSON.stringify(cache))
-  listeners.forEach((l) => l())
-}
-export function toggleLeague(l: LeagueId) {
-  const next = cache.leagues.includes(l)
-    ? cache.leagues.filter((x) => x !== l)
-    : [...cache.leagues, l]
-  if (next.length) set({ leagues: next })
-}
-export function useSettings() {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l)
-      return () => listeners.delete(l)
-    },
-    () => cache,
-  )
-}
+
+export const useSettings = store.use
