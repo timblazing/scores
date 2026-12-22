@@ -30,7 +30,10 @@ jobs:
         working-directory: mobile
         run: npm ci
       - name: Build
-        run: mobile/scripts/publish-ipa.sh build
+        run: |
+          # The app hides the features that need these keys, so a release without them would quietly lose them.
+          [[ -n "$EXPO_PUBLIC_PROPLINE_KEY" && -n "$EXPO_PUBLIC_ROSTERAUDIT_KEY" ]] || { echo "The fantasy API keys aren't set." >&2; exit 1; }
+          mobile/scripts/publish-ipa.sh build
         env:
           # The environment allows only main, and main may move while this waits for a machine.
           SCORES_PUBLISH_ANY: '1'
