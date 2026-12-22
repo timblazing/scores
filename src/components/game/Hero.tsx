@@ -14,7 +14,7 @@ export function Hero({ game, drive }: { game: Game; drive?: LiveDrive }) {
   return (
     <section
       className={clsx(
-        'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 rounded-card border bg-panel px-4 py-5 sm:gap-8 sm:px-8 sm:py-7',
+        'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-card border bg-panel px-4 py-5 sm:gap-8 sm:px-8 sm:py-7',
         game.state === 'in' ? 'live-card' : 'border-line',
       )}
     >
@@ -31,7 +31,7 @@ function TeamSide({ side, game, hasBall, right }: { side: Side; game: Game; hasB
   return (
     <div className={clsx('flex min-w-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-2.5 xl:flex-nowrap xl:gap-x-5', right && 'flex-row-reverse')}>
       <Link to={team} className="shrink-0" tabIndex={-1} aria-hidden>
-        <Logo src={side.logo} alt="" size={96} className={clsx('!size-12 sm:!size-20 xl:!size-24', lost && 'opacity-50')} />
+        <Logo src={side.logo} alt="" size={96} className={clsx('!size-11 sm:!size-20 xl:!size-24', lost && 'opacity-50')} />
       </Link>
       <div className={clsx('min-w-0 max-xl:order-last max-xl:w-full xl:flex-1', right && 'text-right')}>
         <div className={clsx('flex min-w-0 items-center gap-1', right && 'flex-row-reverse')}>
@@ -44,7 +44,7 @@ function TeamSide({ side, game, hasBall, right }: { side: Side; game: Game; hasB
         {game.state !== 'in' && <div className="mt-0.5 font-mono text-[12px] text-ink-muted tnum sm:text-[14px]">{side.record}</div>}
       </div>
       {game.state !== 'pre' && (
-        <span className={clsx('score relative text-[32px] tracking-display sm:text-[56px]', lost ? 'text-ink-soft' : 'text-ink')}>
+        <span className={clsx('score relative text-[28px] tracking-display sm:text-[56px]', lost ? 'text-ink-soft' : 'text-ink')}>
           {side.score}
           {hasBall && (
             <Possession point={right ? 'right' : 'left'} className={clsx('pointer-events-none absolute top-1/2 h-2 w-1.5 -translate-y-1/2 sm:h-2.5 sm:w-2', right ? 'right-full mr-1 sm:mr-2' : 'left-full ml-1 sm:ml-2')} />
@@ -60,7 +60,7 @@ function Middle({ game, drive }: { game: Game; drive?: LiveDrive }) {
   const { state, odds, broadcast } = game
   const down = drive?.down ?? game.situation?.downDistance
   return (
-    <div className={clsx('text-center sm:min-w-[132px]', state !== 'pre' && 'flex flex-col justify-center max-xl:min-h-12 max-xl:self-start sm:max-xl:min-h-20')}>
+    <div className={clsx('text-center sm:min-w-[132px]', state !== 'pre' && 'flex flex-col justify-center max-xl:min-h-11 max-xl:self-start max-sm:max-w-[84px] sm:max-xl:min-h-20')}>
       {state === 'in' && (
         <>
           <div className="font-mono text-[12px] font-medium text-live sm:text-[16px]">{liveClock(game)}</div>
