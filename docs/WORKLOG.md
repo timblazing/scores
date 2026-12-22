@@ -4,7 +4,9 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 26, 2026-12-22.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 27, 2026-12-22.
+
+**Session 27, website polish (iOS unchanged):** Geist and Geist Mono replace Outfit, Inter and JetBrains Mono. The app bar is a flat full-width strip with a centred sport switcher. Home is today only, with no title or day stepper. Dates read "Sun, Dec 27" everywhere except dense tables. Card scores are 20px. Live dots are gone; live games get a blue, softly glowing outline. The game page opens straight on a matchup card that fills its width (no back, league link or share). `DESIGN.md` and the Doop canvas match.
 
 **Session 26, code cleanup:** Went through the website, Worker, shared code and iOS app to remove duplicated, dead and overcomplicated code. Website and shared code: PR #57, live. iOS: 1.4.3 (build 13). On the phone it should look the same except: live marks sit on soft blue instead of red, the Game and Fantasy tabs share one style, Picks uses the native Active / History switch, and some greys moved to the design tokens. Fixed: Team pages no longer download the same data twice or keep extra copies after a refresh, and Picks no longer redraws the whole screen every second. Live marks are confirmed blue on the phone. **Owner checks left:** Team pull-to-refresh, Picks (switch, "Tracking delayed"), all three Fantasy tabs plus a matchup and a player page, and saved teams, leagues and settings still there after updating. The website's live football field fix was checked with a finished game replayed as live, not during a real one.
 

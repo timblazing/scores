@@ -82,6 +82,7 @@ export function GameInfo({ raw, game }: { raw: Any; game: Game }) {
   const where = [v?.address?.city, v?.address?.state].filter(Boolean).join(', ')
   const officials = (gi.officials ?? []).map((o: Any) => o.displayName).filter(Boolean)
   const items = [
+    ['Event', game.note],
     ['Date', dateTime(game.date)],
     ['Venue', v?.fullName ? `${v.fullName}${where ? `, ${where}` : ''}` : undefined],
     ['TV', game.broadcast],

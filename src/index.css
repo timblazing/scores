@@ -1,23 +1,17 @@
 @import 'tailwindcss';
 
-/* Variable fonts, Latin subset. Inter keeps its stylistic sets (cv05, cv11, ss03, ss07). */
+/* Variable fonts, Latin subset. */
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Geist';
   font-weight: 100 900;
   font-display: swap;
-  src: url('./assets/fonts/inter-var.woff2') format('woff2');
+  src: url('./assets/fonts/geist-var.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Outfit';
+  font-family: 'Geist Mono';
   font-weight: 100 900;
   font-display: swap;
-  src: url('./assets/fonts/outfit-var.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-weight: 100 800;
-  font-display: swap;
-  src: url('./assets/fonts/jetbrains-mono-var.woff2') format('woff2');
+  src: url('./assets/fonts/geist-mono-var.woff2') format('woff2');
 }
 
 /* Tokens from the Scores design system canvas (https://doop.design/c/QxslUxzSDu), names kept
@@ -46,11 +40,11 @@
   --color-warn: #f7b95c;
   --color-bad: #ff5a4f;
 
-  --font-display: 'Outfit', system-ui, sans-serif;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-display: 'Geist', system-ui, sans-serif;
+  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  /* Type scale. Product pages stop at title (32); heading and display are for marketing only. */
+  /* Type scale. Product pages stop at title (24); heading and display are for marketing only. */
   --text-caption: 12px;
   --text-label: 13px;
   --text-ui: 14px;
@@ -58,7 +52,7 @@
   --text-body--line-height: 22px;
   --text-lead: 18px;
   --text-section: 20px;
-  --text-score: 28px;
+  --text-score: 20px;
   --text-title: 24px;
   --text-heading: 44px;
   --text-display: 54px;
@@ -82,13 +76,13 @@
   --shadow-pop: 0 12px 32px -4px rgb(0 0 0 / 0.7), 0 0 0 1px var(--color-line-strong);
 }
 
-/* The top bar's height (floating island + top/bottom inset). */
+/* The top bar's height. */
 :root {
-  --app-bar: 64px;
+  --app-bar: 56px;
 }
 @media (min-width: 1024px) {
   :root {
-    --app-bar: 80px;
+    --app-bar: 64px;
   }
 }
 
@@ -97,7 +91,6 @@
     background: var(--color-ground);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: 'cv05', 'cv11', 'ss03', 'ss07';
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     color-scheme: dark;
@@ -137,13 +130,37 @@
   }
 }
 
-/* Scores and other big numbers: Outfit with tabular figures. */
+/* Scores and other big numbers: Geist 500. Proportional figures: the tabular 1 has a slab foot. */
 @utility score {
   font-family: var(--font-display);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1;
+}
+
+/* A live game's card: a blue border with a soft glow that slowly breathes. */
+@utility live-card {
+  position: relative;
+  border-color: color-mix(in srgb, var(--color-live) 70%, transparent);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow: 0 0 16px -2px color-mix(in srgb, var(--color-live) 55%, transparent);
+    pointer-events: none;
+    animation: live-glow 3s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+    }
+  }
+}
+@keyframes live-glow {
+  from {
+    opacity: 0.35;
+  }
 }
 
 @utility no-scrollbar {

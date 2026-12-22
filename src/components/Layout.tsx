@@ -14,7 +14,7 @@ export function Layout() {
   }, [pathname])
   return (
     <div className="min-h-dvh pt-safe">
-      <div className="fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-ground" aria-hidden />
+      <div className="fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-raised" aria-hidden />
       <TopBar league={league} />
       <main className={clsx('pb-[calc(32px+env(safe-area-inset-bottom))]', split ? 'lg:pb-0' : 'mx-auto max-w-page lg:px-10 lg:pb-[120px]')}>
         {league && section && <SportHeader league={league} section={section} />}
@@ -38,45 +38,43 @@ function ScoreboardMark({ className }: { className?: string }) {
   )
 }
 
-/** The app bar: a floating panel with the wordmark, sport pills, search and settings. */
+/** The app bar: a flat full-width strip with the wordmark, the sport switcher in the middle, then search and settings. */
 function TopBar({ league }: { league?: LeagueId }) {
   return (
-    <header className="sticky top-[env(safe-area-inset-top)] z-40 flex h-(--app-bar) items-center bg-ground/85 backdrop-blur-md">
-      <div className="mx-auto w-full max-w-page px-3 lg:px-10">
-        <div className="flex h-[52px] items-center gap-2.5 rounded-card border border-line bg-panel pr-2 pl-3.5 lg:h-14 lg:gap-5 lg:rounded-frame lg:pr-3 lg:pl-[18px]">
-          <Link to="/" aria-label="Scores home" className="-m-1 flex shrink-0 items-center gap-2 rounded-control p-1 font-display text-[19px] font-medium tracking-display">
-            <ScoreboardMark className="h-[15px] w-[17px] shrink-0 text-ink" />
-            <span className="hidden lg:inline">Scores</span>
-          </Link>
-          <nav aria-label="Sports" className="flex gap-0.5 lg:gap-1">
-            {LEAGUE_IDS.map((l) => (
-              <Link
-                key={l}
-                to={`/${l}`}
-                aria-current={league === l ? 'page' : undefined}
-                className={clsx(
-                  'flex h-8 items-center rounded-control px-3 text-ui font-medium tracking-ui',
-                  league === l ? 'bg-selected text-ink' : 'text-ink-soft hover:text-ink',
-                )}
-              >
-                {LEAGUES[l].name}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-1">
-            <button
-              onClick={openSearch}
-              aria-label="Search"
-              aria-keyshortcuts="/ Meta+K Control+K"
-              title="Search (/)"
-              className={clsx(iconButton, 'text-ink-soft hover:text-ink')}
+    <header className="sticky top-[env(safe-area-inset-top)] z-40 h-(--app-bar) border-b border-line bg-raised">
+      <div className="mx-auto grid h-full max-w-page grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 lg:px-10">
+        <Link to="/" aria-label="Scores home" className="-m-1 flex items-center gap-2 justify-self-start rounded-control p-1 font-display text-lead font-semibold tracking-lead">
+          <ScoreboardMark className="h-[18px] w-5 shrink-0" />
+          <span className="hidden sm:inline">Scores</span>
+        </Link>
+        <nav aria-label="Sports" className="flex gap-0.5 rounded-[calc(var(--radius-control)+2px)] border border-line-strong bg-panel p-0.5">
+          {LEAGUE_IDS.map((l) => (
+            <Link
+              key={l}
+              to={`/${l}`}
+              aria-current={league === l ? 'page' : undefined}
+              className={clsx(
+                'flex h-8 items-center rounded-control px-3.5 text-ui font-medium tracking-ui',
+                league === l ? 'bg-selected text-ink' : 'text-ink-soft hover:text-ink',
+              )}
             >
-              <Search size={17} strokeWidth={1.75} />
-            </button>
-            <NavLink to="/settings" aria-label="Settings" title="Settings" className={({ isActive }) => clsx(iconButton, isActive ? 'text-ink' : 'text-ink-soft hover:text-ink')}>
-              <Settings size={17} strokeWidth={1.75} />
-            </NavLink>
-          </div>
+              {LEAGUES[l].name}
+            </Link>
+          ))}
+        </nav>
+        <div className="-mr-2 flex items-center gap-1 justify-self-end">
+          <button
+            onClick={openSearch}
+            aria-label="Search"
+            aria-keyshortcuts="/ Meta+K Control+K"
+            title="Search (/)"
+            className={clsx(iconButton, 'text-ink-soft hover:text-ink')}
+          >
+            <Search size={18} strokeWidth={1.75} />
+          </button>
+          <NavLink to="/settings" aria-label="Settings" title="Settings" className={({ isActive }) => clsx(iconButton, isActive ? 'text-ink' : 'text-ink-soft hover:text-ink')}>
+            <Settings size={18} strokeWidth={1.75} />
+          </NavLink>
         </div>
       </div>
     </header>

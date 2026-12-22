@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Check, Share } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { BoxScore } from '@/components/game/BoxScore'
 import { Leaders, TeamStatsCompare } from '@/components/game/Compare'
 import { CurrentDrive, Field } from '@/components/game/Field'
@@ -12,9 +11,8 @@ import { Matchup, OddsCard } from '@/components/game/Odds'
 import { Plays } from '@/components/game/Plays'
 import { GameInfo, LineScore, ScoringSummary } from '@/components/game/Summary'
 import { WinChart } from '@/components/game/WinChart'
-import { Back } from '@/components/Layout'
 import { ErrorState, Tabs } from '@/components/ui'
-import { getSummary, LEAGUES, type Game, type LeagueId } from '@/lib/espn'
+import { getSummary, type Game, type LeagueId } from '@/lib/espn'
 import { liveDrive, type LiveDrive } from '@/lib/football'
 
 type Any = any
@@ -33,9 +31,8 @@ export function GamePage() {
 
   if (q.isPending)
     return (
-      <div className={clsx('space-y-4 py-4 lg:py-6', pad)} aria-busy="true" aria-label="Loading">
-        <div className="h-8 w-64 animate-pulse rounded bg-panel" />
-        <div className="h-36 animate-pulse rounded-card bg-panel" />
+      <div className={clsx('space-y-3 py-3 lg:space-y-4 lg:py-6', pad)} aria-busy="true" aria-label="Loading">
+        <div className="h-[142px] animate-pulse rounded-card bg-panel" />
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="h-72 animate-pulse rounded-card bg-panel" />
           <div className="h-72 animate-pulse rounded-card bg-panel" />
@@ -62,7 +59,6 @@ export function GamePage() {
   return (
     <div className="pb-8 lg:pt-6">
       <div className={clsx('space-y-3 pt-3 lg:space-y-4 lg:pt-0', pad)}>
-        <Meta game={game} />
         <Hero game={game} drive={drive} />
         {drive && <Field game={game} drive={drive} />}
       </div>
@@ -131,39 +127,5 @@ function Gamecast({ raw, game, drive }: { raw: Any; game: Game; drive?: LiveDriv
         </>
       }
     />
-  )
-}
-
-/** Back on phones, the league and any game note, and Share. */
-function Meta({ game }: { game: Game }) {
-  return (
-    <div className="flex items-center gap-2">
-      <Back className="size-8 lg:hidden" />
-      <Link to={`/${game.league}`} className="min-w-0 flex-1 truncate text-[13px] text-ink-soft hover:text-ink">
-        {[LEAGUES[game.league].name, game.note].filter(Boolean).join(' · ')}
-      </Link>
-      <ShareButton game={game} />
-    </div>
-  )
-}
-
-function ShareButton({ game }: { game: Game }) {
-  const [copied, setCopied] = useState(false)
-  const share = async () => {
-    const url = `${location.origin}/${game.league}/game/${game.id}`
-    const title = `${game.away.abbr} at ${game.home.abbr}`
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) return navigator.share({ title, url }).catch(() => {})
-    await navigator.clipboard.writeText(url)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
-  }
-  return (
-    <button
-      onClick={share}
-      aria-label={copied ? 'Link copied' : 'Share game'}
-      className="grid size-8 shrink-0 place-items-center rounded-control text-ink-soft hover:bg-hover hover:text-ink"
-    >
-      {copied ? <Check size={15} /> : <Share size={15} />}
-    </button>
   )
 }
