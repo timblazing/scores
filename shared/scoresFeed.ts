@@ -1,4 +1,4 @@
-import type { Game, LeagueId } from './espn'
+import { awayChance, type Game, type LeagueId, type Side } from './espn'
 import { ymd } from './format'
 
 /** A followed team. Each client stores the list itself (localStorage on the web, SQLite on iOS). */
@@ -15,6 +15,27 @@ const priority = { in: 0, pre: 1, post: 2 }
 /** Live, then upcoming, then final; earliest first within each. */
 export const byState = (a: Game, b: Game) => priority[a.state] - priority[b.state] || a.date.localeCompare(b.date)
 const matches = (g: Game, t: Favorite) => g.league === t.league && (g.home.id === t.id || g.away.id === t.id)
+export const follows = (g: Game, side: Side, teams: Favorite[]) => teams.some((t) => t.league === g.league && t.id === side.id)
+
+/** How far a game is from even, 0 to 0.5. Unknown counts as one-sided. */
+const lopsided = (g: Game) => Math.abs((awayChance(g) ?? 0) - 0.5)
+const byCloseness = (a: Game, b: Game) => lopsided(a) - lopsided(b) || a.date.localeCompare(b.date)
+
+/** The game at the top of Home or a sport (`DESIGN.md`, "The top spot"). `today` is a local YYYYMMDD. */
+export function topGame(games: Game[], teams: Favorite[], today: string): Game | undefined {
+  const followed = games.filter((g) => teams.some((t) => matches(g, t)))
+  const live = (list: Game[]) => list.filter((g) => g.state === 'in').sort(byCloseness)[0]
+  const upcoming = games.filter((g) => g.state === 'pre').sort((a, b) => a.date.localeCompare(b.date))
+  // Postponed and cancelled games are also "post".
+  const finals = games.filter((g) => g.state === 'post' && /^final/i.test(g.detail)).sort((a, b) => b.date.localeCompare(a.date))
+  return (
+    live(followed) ??
+    followed.filter((g) => g.state === 'pre' && day(g) === today).sort(byCloseness)[0] ??
+    live(games) ??
+    upcoming[0] ??
+    finals[0]
+  )
+}
 
 /** Today's games, plus the next day's once today's are all final. */
 function slate(games: Game[], today: string) {
