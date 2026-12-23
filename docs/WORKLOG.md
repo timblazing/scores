@@ -4,7 +4,9 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 27, 2026-12-22.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 28, 2026-12-23.
+
+**Session 28, new design system (nothing live changed):** The owner chose "Sky": a dithered band of team colour at the top of every page whose seam is the win chance, ticket-stub type, flat lists, no cards. `DESIGN.md` is rewritten, every website and app screen is mocked up in `docs/mockups/sky/`, and it's on a new Doop canvas (https://doop.design/c/DSaFvbemQ0). **Next:** build and ship it, issue #62, in four PRs. Not proven: the sky on an iPhone, and ESPN's win chance on the NFL and NBA score feeds (confirmed for live college football).
 
 **Session 27, website polish (iOS unchanged):** Geist and Geist Mono replace Outfit, Inter and JetBrains Mono. The app bar is a flat full-width strip with a centred sport switcher. Home is today only, with no title or day stepper. Dates read "Sun, Dec 27" everywhere except dense tables. Card scores are 20px. Live dots are gone; live games get a blue, softly glowing outline. The game page opens straight on a matchup card that fills its width (no back, league link or share). `DESIGN.md` and the Doop canvas match.
 

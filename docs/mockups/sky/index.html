@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Scores, the Sky system</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Sofia+Sans+Extra+Condensed:wght@900&display=block"><link rel="stylesheet" href="screens.css"></head><body>
+<script src="data.js"></script><script src="pair.js"></script><script src="components.js"></script><script src="screens.js"></script>
+<script>{/* ?s=<screen id>; no id lists them */
+const id=new URLSearchParams(location.search).get('s'),s=SCREENS.find(x=>x.id===id),st=document.createElement('style');
+st.textContent=':root{'+TOKENS.map(t=>`${t[0]}:${t[2]}`).join(';')+'}'+COMPONENTS.map(c=>c.css).join('');document.head.append(st);
+if(!s){document.body.style.padding='40px';document.body.innerHTML=SCREENS.map(x=>`<p><a href="?s=${x.id}">${x.name}, ${x.w}px</a></p>`).join('')}else{
+document.body.className=s.w<500?'ph':'desk';document.body.innerHTML=s.html;document.body.style.minHeight=(s.w<500?852:860)+'px';
+let e;while(e=[...document.querySelectorAll('doop-use')].find(x=>!x.querySelector('doop-use'))){const c=COMPONENTS.find(c=>c.name===e.getAttribute('component')),t=document.createElement('template');t.innerHTML=c.html;const r=t.content.firstElementChild;
+for(const p of c.props)if(p.type==='enum')r.dataset[p.name]=e.getAttribute(p.name)??p.default;
+r.querySelectorAll('[data-doop-prop]').forEach(n=>{const v=e.getAttribute(n.dataset.doopProp);if(v!==null)n.tagName==='IMG'?n.src=v:n.textContent=v});const sl=r.querySelector('[data-doop-slot]');if(sl)sl.replaceChildren(...e.childNodes);e.replaceWith(r)}
+const d=document.createElement('script');d.src='dither.js';document.body.append(d);document.fonts.ready.then(()=>window.drawSky?.())}}</script></body></html>
