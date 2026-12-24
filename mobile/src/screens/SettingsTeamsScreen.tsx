@@ -1,19 +1,17 @@
-import { Stack } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView } from 'react-native'
+import { Page } from '@/components/Page'
+import { SearchField } from '@/components/SearchField'
 import { TeamPicker } from '@/components/TeamPicker'
 import { useSettings } from '@/lib/settings'
+import { useFollowingSky } from '@/lib/skies'
 
 export default function SettingsTeamsScreen() {
   const { leagues } = useSettings()
   const [q, setQ] = useState('')
   return (
-    <>
-      <Stack.Title>Following</Stack.Title>
-      <Stack.SearchBar placement="automatic" placeholder="Search teams" autoCapitalize="none" onChangeText={(e) => setQ(e.nativeEvent.text)} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 60, gap: 12 }}>
-        <TeamPicker leagues={leagues} query={q} />
-      </ScrollView>
-    </>
+    <Page sky={useFollowingSky()} bar keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <SearchField value={q} onChange={setQ} label="Search teams" />
+      <TeamPicker leagues={leagues} query={q} />
+    </Page>
   )
 }

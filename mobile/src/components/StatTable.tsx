@@ -1,97 +1,108 @@
-import { Link } from 'expo-router'
+import { Link, type Href } from 'expo-router'
 import type { ReactNode } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
-import { colors } from '@/theme'
-import { Text } from './ui'
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
+import Svg, { Line } from 'react-native-svg'
+import { colors, GUTTER, sizes } from '@/theme'
+import { Muted, Text } from './ui'
 
 export interface TableRow {
   key: string
-  /** Fixed first column content. */
+  /** The fixed first column: a name, or anything else. */
   left: ReactNode
+  /** Quiet text after the name. */
+  tag?: string
   cells: (string | undefined)[]
-  href?: string
+  /** Colours a cell. */
+  tones?: (string | undefined)[]
+  href?: Href
   /** Replaces the cells with a single muted note. */
   note?: string
   bold?: boolean
+  /** A dashed line under the row: where the playoffs cut off. */
+  cut?: boolean
 }
 
-const ROW_H = 40
-const HEAD_H = 28
+const HEAD = 34
+
+/** iOS can't dash one side of a border. */
+const Dashes = () => (
+  <Svg width="100%" height={2} style={{ position: 'absolute', top: -1, left: 0, right: 0 }}>
+    <Line x1="0" y1="1" x2="100%" y2="1" stroke={colors.mute} strokeWidth={2} strokeDasharray="6 4" />
+  </Svg>
+)
 
 /**
- * Table with a fixed first column and horizontally scrolling stat columns.
- * Rows have a fixed height so both panes stay aligned.
+ * A table whose first column stays put while the stat columns scroll sideways when they don't fit.
+ * When they do, the first column takes the room that's left. Rows have a fixed height so both halves stay aligned.
  */
-export function StatTable({
-  headLeft,
-  headers,
-  rows,
-  leftWidth = 128,
-  boldCols = [],
-  minCol = 38,
-}: {
-  headLeft?: ReactNode
-  headers: string[]
-  rows: TableRow[]
-  leftWidth?: number
-  boldCols?: number[]
-  minCol?: number
-}) {
-  const widths = headers.map((h, i) => {
-    const longest = Math.max(h.length, ...rows.map((r) => (r.cells[i] ?? '').length))
-    return Math.max(minCol, longest * 8 + 18)
-  })
-  const wrap = (r: TableRow, child: ReactNode) =>
-    r.href ? (
+export function StatTable({ headLeft, headers, rows, rowHeight = 36, minLeft = 128, boldCols = [] }: { headLeft?: string; headers: string[]; rows: TableRow[]; rowHeight?: number; minLeft?: number; boldCols?: number[] }) {
+  // Digits in the text font are about 8.4 wide at this size.
+  const widths = headers.map((h, i) => Math.max(h.length * 9.5, ...rows.map((r) => (r.cells[i] ?? '–').length * 8.4)) + 14)
+  const page = useWindowDimensions().width - 2 * GUTTER
+  const left = Math.max(minLeft, Math.floor(page - widths.reduce((a, b) => a + b, 0)))
+  const half = (r: TableRow, i: number, child: ReactNode) => {
+    const row = (
+      <View style={{ height: rowHeight, justifyContent: 'center', borderTopWidth: 1, borderTopColor: colors.line }}>
+        {i > 0 && rows[i - 1].cut ? <Dashes /> : null}
+        {child}
+      </View>
+    )
+    return r.href ? (
       <Link key={r.key} href={r.href} asChild>
-        <Pressable>{child}</Pressable>
+        <Pressable>{row}</Pressable>
       </Link>
     ) : (
-      <View key={r.key}>{child}</View>
+      <View key={r.key}>{row}</View>
     )
-  const border = (i: number) => ({ borderTopWidth: i === 0 ? 0 : 0.5, borderTopColor: colors.lineStrong })
+  }
 
   return (
-    <View style={{ flexDirection: 'row', paddingBottom: 6 }}>
-      <View style={{ width: leftWidth, zIndex: 1 }}>
-        <View style={{ height: HEAD_H, justifyContent: 'center', paddingLeft: 16 }}>
-          {typeof headLeft === 'string' ? <Text style={{ fontSize: 11, color: colors.faint }}>{headLeft}</Text> : headLeft}
+    <View style={{ flexDirection: 'row' }}>
+      <View style={{ width: left }}>
+        <View style={{ height: HEAD, justifyContent: 'center' }}>
+          <Muted size={sizes.small}>{headLeft}</Muted>
         </View>
         {rows.map((r, i) =>
-          wrap(
+          half(
             r,
-            <View style={[{ height: ROW_H, justifyContent: 'center', paddingLeft: 16, paddingRight: 6, backgroundColor: colors.surface }, border(i)]}>{r.left}</View>,
+            i,
+            typeof r.left === 'string' ? (
+              <Text strong numberOfLines={1}>
+                {r.left}
+                {r.tag ? <Muted size={sizes.caption}> {r.tag}</Muted> : null}
+              </Text>
+            ) : (
+              r.left
+            ),
           ),
         )}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 12 }} style={{ flex: 1 }}>
-        <View>
-          <View style={{ flexDirection: 'row', height: HEAD_H, alignItems: 'center' }}>
+      <ScrollView horizontal bounces={false} showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ flexGrow: 1 }}>
+          <View style={{ flexDirection: 'row', height: HEAD, alignItems: 'center', justifyContent: 'flex-end' }}>
             {headers.map((h, i) => (
-              <Text key={i} numberOfLines={1} style={{ width: widths[i], textAlign: 'center', fontSize: 11, color: colors.faint }}>
+              <Muted key={i} size={sizes.small} numberOfLines={1} style={{ width: widths[i], textAlign: 'right' }}>
                 {h}
-              </Text>
+              </Muted>
             ))}
           </View>
           {rows.map((r, i) =>
-            wrap(
+            half(
               r,
-              <View style={[{ flexDirection: 'row', height: ROW_H, alignItems: 'center' }, border(i)]}>
-                {r.note ? (
-                  <Text numberOfLines={1} style={{ fontSize: 12, color: colors.faint, paddingLeft: 8 }}>
-                    {r.note}
-                  </Text>
-                ) : (
-                  headers.map((_, c) => {
-                    const bold = r.bold || boldCols.includes(c)
-                    return (
-                      <Text key={c} tnum numberOfLines={1} style={{ width: widths[c], textAlign: 'center', fontSize: 14, color: bold ? colors.fg : colors.muted, fontWeight: bold ? '600' : '400' }}>
-                        {r.cells[c] ?? '-'}
-                      </Text>
-                    )
-                  })
-                )}
-              </View>,
+              i,
+              r.note ? (
+                <Muted size={sizes.small} numberOfLines={1} style={{ textAlign: 'right' }}>
+                  {r.note}
+                </Muted>
+              ) : (
+                <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+                  {headers.map((_, c) => (
+                    <Text key={c} tnum numberOfLines={1} size={sizes.small} strong={r.bold || boldCols.includes(c)} color={r.tones?.[c]} style={{ width: widths[c], textAlign: 'right' }}>
+                      {r.cells[c] ?? '–'}
+                    </Text>
+                  ))}
+                </View>
+              ),
             ),
           )}
         </View>

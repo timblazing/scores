@@ -1,34 +1,33 @@
-/**
- * Colours from the Scores design system (https://doop.design/c/QxslUxzSDu), the same tokens the
- * website uses: black ground, flat #111 panels, white ink in steps, blue for live, green/amber/red
- * for status only. The app keeps native fonts and controls.
- */
+/** The Sky tokens (DESIGN.md, https://doop.design/c/DSaFvbemQ0), with the website's names. */
 export const colors = {
-  bg: '#000000', // ground
-  surface: '#111111', // panel
-  raised: '#171717',
-  line: 'rgba(255,255,255,0.07)',
-  lineStrong: 'rgba(255,255,255,0.14)',
-  fg: '#ffffff', // ink
-  muted: '#999999', // ink-muted
-  faint: '#666666', // ink-faint
-  live: '#0099ff', // accent: live games
-  liveSoft: 'rgba(0,153,255,0.12)', // accent-soft: behind live marks
-  win: '#00bb88', // good
-  warn: '#f7b95c',
-  bad: '#ff5a4f', // losses, injuries, errors, destructive actions
+  ground: '#0a0a0c',
+  ink: '#ffffff',
+  mute: '#9b9ba3',
+  line: 'rgba(255,255,255,0.11)',
+  fill: 'rgba(255,255,255,0.12)',
+  below: '#6a6a72',
+  good: '#4cc38a',
+  warn: '#f0b429',
+  bad: '#ff6b61',
 }
 
-/** Position badge colors, from sleeper-fantasy-dashboard's dark position tokens. */
-export const positions: Record<string, { fg: string; bg: string }> = {
-  QB: { fg: '#f5867c', bg: 'rgba(120,32,38,0.55)' },
-  RB: { fg: '#74d69c', bg: 'rgba(22,84,52,0.55)' },
-  WR: { fg: '#8db6f5', bg: 'rgba(28,58,116,0.55)' },
-  TE: { fg: '#ecc35e', bg: 'rgba(96,72,18,0.55)' },
+/** A fantasy position's colour, as text only. */
+export const positions: Record<string, string> = { QB: '#f5867c', RB: '#74d69c', WR: '#8db6f5', TE: '#ecc35e' }
+
+/** iOS picks a weight by family name, so set one of these and never `fontWeight`. */
+export const fonts = {
+  /** Names, scores, headings and the clock. Always capitals. */
+  display: 'SofiaSansExtraCondensed_900Black',
+  text: 'InstrumentSans_500Medium',
+  strong: 'InstrumentSans_600SemiBold',
 }
 
-const radius = 20
+export const sizes = { micro: 10, caption: 12, small: 14, body: 15, tab: 16, period: 18, row: 22, points: 24, section: 28, clock: 28, name: 28, stat: 34, title: 46, score: 54 }
 
-export const scoreFont = 'BarlowCondensed_600SemiBold'
+export const GUTTER = 16
 
-export const card = { backgroundColor: colors.surface, borderRadius: radius, borderCurve: 'continuous' as const, overflow: 'hidden' as const }
+/** Space between two sections. */
+export const SECTION_GAP = 32
+
+/** A row that ends in a hairline. */
+export const ruled = { borderBottomWidth: 1, borderBottomColor: colors.line } as const

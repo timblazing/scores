@@ -74,8 +74,6 @@ components:
 
 # Scores design: Sky
 
-> **The iPhone app isn't built yet.** The website follows this file; the app still has the old look until [#62](https://github.com/timblazing/scores/issues/62) is done. Until then, a small fix to an app screen matches the code around it, not this file; the old rules are in this file's history before that issue.
-
 Mockups of every screen, with working code for the dither and the colour rule: [`docs/mockups/sky`](docs/mockups/sky/README.md). Canvas: https://doop.design/c/DSaFvbemQ0
 
 ## Overview
@@ -97,7 +95,8 @@ The website and the iPhone app share the colours, type and layout. The app keeps
 
 - **Before a game:** both team colours, darkened (`dusk`). **Live:** full colour. **Final:** the winner's colour across the whole width.
 - The seam between the two colours is the away team's win chance, measured from the left. Use ESPN's live number, then the moneyline before kickoff, then the middle.
-- Only a live sky moves: a slow drift, and the seam follows the win chance. It stands still for reduced motion and on hidden pages.
+- On the website a live sky drifts slowly and its seam follows the win chance. It stands still for reduced motion and on hidden pages.
+- In the app the sky stands still, live or not, so scrolling stays smooth and the phone cool. It's drawn again only when its colours change or the win chance moves by a whole percent. It scrolls away with the page, and `ground` closes over the status bar behind it.
 
 | Page | Whose sky |
 | --- | --- |
@@ -164,7 +163,7 @@ Square, down to the switches on the website. Only buttons and the phone tab bar 
 ## Components
 
 - **SiteHeader:** no background. Mark and "Scores", then Today, NFL, CFB, NBA, with search and settings on the right, as wide as the content. Phones reach Today through the mark.
-- **TabBar:** the floating pill at the bottom of the app: Scores, Fantasy, Picks, Search, Settings.
+- **TabBar:** the floating pill at the bottom of the app: Scores, Fantasy, Picks, Search, Settings. iOS draws it as its own glass, so `bar` is only for the mockups; the icons, labels and their colours are ours.
 - **PhoneBar:** back, and one action, on the solid part of the sky. On the website, only Team and Player have it.
 - **TopTeam:** two of these around the clock make the game at the top.
 - **GameRow:** two team lines on the left; clock, start time or Final on the right with the quarter or channel under it. Only the loser after a final is dimmed, to 50%.

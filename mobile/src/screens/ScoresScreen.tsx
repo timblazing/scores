@@ -1,44 +1,43 @@
 import { useQueries } from '@tanstack/react-query'
-import { Stack } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AppState, Pressable, ScrollView, View } from 'react-native'
-import { GameList } from '@/components/GameRow'
-import { Empty, ErrorState, Loading, Text, usePullRefresh } from '@/components/ui'
-import { getScoreboard, getTeamSchedule, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
+import { Stack } from 'expo-router'
+import { useEffect, useRef, useState } from 'react'
+import { AppState, View } from 'react-native'
+import { Duel } from '@/components/Duel'
+import { GameLink, GameRow } from '@/components/GameRow'
+import { Page } from '@/components/Page'
+import { QUIET_SKY } from '@/components/Sky'
+import { Empty, ErrorState, Loading, Muted, Section, Sections, TextButton, usePullRefresh } from '@/components/ui'
+import { getScoreboard, getTeamSchedule, LEAGUE_TITLES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
-import { buildScoresFeed, dayRefetchMs, dayStaleMs } from '@/lib/scoresFeed'
 import { addDays, todayYmd, ymd } from '@/lib/format'
+import { buildScoresFeed, dayRefetchMs, dayStaleMs, follows, topGame } from '@/lib/scoresFeed'
 import { useSettings } from '@/lib/settings'
-import { colors } from '@/theme'
+import { gameSky } from '@/lib/sky'
+import { colors, sizes } from '@/theme'
 
-const INITIAL_GAMES = 3
+/** Games shown before "See more", besides those of followed teams. */
+const FIRST_GAMES = 4
 
-function Group({ title, games, children }: { title: string; games: Game[]; children?: ReactNode }) {
+function LeagueGames({ title, games, followed }: { title: string; games: Game[]; followed: number }) {
   const [expanded, setExpanded] = useState(false)
-  const canExpand = games.length > INITIAL_GAMES
+  const first = Math.max(FIRST_GAMES, followed)
+  const more = games.length > first
   return (
-    <GameList
-      games={expanded ? games : games.slice(0, INITIAL_GAMES)}
-      showDay
-      header={
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36 }}>
-          <Text accessibilityRole="header" style={{ flex: 1, fontSize: 13, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4 }}>{title}</Text>
-          {canExpand && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${expanded ? 'See less' : 'See more'} ${title} games`}
-              accessibilityState={{ expanded }}
-              onPress={() => setExpanded((value) => !value)}
-              style={({ pressed }) => ({ minHeight: 44, paddingLeft: 12, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
-            >
-              <Text style={{ fontSize: 13, fontWeight: '500', color: colors.muted }}>{expanded ? 'See less' : 'See more'}</Text>
-            </Pressable>
-          )}
-        </View>
+    <Section
+      title={title}
+      note={
+        more ? (
+          <TextButton onPress={() => setExpanded(!expanded)} expanded={expanded} label={`${expanded ? 'See less' : 'See more'} ${title} games`}>
+            {expanded ? 'See less' : 'See more'}
+          </TextButton>
+        ) : undefined
       }
-      footer={children}
-    />
+    >
+      {(expanded ? games : games.slice(0, first)).map((g) => (
+        <GameRow key={g.id} game={g} dated />
+      ))}
+    </Section>
   )
 }
 
@@ -72,11 +71,12 @@ function useScoreTaps(games: Game[]) {
   }, [key])
 }
 
+/** The top game, then a list for each sport with followed teams' games first. */
 export default function ScoresScreen() {
   const { leagues } = useSettings()
   const { favs } = useFavorites()
   const today = todayYmd()
-  // Yesterday and today load first; the week ahead (for Following's next matchups) follows once they settle.
+  // Yesterday and today load first; the week ahead (for the next games) follows once they settle.
   const days = Array.from({ length: 9 }, (_, i) => ymd(addDays(new Date(), i - 1)))
   const feedLeagues = [...new Set([...leagues, ...favs.map((f) => f.league)])]
   const dayQuery = (league: LeagueId, date: string, enabled = true) => ({
@@ -89,8 +89,6 @@ export default function ScoresScreen() {
   const near = useQueries({ queries: feedLeagues.flatMap((league) => days.filter((d) => d <= today).map((date) => dayQuery(league, date))) })
   const nearSettled = near.every((r) => !r.isPending)
   const ahead = useQueries({ queries: feedLeagues.flatMap((league) => days.filter((d) => d > today).map((date) => dayQuery(league, date, nearSettled))) })
-  const results = [...near, ...ahead]
-
   const schedules = useQueries({
     queries: favs.flatMap((team) => ['2', '3'].map((seasonType) => ({
       queryKey: ['schedule', team.league, team.id, seasonType],
@@ -99,49 +97,70 @@ export default function ScoresScreen() {
       refetchInterval: 5 * 60_000,
     }))),
   })
-  const queries = [...results, ...schedules]
+  const queries = [...near, ...ahead, ...schedules]
   const refresh = usePullRefresh(() => Promise.all(queries.map((r) => r.refetch())))
   const { following, groups, unscheduled } = buildScoresFeed(
-    results.flatMap((r) => r.data?.games ?? []),
+    [...near, ...ahead].flatMap((r) => r.data?.games ?? []),
     schedules.flatMap((r) => r.data?.games ?? []),
     favs, leagues, today,
   )
   useScoreTaps(following)
-  const retry = () => queries.forEach((r) => r.isError && r.refetch())
-  // A whole-page error only when nothing loaded; otherwise show what did, with a note.
+
+  const all = [...following, ...groups.flatMap((g) => g.games)]
+  // Until the week ahead loads, a finished game would hold the top spot for a moment.
+  const settled = nearSettled && schedules.every((r) => !r.isPending) && (all.some((g) => g.state !== 'post') || ahead.every((r) => !r.isPending))
+  const top = settled ? topGame(all, favs, today) : undefined
+  const lists = feedLeagues
+    .map((league) => {
+      const games = [...following.filter((g) => g.league === league), ...(groups.find((g) => g.league === league)?.games ?? [])]
+      const rest = [...new Map(games.map((g) => [g.id, g])).values()].filter((g) => g.league !== top?.league || g.id !== top.id)
+      const isFollowed = (g: Game) => follows(g, g.away, favs) || follows(g, g.home, favs)
+      const mine = rest.filter(isFollowed)
+      return { league, games: [...mine, ...rest.filter((g) => !isFollowed(g))], followed: mine.length }
+    })
+    .filter((l) => l.games.length)
+    // The sport whose games come soonest leads, as in the feed.
+    .sort((a, b) => order(groups, a.league) - order(groups, b.league))
+
   const failed = queries.filter((r) => r.isError)
-  const loaded = queries.some((r) => r.data)
-  const pending = near.some((r) => r.isPending) || (favs.length > 0 && schedules.some((r) => r.isPending))
+  const retry = () => failed.forEach((r) => r.refetch())
 
   return (
-    <>
+    <Page sky={top ? gameSky(top, favs) : QUIET_SKY} refreshControl={refresh}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 120, gap: 16 }}>
-        {failed.length > 0 && !loaded && !pending && <ErrorState error={failed[0].error} retry={retry} />}
-        <Group title="Following" games={following}>
-          {!favs.length && <Empty>Follow teams in Settings to see their next games here.</Empty>}
-          {favs.length > 0 && !following.length && pending && <Loading />}
-          {!pending && !schedules.some((r) => r.isError) && unscheduled.length > 0 && <Empty>{unscheduled.map((f) => f.name).join(', ')} · Awaiting the next scheduled game.</Empty>}
-        </Group>
-        {!groups.length && pending && <Loading />}
-        {groups.map((group) => <Group key={group.league} title={LEAGUES[group.league].name} games={group.games} />)}
-        {failed.length > 0 && loaded && <PartialError count={failed.length} retry={retry} />}
-      </ScrollView>
-    </>
+      {top ? (
+        <GameLink game={top}>
+          <Duel game={top} />
+        </GameLink>
+      ) : null}
+      <View style={{ height: top ? 26 : 0 }} />
+      {settled ? (
+        <Sections>
+          {lists.map((l) => (
+            <LeagueGames key={l.league} title={LEAGUE_TITLES[l.league]} games={l.games} followed={l.followed} />
+          ))}
+        </Sections>
+      ) : (
+        <Loading />
+      )}
+      {settled && !top ? failed.length ? <ErrorState error={failed[0].error} retry={retry} /> : <Empty>No games this week.</Empty> : null}
+      <View style={{ marginTop: 24, gap: 12 }}>
+        {unscheduled.length > 0 && !schedules.some((r) => r.isPending || r.isError) ? <Muted size={sizes.small}>No game scheduled yet: {unscheduled.map((f) => f.name).join(', ')}.</Muted> : null}
+        {!favs.length && settled && top ? <Muted size={sizes.small}>Follow a team and its game takes the top spot.</Muted> : null}
+        {failed.length > 0 && top ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 }}>
+            <Muted size={sizes.small}>Some games couldn’t load from ESPN.</Muted>
+            <TextButton color={colors.ink} onPress={retry}>
+              Try again
+            </TextButton>
+          </View>
+        ) : null}
+      </View>
+    </Page>
   )
 }
 
-function PartialError({ count, retry }: { count: number; retry: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityHint="Tries the failed requests again"
-      onPress={retry}
-      style={({ pressed }) => ({ minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
-    >
-      <Text style={{ fontSize: 13, color: colors.muted, textAlign: 'center' }}>
-        {count === 1 ? 'Some games' : `${count} requests`} couldn’t load from ESPN. <Text style={{ fontSize: 13, fontWeight: '600', color: colors.fg }}>Try again</Text>
-      </Text>
-    </Pressable>
-  )
+function order(groups: { league: LeagueId }[], league: LeagueId) {
+  const at = groups.findIndex((g) => g.league === league)
+  return at < 0 ? groups.length : at
 }

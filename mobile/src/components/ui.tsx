@@ -1,102 +1,141 @@
 import { HStack, Host, Image as SUIImage, Menu, Picker, Text as SUIText } from '@expo/ui/swift-ui'
-import { font, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers'
-import { BlurView } from 'expo-blur'
+import { font, padding, tag } from '@expo/ui/swift-ui/modifiers'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
+import { Link, type Href } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useState, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native'
-import type { LeagueId } from '@/lib/espn'
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text as RNText, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Svg, { Path } from 'react-native-svg'
+import { LEAGUE_TITLES, teamLogo, type LeagueId } from '@/lib/espn'
 import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
-import { card, colors } from '@/theme'
+import { colors, fonts, GUTTER, ruled, SECTION_GAP, sizes } from '@/theme'
 
-/** Text with the app's default color. Use `tnum` for tabular numerals. */
-export function Text({ style, tnum, ...rest }: TextProps & { tnum?: boolean }) {
-  return <RNText {...rest} style={[{ color: colors.fg, fontSize: 15 }, tnum && { fontVariant: ['tabular-nums'] }, style]} />
+interface TextLook {
+  size?: number
+  color?: string
 }
 
-export const Muted = ({ style, ...rest }: TextProps & { tnum?: boolean }) => <Text {...rest} style={[{ color: colors.muted }, style]} />
+/** Body text. `strong` is the heavier weight and `tnum` lines digits up in columns. */
+export function Text({ style, tnum, strong, size = sizes.body, color = colors.ink, ...rest }: TextProps & TextLook & { tnum?: boolean; strong?: boolean }) {
+  return <RNText {...rest} style={[{ color, fontSize: size, fontFamily: strong ? fonts.strong : fonts.text }, tnum && { fontVariant: ['tabular-nums'] }, style]} />
+}
 
-export function Logo({ src, size = 32, style }: { src?: string; size?: number; style?: StyleProp<ViewStyle> }) {
-  if (!src) return <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.raised }, style]} />
+export const Muted = (props: Omit<Parameters<typeof Text>[0], 'color'>) => <Text {...props} color={colors.mute} />
+
+/**
+ * Names, scores, headings and the clock. The font's own line is 1.2 times its size, with room above for
+ * accents; the margins take the extra back, so it lays out like a line as tall as its size.
+ */
+export function Display({ style, size = sizes.row, color = colors.ink, ...rest }: TextProps & TextLook) {
+  return <RNText {...rest} style={[{ color, fontSize: size, marginVertical: -0.1 * size, fontFamily: fonts.display, textTransform: 'uppercase' }, style]} />
+}
+
+/** A team's logo. A missing one keeps its space. */
+export function Logo({ src, size = 24, style }: { src?: string; size?: number; style?: StyleProp<ViewStyle> }) {
+  if (!src) return <View style={[{ width: size, height: size }, style]} />
   return <Image source={src} style={[{ width: size, height: size }, style as object]} contentFit="contain" cachePolicy="memory-disk" recyclingKey={src} />
 }
 
 const LEAGUE_SYMBOLS = { nfl: 'football', cfb: 'graduationcap', nba: 'basketball' } as const
 
-/** ESPN has no usable league logos for all three leagues, so rows use an SF Symbol. */
-export function LeagueIcon({ league, size = 22, color = colors.muted }: { league: LeagueId; size?: number; color?: string }) {
+/** ESPN has no usable league logos for all three leagues, so choosing one shows an SF Symbol. */
+export function LeagueIcon({ league, size = 22, color = colors.mute }: { league: LeagueId; size?: number; color?: string }) {
   return <SymbolView name={LEAGUE_SYMBOLS[league]} size={size} tintColor={color} />
 }
 
-/** Round player photo or fantasy avatar. `logo` shows a team logo whole, without the grey disc. */
-export function Headshot({ src, size = 40, logo }: { src?: string; size?: number; logo?: boolean }) {
+/** A player's photo standing on the line below it. A missing one keeps its space. */
+export function Headshot({ src, width = 44, height = 36 }: { src?: string; width?: number; height?: number }) {
+  if (!src) return <View style={{ width, height }} />
+  return <Image source={src} style={{ width, height }} contentFit="contain" contentPosition="bottom" cachePolicy="memory-disk" recyclingKey={src} />
+}
+
+/** A fantasy team's square picture. */
+export function Avatar({ src, size = 26 }: { src?: string; size?: number }) {
+  if (!src) return <View style={{ width: size, height: size, backgroundColor: colors.fill }} />
+  return <Image source={src} style={{ width: size, height: size }} contentFit="cover" cachePolicy="memory-disk" recyclingKey={src} />
+}
+
+/** Starts every section: a title over a 2px white rule, with an optional note on the right. */
+export function Heading({ title, note }: { title: string; note?: ReactNode }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: logo ? 'transparent' : colors.raised, overflow: 'hidden' }}>
-      {src ? <Image source={src} style={{ width: size, height: size }} contentFit={logo ? 'contain' : 'cover'} contentPosition="top" cachePolicy="memory-disk" recyclingKey={src} /> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, paddingBottom: 12, borderBottomWidth: 2, borderBottomColor: colors.ink }}>
+      <Display accessibilityRole="header" size={sizes.section} style={{ flexShrink: 1 }}>
+        {title}
+      </Display>
+      {typeof note === 'string' ? (
+        <Muted size={sizes.small} numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
+          {note}
+        </Muted>
+      ) : (
+        note
+      )}
     </View>
   )
 }
 
-export function Card({ children, title, action, style }: { children: ReactNode; title?: ReactNode; action?: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Section({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   return (
-    <View style={[card, style]}>
-      {title ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 }}>
-          <Text style={{ fontSize: 17, fontWeight: '600' }}>{title}</Text>
-          {action}
-        </View>
-      ) : null}
+    <View>
+      <Heading title={title} note={note} />
       {children}
     </View>
   )
 }
 
-export function Divider({ inset = 0 }: { inset?: number }) {
-  return <View style={{ height: 0.5, backgroundColor: colors.lineStrong, marginLeft: inset }} />
-}
+/** Sections down a page. */
+export const Sections = ({ children }: { children: ReactNode }) => <View style={{ gap: SECTION_GAP }}>{children}</View>
 
-/** Rows separated by hairlines. */
-export function Rows({ children }: { children: ReactNode[] | ReactNode }) {
-  const items = (Array.isArray(children) ? children : [children]).flat().filter(Boolean)
+/** The rule over a list that has no heading of its own. */
+export const Rule = () => <View style={{ height: 2, backgroundColor: colors.ink }} />
+
+/** Quiet text that does something: "Unfollow", "Clear", "See more". */
+export function TextButton({ children, onPress, label, color = colors.mute, expanded }: { children: string; onPress: () => void; label?: string; color?: string; expanded?: boolean }) {
   return (
-    <>
-      {items.map((c, i) => (
-        <View key={i}>
-          {i > 0 && <Divider />}
-          {c}
-        </View>
-      ))}
-    </>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} hitSlop={14} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
+      <Text strong size={sizes.small} color={color}>
+        {children}
+      </Text>
+    </Pressable>
   )
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+/** `wide` fills its row, for the one button at the bottom of a page. */
+export function Button({ children, onPress, primary, wide, disabled }: { children: string; onPress: () => void; primary?: boolean; wide?: boolean; disabled?: boolean }) {
   return (
-    <View style={[card, { padding: 28, alignItems: 'center' }]}>
-      <Muted style={{ fontSize: 14, textAlign: 'center' }}>{children}</Muted>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => ({ height: wide ? 50 : 36, flex: wide ? 1 : undefined, paddingHorizontal: 18, borderRadius: 99, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', backgroundColor: primary ? colors.ink : colors.fill, opacity: pressed || disabled ? 0.5 : 1 })}
+    >
+      <Text strong size={wide ? sizes.tab : sizes.body} color={primary ? colors.ground : colors.ink}>
+        {children}
+      </Text>
+    </Pressable>
   )
 }
+
+export const Empty = ({ children }: { children: ReactNode }) => <Muted style={{ paddingVertical: 16 }}>{children}</Muted>
 
 export function Loading() {
   return (
-    <View style={{ paddingVertical: 48, alignItems: 'center' }}>
-      <ActivityIndicator color={colors.muted} />
+    <View accessibilityLabel="Loading" style={{ paddingVertical: 48, alignItems: 'center' }}>
+      <ActivityIndicator color={colors.mute} />
     </View>
   )
 }
 
-export function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) {
+export function ErrorState({ error, retry, from = 'ESPN' }: { error: unknown; retry: () => void; from?: string }) {
   return (
-    <View style={[card, { padding: 24, alignItems: 'center', gap: 6 }]}>
-      <Text style={{ fontWeight: '600' }}>Couldn’t load this.</Text>
-      <Muted style={{ fontSize: 13, textAlign: 'center' }}>{error instanceof Error ? error.message : 'Check your connection and try again.'}</Muted>
-      {retry && (
-        <Pressable onPress={retry} style={{ marginTop: 10, backgroundColor: colors.raised, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 100 }}>
-          <Text style={{ fontSize: 14, fontWeight: '600' }}>Try again</Text>
-        </Pressable>
-      )}
+    <View style={{ borderTopWidth: 2, borderTopColor: colors.ink, paddingVertical: 20 }}>
+      <Text strong>Couldn’t load this from {from}.</Text>
+      <Muted size={sizes.small} style={{ marginTop: 2, marginBottom: 16 }}>
+        {error instanceof Error ? error.message : 'Check your connection and try again.'}
+      </Muted>
+      <Button onPress={retry}>Try again</Button>
     </View>
   )
 }
@@ -108,68 +147,33 @@ export function toggleFollow(fav: Favorite, following?: boolean) {
   toggleFavorite(fav)
 }
 
-export function FavButton({ fav, size = 18 }: { fav: Favorite; size?: number }) {
-  const { isFav } = useFavorites()
-  const on = isFav(fav.league, fav.id)
+/** Marks a followed team beside its name. */
+export const FollowingStar = () => (
+  <Text accessibilityLabel="Following" size={sizes.caption}>
+    ★
+  </Text>
+)
+
+/** Filled triangle pointing at the team with the ball. */
+export function Possession({ point = 'left', height = 8 }: { point?: 'left' | 'right'; height?: number }) {
   return (
-    <Pressable
-      hitSlop={10}
-      onPress={() => toggleFollow(fav, on)}
-      accessibilityRole="button"
-      accessibilityLabel={on ? `Unfollow ${fav.name}` : `Follow ${fav.name}`}
-      style={{ padding: 4 }}
-    >
-      <SymbolView name={on ? 'star.fill' : 'star'} size={size} tintColor={on ? colors.warn : colors.faint} />
-    </Pressable>
+    <Svg accessibilityLabel="Has the ball" width={height * 0.75} height={height} viewBox="0 0 6 8">
+      <Path d={point === 'left' ? 'M0 4 6 0v8z' : 'M6 4 0 0v8z'} fill={colors.ink} />
+    </Svg>
   )
 }
 
-/**
- * Native SwiftUI segmented control. Falls back to a menu picker when there are too many options to fit.
- */
-export function Segmented<T extends string>({
-  value,
-  onChange,
-  options,
-  maxSegments = 5,
-}: {
-  value: T
-  onChange: (v: T) => void
-  options: readonly { value: T; label: string }[]
-  maxSegments?: number
-}) {
-  const menu = options.length > maxSegments
-  return (
-    <Host style={{ height: menu ? 36 : 34, width: menu ? 180 : undefined, alignSelf: menu ? 'flex-start' : 'stretch' }}>
-      <Picker
-        modifiers={[pickerStyle(menu ? 'menu' : 'segmented')]}
-        label=""
-        selection={value}
-        onSelectionChange={(v) => {
-          Haptics.selectionAsync()
-          onChange(v as T)
-        }}
-      >
-        {options.map((o) => (
-          <SUIText key={o.value} modifiers={[tag(o.value)]}>
-            {o.label}
-          </SUIText>
-        ))}
-      </Picker>
-    </Host>
-  )
-}
-
-/** Native SwiftUI menu for the header that reads "Label ⌄" and lists the options with a checkmark on the current one. */
+/** Native SwiftUI menu that reads "Label ⌄" and lists the options with a checkmark on the current one. */
 export function HeaderMenu<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; short?: string }[] }) {
   const current = options.find((o) => o.value === value)
   return (
     <Host matchContents colorScheme="dark">
       <Menu
         label={
-          <HStack spacing={5} modifiers={[padding({ horizontal: 12, vertical: 6 })]}>
-            <SUIText modifiers={[font({ size: 17, weight: 'semibold' })]}>{current?.short ?? current?.label ?? ''}</SUIText>
-            <SUIImage systemName="chevron.down" size={13} color={colors.muted} />
+          <HStack spacing={8} modifiers={[padding({ vertical: 4 })]}>
+            {/* SwiftUI finds a font by the name inside its file. */}
+            <SUIText modifiers={[font({ family: 'SofiaSansExtraCondensed-Black', size: sizes.section })]}>{(current?.short ?? current?.label ?? '').toUpperCase()}</SUIText>
+            <SUIImage systemName="chevron.down" size={13} color={colors.ink} />
           </HStack>
         }
       >
@@ -192,56 +196,167 @@ export function HeaderMenu<T extends string>({ value, onChange, options }: { val
   )
 }
 
-/**
- * Page tabs: plain text, with an underline on the active one. `fill` spreads them over the full width
- * instead of letting them scroll sideways.
- */
-export function Tabs<T extends string>({ value, onChange, options, fill }: { value: T; onChange: (v: T) => void; options: readonly { value: T; label: string }[]; fill?: boolean }) {
-  const tabs = options.map((o) => {
-    const on = o.value === value
-    return (
-      <Pressable
-        key={o.value}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: on }}
-        onPress={() => {
-          if (on) return
-          Haptics.selectionAsync()
-          onChange(o.value)
-        }}
-        style={[{ height: TABS_HEIGHT, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? colors.fg : 'transparent' }, fill && { flex: 1, alignItems: 'center' }]}
-      >
-        <Text style={{ fontSize: 15, fontWeight: on ? '700' : '500', color: on ? colors.fg : colors.muted }}>{o.label}</Text>
-      </Pressable>
-    )
-  })
-  if (fill) return <View style={{ flexDirection: 'row', paddingHorizontal: 12 }}>{tabs}</View>
+/** One choice in a set: page sections, teams, periods and views alike. Scrolls sideways when it's too wide. */
+export function Tabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: readonly { value: T; label: string }[] }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 22 }}>
-      {tabs}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 20 }}>
+      {options.map((o) => {
+        const on = o.value === value
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => {
+              if (on) return
+              Haptics.selectionAsync()
+              onChange(o.value)
+            }}
+            // The row is only as tall as its text, so the padding is what makes it easy to hit.
+            style={{ paddingVertical: 10 }}
+          >
+            <View style={{ paddingBottom: 4, borderBottomWidth: 2, borderBottomColor: on ? colors.ink : 'transparent' }}>
+              <Text strong size={sizes.tab} color={on ? colors.ink : colors.mute}>
+                {o.label}
+              </Text>
+            </View>
+          </Pressable>
+        )
+      })}
     </ScrollView>
   )
 }
 
-export const TABS_HEIGHT = 44
+/** The row under a page's top: its tabs, with an optional note at the right end. */
+export const TabBar = ({ children, first }: { children: ReactNode; first?: boolean }) => <View style={{ marginTop: first ? 0 : 10, marginBottom: 8 }}>{children}</View>
 
-/** Dark blurred fill behind bars pinned under the header. */
-export function BarBackdrop() {
+/** Steps through weeks. */
+export function Stepper({ label, onPrev, onNext }: { label: string; onPrev?: () => void; onNext?: () => void }) {
+  const step = (name: 'chevron.left' | 'chevron.right', says: string, go?: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={says}
+      disabled={!go}
+      hitSlop={12}
+      onPress={() => {
+        Haptics.selectionAsync()
+        go?.()
+      }}
+      style={{ width: 20, height: 28, alignItems: 'center', justifyContent: 'center', opacity: go ? 1 : 0.3 }}
+    >
+      <SymbolView name={name} size={16} weight="medium" tintColor={colors.ink} />
+    </Pressable>
+  )
   return (
-    <>
-      <BlurView tint="dark" intensity={40} style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.85)' }]} />
-    </>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {step('chevron.left', 'Previous week', onPrev)}
+      <Display>{label}</Display>
+      {step('chevron.right', 'Next week', onNext)}
+    </View>
   )
 }
+
+/** The big numbers at the top of a team or player page. */
+export function Stats({ items }: { items: { value: string; label: string }[] }) {
+  if (!items.length) return null
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+      {items.map((s) => (
+        <View key={s.label} accessible style={{ flexShrink: 1 }}>
+          <Display size={sizes.stat}>{s.value}</Display>
+          <Muted size={sizes.caption} style={{ marginTop: 4 }}>
+            {s.label}
+          </Muted>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+/** A fact: its name on the left, its value on the right. */
+export function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={[{ flexDirection: 'row', justifyContent: 'space-between', gap: 24, paddingVertical: 11 }, ruled]}>
+      <Muted>{label}</Muted>
+      <Text strong style={{ flexShrink: 1, textAlign: 'right' }}>
+        {children}
+      </Text>
+    </View>
+  )
+}
+
+/** Name over a second line, beside a picture. */
+export function PersonText({ name, meta }: { name: string; meta?: string }) {
+  return (
+    <View style={{ flex: 1, gap: 1 }}>
+      <Display numberOfLines={1}>{name}</Display>
+      {meta ? (
+        <Muted size={sizes.small} numberOfLines={1}>
+          {meta}
+        </Muted>
+      ) : null}
+    </View>
+  )
+}
+
+export const personRow = [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 8 }, ruled] as const
+
+/** A player in a list, opening their page. `right` holds what else the list says about them. */
+export function PlayerRow({ href, photo, name, meta, right, onPress }: { href: Href; photo?: string; name: string; meta?: string; right?: ReactNode; onPress?: () => void }) {
+  return (
+    <Link href={href} onPress={onPress} asChild>
+      <Pressable>
+        <View style={personRow}>
+          <Headshot src={photo} />
+          <PersonText name={name} meta={meta} />
+          {right}
+        </View>
+      </Pressable>
+    </Link>
+  )
+}
+
+/** A team in a list, opening its page. A long press follows it too. */
+export function TeamRow({ league, id, abbr, name, unfollow, onPress }: Favorite & { unfollow?: boolean; onPress?: () => void }) {
+  const { isFav } = useFavorites()
+  const on = isFav(league, id)
+  const toggle = () => toggleFollow({ league, id, abbr, name }, on)
+  return (
+    <View style={personRow}>
+      <Link href={`/team/${league}/${id}`} onPress={onPress} asChild>
+        <Link.Trigger>
+          <Pressable style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Logo src={teamLogo(league, abbr, 88, id)} size={36} style={{ marginHorizontal: 4 }} />
+              <PersonText name={name} meta={LEAGUE_TITLES[league]} />
+            </View>
+          </Pressable>
+        </Link.Trigger>
+        <Link.Preview />
+        <Link.Menu>
+          <Link.MenuAction title={on ? 'Unfollow' : 'Follow'} icon={on ? 'star.slash' : 'star'} onPress={toggle} />
+        </Link.Menu>
+      </Link>
+      <TextButton onPress={toggle} label={`${on ? 'Unfollow' : 'Follow'} ${name}`}>
+        {on ? (unfollow ? 'Unfollow' : 'Following') : 'Follow'}
+      </TextButton>
+    </View>
+  )
+}
+
+/** Out reads as lost, anything less certain as a warning. */
+export const injuryTone = (status?: string) => (/out|reserve/i.test(status ?? '') ? colors.bad : colors.warn)
 
 /** Pull-to-refresh control wired to an async refetch (shows the spinner only for user-initiated refreshes). */
 export function usePullRefresh(refetch: () => Promise<unknown> | unknown) {
   const [refreshing, setRefreshing] = useState(false)
+  const { top } = useSafeAreaInsets()
   return (
     <RefreshControl
       refreshing={refreshing}
-      tintColor={colors.muted}
+      // White, since it spins over the sky, and below the status bar.
+      tintColor={colors.ink}
+      progressViewOffset={top}
       onRefresh={async () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
         setRefreshing(true)

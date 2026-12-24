@@ -1,24 +1,24 @@
 import Constants from 'expo-constants'
-import { Link } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
-import { useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Switch, View } from 'react-native'
+import { router } from 'expo-router'
+import { useState } from 'react'
+import { Switch, View } from 'react-native'
+import { Page } from '@/components/Page'
 import { SleeperLookup } from '@/components/SleeperLookup'
-import { Card, LeagueIcon, Loading, Muted, Rows, Text } from '@/components/ui'
+import { Button, Empty, Fact, Loading, Muted, Section, Sections, TeamRow, Text, TextButton } from '@/components/ui'
 import { LEAGUE_IDS, LEAGUE_TITLES } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { setOnboarded, setSleeper, toggleFantasyLeague, toggleLeague, useSettings } from '@/lib/settings'
+import { useFollowingSky } from '@/lib/skies'
 import { useMyFantasyLeagues } from '@/lib/useFantasy'
-import { colors } from '@/theme'
+import { colors, ruled, sizes } from '@/theme'
 
-const rowStyle = { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 52, paddingVertical: 8 } as const
-
-function Section({ title, footer, children }: { title: string; footer?: string; children: ReactNode }) {
+function SwitchRow({ label, value, disabled, onChange }: { label: string; value: boolean; disabled?: boolean; onChange: () => void }) {
   return (
-    <View>
-      <Muted style={{ fontSize: 13, fontWeight: '600', textTransform: 'uppercase', marginBottom: 8, marginLeft: 16 }}>{title}</Muted>
-      <Card>{children}</Card>
-      {footer ? <Muted style={{ fontSize: 13, marginTop: 8, marginHorizontal: 16 }}>{footer}</Muted> : null}
+    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, height: 54 }, ruled]}>
+      <Text strong numberOfLines={1} style={{ flex: 1 }}>
+        {label}
+      </Text>
+      <Switch accessibilityLabel={label} value={value} disabled={disabled} onValueChange={onChange} />
     </View>
   )
 }
@@ -30,74 +30,61 @@ export default function SettingsScreen() {
   const [editing, setEditing] = useState(false)
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 60, gap: 24 }}>
-      <Section title="Leagues" footer="Scores shows only the leagues you follow.">
-        <Rows>
-          {LEAGUE_IDS.map((l) => (
-            <View key={l} style={rowStyle}>
-              <LeagueIcon league={l} />
-              <Text style={{ flex: 1, fontSize: 16 }}>{LEAGUE_TITLES[l]}</Text>
-              <Switch value={leagues.includes(l)} onValueChange={() => toggleLeague(l)} disabled={leagues.length === 1 && leagues.includes(l)} />
-            </View>
+    <Page sky={useFollowingSky()} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <Sections>
+        <Section title="Following">
+          {favs.map((f) => (
+            <TeamRow key={f.league + f.id} {...f} unfollow />
           ))}
-        </Rows>
-      </Section>
-
-      <Section title="Following">
-        <Link href="/settings/teams" asChild>
-          <Pressable style={rowStyle}>
-            <Text style={{ flex: 1, fontSize: 16 }}>Following</Text>
-            <Muted style={{ fontSize: 15 }}>{favs.length}</Muted>
-            <SymbolView name="chevron.right" size={13} tintColor={colors.faint} />
-          </Pressable>
-        </Link>
-      </Section>
-
-      <Section title="Fantasy" footer={sleeper ? 'Turn off a league to hide it from the Fantasy tab.' : 'Add your Sleeper username to see your fantasy football leagues.'}>
-        {sleeper && !editing ? (
-          <Rows>
-            <View style={rowStyle}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 16 }}>{sleeper.displayName ?? sleeper.username}</Text>
-                <Muted style={{ fontSize: 13 }}>@{sleeper.username}</Muted>
-              </View>
-              <Pressable hitSlop={8} onPress={() => setEditing(true)}>
-                <Text style={{ fontSize: 15, color: colors.muted }}>Change</Text>
-              </Pressable>
-              <Pressable hitSlop={8} onPress={() => setSleeper(undefined)}>
-                <Text style={{ fontSize: 15, color: colors.bad }}>Remove</Text>
-              </Pressable>
-            </View>
-            {mine.isPending ? <Loading /> : null}
-            {mine.isError ? <Muted style={{ padding: 16, fontSize: 14 }}>Couldn’t load your leagues.</Muted> : null}
-            {mine.all?.length === 0 ? <Muted style={{ padding: 16, fontSize: 14 }}>No Sleeper leagues this season.</Muted> : null}
-            {mine.all?.map((l) => (
-              <View key={l.id} style={rowStyle}>
-                <Text numberOfLines={1} style={{ flex: 1, fontSize: 16 }}>{l.name}</Text>
-                <Switch value={!hiddenFantasy.includes(l.id)} onValueChange={() => toggleFantasyLeague(l.id)} />
-              </View>
-            ))}
-          </Rows>
-        ) : (
-          <View>
-            <SleeperLookup initial={sleeper?.username} cta="Save" onDone={() => setEditing(false)} padded />
-            {sleeper ? (
-              <Pressable onPress={() => setEditing(false)} style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
-                <Muted style={{ fontSize: 14 }}>Cancel</Muted>
-              </Pressable>
-            ) : null}
+          {favs.length ? null : <Empty>Their games take the top spot.</Empty>}
+          <View style={{ marginTop: favs.length ? 16 : 0 }}>
+            <Button onPress={() => router.push('/settings/teams')}>Add teams</Button>
           </View>
-        )}
-      </Section>
+        </Section>
 
-      <Section title="About" footer="Scores · Data from ESPN and Sleeper">
-        <Pressable style={rowStyle} onPress={() => setOnboarded(false)}>
-          <Text style={{ flex: 1, fontSize: 16 }}>Show onboarding again</Text>
-        </Pressable>
-      </Section>
-      <Muted style={{ fontSize: 12, color: colors.faint, textAlign: 'center' }}>
-        Scores {Constants.expoConfig?.version} ({Constants.expoConfig?.ios?.buildNumber})
-      </Muted>
-    </ScrollView>
+        <Section title="On Scores">
+          {LEAGUE_IDS.map((l) => (
+            <SwitchRow key={l} label={LEAGUE_TITLES[l]} value={leagues.includes(l)} disabled={leagues.length === 1 && leagues.includes(l)} onChange={() => toggleLeague(l)} />
+          ))}
+        </Section>
+
+        <Section title="Fantasy">
+          {sleeper && !editing ? (
+            <>
+              <Fact label="Sleeper account">{sleeper.displayName ?? sleeper.username}</Fact>
+              {mine.isPending ? <Loading /> : null}
+              {mine.isError ? <Empty>Couldn’t load your leagues.</Empty> : null}
+              {mine.all?.length === 0 ? <Empty>No Sleeper leagues this season.</Empty> : null}
+              {mine.all?.map((l) => (
+                <SwitchRow key={l.id} label={l.name} value={!hiddenFantasy.includes(l.id)} onChange={() => toggleFantasyLeague(l.id)} />
+              ))}
+              <View style={{ flexDirection: 'row', gap: 24, paddingTop: 16 }}>
+                <TextButton onPress={() => setEditing(true)}>Change account</TextButton>
+                <TextButton color={colors.bad} onPress={() => setSleeper(undefined)}>
+                  Remove
+                </TextButton>
+              </View>
+            </>
+          ) : (
+            <>
+              <SleeperLookup initial={sleeper?.username} cta="Save" onDone={() => setEditing(false)} />
+              <View style={{ paddingTop: 12 }}>
+                {sleeper ? <TextButton onPress={() => setEditing(false)}>Cancel</TextButton> : <Muted size={sizes.small}>Your Sleeper leagues show up in Fantasy.</Muted>}
+              </View>
+            </>
+          )}
+        </Section>
+
+        <Section title="About">
+          <Fact label="Version">
+            {Constants.expoConfig?.version} ({Constants.expoConfig?.ios?.buildNumber})
+          </Fact>
+          <Fact label="Data">ESPN and Sleeper</Fact>
+          <View style={{ paddingTop: 16 }}>
+            <TextButton onPress={() => setOnboarded(false)}>Show first run again</TextButton>
+          </View>
+        </Section>
+      </Sections>
+    </Page>
   )
 }

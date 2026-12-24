@@ -10,6 +10,7 @@ import {
   getFantasyPlayer,
   getFantasyTeams,
   getNflState,
+  getTitleHunt,
   getUserLeagues,
   getWeekProjections,
   projectPoints,
@@ -61,7 +62,7 @@ function useFantasyMatchups(id: string, week: number, live: boolean) {
   return useQuery({ queryKey: ['sleeper', 'matchups', id, week], queryFn: () => getFantasyMatchups(id, week), refetchInterval: live ? 15_000 : 5 * 60_000 })
 }
 
-function useProjections(season: string | undefined, week: number) {
+export function useProjections(season: string | undefined, week: number) {
   return useQuery({ queryKey: ['sleeper', 'proj', season, week], queryFn: () => getWeekProjections(season!, week), enabled: !!season, staleTime: 30 * 60_000, retry: 0 })
 }
 
@@ -147,6 +148,10 @@ export function useFantasyWeek(id: string, week: number) {
 }
 
 export type FantasyWeek = ReturnType<typeof useFantasyWeek>
+
+/** Who is still playing for the title in this round. Off outside the playoffs. */
+export const useTitleHunt = (id: string, round?: number) =>
+  useQuery({ queryKey: ['sleeper', 'bracket', id, round], queryFn: () => getTitleHunt(id, round!), enabled: !!round, staleTime: 10 * 60_000, retry: 1 })
 
 /* ---------- RosterAudit and PropLine ---------- */
 

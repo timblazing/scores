@@ -1,196 +1,240 @@
 import { useQuery } from '@tanstack/react-query'
-import { Image } from 'expo-image'
 import { Link, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { openUrl } from '@/components/Article'
-import { Hero, HeroPlaceholder, heroScroll, shade } from '@/components/Hero'
-import { StatTable, type TableRow } from '@/components/StatTable'
-import { Card, Divider, Empty, ErrorState, Loading, Logo, Muted, Segmented, Text, usePullRefresh } from '@/components/ui'
-import { getAthlete, getAthleteGamelog, getAthleteOverview, headshot, teamLogo, type LeagueId } from '@/lib/espn'
-import { ago, readable } from '@/lib/format'
-import { colors, scoreFont } from '@/theme'
+import { View } from 'react-native'
+import { BarChart } from '@/components/BarChart'
+import { Page, PagePlaceholder } from '@/components/Page'
+import { BarTitle, PageTop } from '@/components/PageTop'
+import { QUIET_SKY } from '@/components/Sky'
+import { StatTable } from '@/components/StatTable'
+import { Story } from '@/components/Story'
+import { Empty, ErrorState, Fact, Headshot, injuryTone, Loading, Muted, Rule, Section, Sections, TabBar, Tabs, Text, usePullRefresh } from '@/components/ui'
+import { getAthlete, getAthleteGamelog, getAthleteOverview, headshot, type LeagueId } from '@/lib/espn'
+import { sentence } from '@/lib/football'
+import { shortDate, ymd } from '@/lib/format'
+import { teamsSky } from '@/lib/teamSky'
+import { colors, sizes } from '@/theme'
 
-type Tab = 'overview' | 'log' | 'news'
+type Any = any
+
+const TABS = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'log', label: 'Game log' },
+  { value: 'news', label: 'News' },
+] as const
+type Tab = (typeof TABS)[number]['value']
 
 export default function PlayerScreen() {
   const { league, id } = useLocalSearchParams<{ league: LeagueId; id: string }>()
-  const insets = useSafeAreaInsets()
   const [tab, setTab] = useState<Tab>('overview')
   const athlete = useQuery({ queryKey: ['athlete', league, id], queryFn: () => getAthlete(league, id), staleTime: 10 * 60_000 })
   const overview = useQuery({ queryKey: ['athlete-ov', league, id], queryFn: () => getAthleteOverview(league, id), staleTime: 5 * 60_000 })
-  const log = useQuery({ queryKey: ['gamelog', league, id], queryFn: () => getAthleteGamelog(league, id), staleTime: 5 * 60_000, enabled: tab === 'log' })
-  const refresh = usePullRefresh(() => Promise.all([athlete.refetch(), overview.refetch(), tab === 'log' ? log.refetch() : undefined]))
+  const log = useQuery({ queryKey: ['gamelog', league, id], queryFn: () => getAthleteGamelog(league, id), staleTime: 5 * 60_000 })
+  const refresh = usePullRefresh(() => Promise.all([athlete.refetch(), overview.refetch(), log.refetch()]))
 
-  if (!athlete.isSuccess) return <HeroPlaceholder query={athlete} refreshControl={refresh} />
+  if (!athlete.data) return <PagePlaceholder query={athlete} refreshControl={refresh} />
 
   const a = athlete.data
-  const color = readable(a.team?.color ? `#${a.team.color}` : '#333333')
-  const bio = [
-    ['Height/weight', [a.displayHeight, a.displayWeight].filter(Boolean).join(', ')],
-    ['Born', a.displayDOB ? `${a.displayDOB}${a.age ? ` (${a.age})` : ''}` : undefined],
-    ['College', a.college?.name],
-    ['Draft', a.displayDraft],
-    ['Experience', a.displayExperience],
-  ].filter(([, v]) => v) as [string, string][]
   const injury = a.injuries?.[0]
+  const team = a.team && (league === 'cfb' ? a.team.location : a.team.name)
+  const role = [a.jersey && `#${a.jersey}`, a.position?.displayName?.toLowerCase()].filter(Boolean).join(', ')
 
   return (
-    <ScrollView {...heroScroll} refreshControl={refresh} contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}>
-      <Hero colors={[shade(color, 0.6), '#000000']} watermarks={[{ src: a.team && teamLogo(league, a.team.abbreviation, 400, a.team.id), side: 'right' }]} bottom={0}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
-          <Image source={headshot(league, id, 180)} contentFit="contain" contentPosition="bottom" style={{ width: 150, height: 150 }} cachePolicy="memory-disk" />
-          <View style={{ flex: 1, paddingBottom: 20 }}>
-            <Text style={{ fontSize: 15, color: colors.muted }}>{a.firstName}</Text>
-            <Text numberOfLines={2} style={{ fontSize: 30, lineHeight: 33, fontWeight: '800' }}>{a.lastName}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              {a.team ? (
-                <Link href={`/team/${league}/${a.team.id}`} asChild>
-                  <Pressable style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Logo src={teamLogo(league, a.team.abbreviation, 40, a.team.id)} size={18} />
-                    <Text style={{ fontSize: 13, fontWeight: '600' }}>{a.team.abbreviation}</Text>
-                  </Pressable>
-                </Link>
-              ) : null}
-              <Text style={{ fontSize: 13, color: colors.muted }}>{[a.jersey && `#${a.jersey}`, a.position?.displayName ?? a.position?.abbreviation].filter(Boolean).join(' · ')}</Text>
-            </View>
-            {injury ? (
-              <Text style={{ marginTop: 6, fontSize: 12, fontWeight: '500', color: colors.bad }}>
-                {injury.status}
-                {injury.details?.type ? ` · ${injury.details.type}` : ''}
-              </Text>
-            ) : null}
-          </View>
+    <Page sky={a.team?.color ? teamsSky([`#${a.team.color}`]) : QUIET_SKY} bar title={<BarTitle>{a.displayName}</BarTitle>} refreshControl={refresh}>
+      <PageTop picture={<PlayerPhoto src={headshot(league, id, 320)} />} name={a.displayName} stats={seasonStats(a.statsSummary?.statistics ?? [])}>
+        <Muted size={sizes.tab} style={{ marginTop: 6, textAlign: 'center' }}>
+          {a.team ? <Link href={`/team/${league}/${a.team.id}`}>{team}</Link> : null}
+          {a.team && role ? ', ' : ''}
+          {role}
+        </Muted>
+        {injury?.status ? (
+          <Text strong size={sizes.tab} color={injuryTone(injury.status)} style={{ marginTop: 4 }}>
+            {[injury.status, injury.details?.type?.toLowerCase()].filter(Boolean).join(', ')}
+          </Text>
+        ) : null}
+      </PageTop>
+      <TabBar>
+        <Tabs value={tab} onChange={setTab} options={TABS} />
+      </TabBar>
+      {tab === 'overview' ? (
+        <View style={{ marginTop: 6 }}>
+          <Sections>
+            <GameBars league={league} log={log.data} position={a.position?.abbreviation} />
+            {overview.isPending ? <Loading /> : null}
+            {overview.data?.statistics ? <SeasonSplits stats={overview.data.statistics} /> : null}
+            <Profile a={a} />
+          </Sections>
         </View>
-      </Hero>
-      <View style={{ padding: 12, gap: 12 }}>
-        <Segmented
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'overview', label: 'Overview' },
-            { value: 'log', label: 'Game log' },
-            { value: 'news', label: 'News' },
-          ]}
-        />
-        {tab === 'overview' && (
-          <>
-            {overview.isPending && <Loading />}
-            {overview.data?.statistics ? <StatSplits stats={overview.data.statistics} /> : null}
-            <Card title="Bio">
-              {bio.map(([k, v]) => (
-                <View key={k}>
-                  <Divider />
-                  <View style={{ flexDirection: 'row', gap: 16, paddingHorizontal: 16, paddingVertical: 11 }}>
-                    <Muted style={{ width: 104, fontSize: 14 }}>{k}</Muted>
-                    <Text style={{ flex: 1, fontSize: 14 }}>{v}</Text>
-                  </View>
-                </View>
-              ))}
-            </Card>
-          </>
-        )}
-        {tab === 'log' && <GameLog league={league} q={log} />}
-        {tab === 'news' && <PlayerNews news={overview.data?.news} />}
-      </View>
-    </ScrollView>
+      ) : null}
+      {tab === 'log' ? log.isPending ? <Loading /> : log.isError ? <ErrorState error={log.error} retry={log.refetch} /> : <GameLog league={league} log={log.data} /> : null}
+      {tab === 'news' ? <News q={overview} /> : null}
+    </Page>
   )
 }
 
-function StatSplits({ stats }: { stats: any }) {
-  const labels: string[] = stats.labels ?? []
-  const splits: any[] = (stats.splits ?? []).filter((s: any) => s.displayName !== 'Projected')
-  if (!splits.length) return null
-  const headline = splits[0]
-  const keyIdx = pickKeyStats(labels)
-  const rows: TableRow[] = splits.map((s) => ({
-    key: s.displayName,
-    left: <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '500' }}>{s.displayName}</Text>,
-    cells: s.stats,
-  }))
+/** A photo starts a little higher than a logo would, so the head comes near the sky. */
+export const PlayerPhoto = ({ src }: { src?: string }) => (
+  <View style={{ marginTop: -22, marginBottom: 6 }}>
+    <Headshot src={src} width={200} height={146} />
+  </View>
+)
+
+/** "Yards Per Rush Attempt" and the like, short enough to sit four across. */
+const SHORT: Record<string, string> = {
+  rushingAttempts: 'Carries',
+  rushingYards: 'Rush yds',
+  rushingTouchdowns: 'Rush TD',
+  yardsPerRushAttempt: 'Average',
+  receivingYards: 'Rec yds',
+  receivingTouchdowns: 'Rec TD',
+  yardsPerReception: 'Average',
+  passingYards: 'Pass yds',
+  passingTouchdowns: 'Pass TD',
+  avgPoints: 'Points',
+  avgRebounds: 'Rebounds',
+  avgAssists: 'Assists',
+  fieldGoalPct: 'Field goal %',
+}
+
+/** A rank past this says little. */
+const RANKED = 50
+
+const seasonStats = (stats: Any[]) =>
+  stats
+    .slice(0, 4)
+    // Yards and scores come before how often they carried it.
+    .sort((a, b) => Number(a.name === 'rushingAttempts') - Number(b.name === 'rushingAttempts'))
+    .map((s) => ({ value: s.displayValue, label: [SHORT[s.name] ?? sentence(s.shortDisplayName ?? s.displayName), s.rank && s.rank <= RANKED && s.rankDisplayValue].filter(Boolean).join(', ') }))
+
+/** ESPN sends a birthday as day/month/year. */
+function birthday(dob?: string) {
+  const [d, m, y] = (dob ?? '').split('/').map(Number)
+  return y ? new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : undefined
+}
+
+function Profile({ a }: { a: Any }) {
+  const facts = [
+    ['Height, weight', [a.displayHeight, a.displayWeight].filter(Boolean).join(', ')],
+    ['Born', [birthday(a.displayDOB), a.displayBirthPlace].filter(Boolean).join(', ')],
+    ['Age', a.age],
+    ['College', a.college?.name],
+    ['Draft', a.displayDraft?.replace(/^(\d+): Rd (\d+), Pk (\d+).*/, '$1, round $2, pick $3')],
+    ['Experience', a.displayExperience && sentence(a.displayExperience)],
+  ].filter(([, v]) => v)
+  if (!facts.length) return null
   return (
-    <Card title={stats.displayName ?? 'Stats'}>
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
-        {keyIdx.map((i) => (
-          <View key={i} style={{ flex: 1, backgroundColor: colors.raised, borderRadius: 14, borderCurve: 'continuous', paddingVertical: 10, alignItems: 'center' }}>
-            <Text tnum style={{ fontFamily: scoreFont, fontSize: 28, lineHeight: 30 }}>{headline.stats[i]}</Text>
-            <Muted style={{ fontSize: 11, marginTop: 2 }}>{labels[i]}</Muted>
-          </View>
-        ))}
-      </View>
-      <StatTable headers={labels} rows={rows} leftWidth={112} />
-    </Card>
+    <Section title="Profile">
+      {facts.map(([k, v]) => (
+        <Fact key={k} label={k}>
+          {v}
+        </Fact>
+      ))}
+    </Section>
   )
 }
 
-const PREFERRED = ['PTS', 'REB', 'AST', 'FG%', 'YDS', 'TD', 'REC', 'INT', 'RTG', 'CAR', 'TOT', 'SACK']
-
-function pickKeyStats(labels: string[]) {
-  const out: number[] = []
-  for (const p of PREFERRED) {
-    const i = labels.indexOf(p)
-    if (i >= 0 && !out.includes(i)) out.push(i)
-    if (out.length === 4) break
-  }
-  return out
+function SeasonSplits({ stats }: { stats: Any }) {
+  const splits: Any[] = (stats.splits ?? []).filter((s: Any) => s.displayName !== 'Projected')
+  if (!splits.length) return null
+  return (
+    <Section title="Season">
+      <StatTable headers={stats.labels ?? []} rows={splits.map((s) => ({ key: s.displayName, left: sentence(s.displayName), cells: s.stats ?? [] }))} />
+    </Section>
+  )
 }
 
-function GameLog({ league, q }: { league: LeagueId; q: ReturnType<typeof useQuery<any>> }) {
-  if (q.isPending) return <Loading />
-  if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
-  const d = q.data
-  const labels: string[] = d?.labels ?? []
-  const events = d?.events ?? {}
-  const seasons: any[] = d?.seasonTypes ?? []
-  if (!seasons.length) return <Empty>No games played yet.</Empty>
+interface LoggedGame {
+  id: string
+  event: Any
+  stats: string[]
+}
 
+/** Every season type's games, newest first. */
+const loggedSeasons = (log: Any): { name: string; games: LoggedGame[] }[] =>
+  (log?.seasonTypes ?? []).map((st: Any) => ({
+    name: st.displayName,
+    games: (st.categories ?? [])
+      .filter((c: Any) => c.type === 'event')
+      .flatMap((c: Any) => c.events ?? [])
+      .map((r: Any) => ({ id: r.eventId, event: log.events?.[r.eventId] ?? {}, stats: r.stats ?? [] })),
+  }))
+
+/** The season's games that count, newest first. */
+const seasonGames = (log: Any) =>
+  loggedSeasons(log)
+    .filter((s) => !/preseason/i.test(s.name))
+    .flatMap((s) => s.games)
+    .sort((a, b) => String(b.event.gameDate).localeCompare(String(a.event.gameDate)))
+
+const BY_POSITION: Record<string, string> = { QB: 'passingYards', RB: 'rushingYards', FB: 'rushingYards', WR: 'receivingYards', TE: 'receivingYards' }
+const BAR_TITLES: Record<string, string> = {
+  passingYards: 'Passing yards',
+  rushingYards: 'Rushing yards',
+  receivingYards: 'Receiving yards',
+  points: 'Points',
+  totalTackles: 'Tackles',
+}
+
+/** The stat a player is known for, game by game. */
+function GameBars({ league, log, position }: { league: LeagueId; log: Any; position?: string }) {
+  const names: string[] = log?.names ?? []
+  const wanted = [BY_POSITION[position ?? ''], 'points', 'totalTackles'].find((n) => n && names.includes(n))
+  const games = seasonGames(log).slice(0, 13).reverse()
+  if (!wanted || games.length < 2) return null
+  const at = names.indexOf(wanted)
+  return (
+    <Section title={`${BAR_TITLES[wanted]} by game`}>
+      <BarChart
+        height={130}
+        bars={games.map((g) => {
+          const value = Number(g.stats[at]?.replace(/,/g, '')) || 0
+          return { id: g.id, value: Math.max(0, value), label: g.event.opponent?.abbreviation, title: `${value} ${BAR_TITLES[wanted].toLowerCase()}, ${gameName(g.event, league)}`, href: `/game/${league}/${g.id}` }
+        })}
+      />
+    </Section>
+  )
+}
+
+/** "Wk 15 at MIN", or "Dec 22 at BOS" where there are no weeks. */
+function gameName(e: Any, league: LeagueId) {
+  const when = league !== 'nba' && e.week ? `Wk ${e.week}` : e.gameDate && shortDate(ymd(new Date(e.gameDate)))
+  return [when, e.atVs === '@' ? 'at' : e.atVs, e.opponent?.abbreviation].filter(Boolean).join(' ')
+}
+
+function GameLog({ league, log }: { league: LeagueId; log: Any }) {
+  const seasons = loggedSeasons(log).filter((s) => s.games.length)
+  if (!seasons.length) return <Empty>No games played yet.</Empty>
+  return (
+    <Sections>
+      {seasons.map((s) => (
+        <Section key={s.name} title={s.name}>
+          <StatTable
+            headers={['', ...(log.labels ?? [])]}
+            rows={s.games.map(({ id, event: e, stats }) => ({
+              key: id,
+              href: `/game/${league}/${id}`,
+              left: gameName(e, league),
+              cells: [`${e.gameResult ?? ''} ${e.score?.replace('-', '–').replace(/ \d*OT$/, '') ?? ''}`.trim(), ...stats],
+              tones: [e.gameResult === 'W' ? colors.good : e.gameResult === 'L' ? colors.bad : undefined],
+            }))}
+          />
+        </Section>
+      ))}
+    </Sections>
+  )
+}
+
+function News({ q }: { q: { data?: Any; isPending: boolean; error: unknown; refetch: () => void } }) {
+  if (q.isPending) return <Loading />
+  if (!q.data) return <ErrorState error={q.error} retry={q.refetch} />
+  const news: Any[] = q.data.news ?? []
+  if (!news.length) return <Empty>No recent stories.</Empty>
   return (
     <>
-      {seasons.map((st) => {
-        const evs = (st.categories ?? []).filter((c: any) => c.type === 'event').flatMap((c: any) => c.events ?? [])
-        if (!evs.length) return null
-        const rows: TableRow[] = evs.map((r: any) => {
-          const e = events[r.eventId] ?? {}
-          return {
-            key: r.eventId,
-            href: `/game/${league}/${r.eventId}`,
-            left: (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Text tnum style={{ fontSize: 12, color: colors.faint, width: 34 }}>{e.gameDate ? new Date(e.gameDate).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }) : ''}</Text>
-                <Logo src={teamLogo(league, e.opponent?.abbreviation, 32, e.opponent?.id)} size={16} />
-                <Text style={{ fontSize: 13, fontWeight: '500' }}>{e.opponent?.abbreviation}</Text>
-              </View>
-            ),
-            cells: [`${e.gameResult ?? ''} ${e.score ?? ''}`.trim(), ...r.stats],
-          }
-        })
-        return (
-          <Card key={st.displayName} title={st.displayName}>
-            <StatTable headLeft="Game" headers={['Result', ...labels]} rows={rows} leftWidth={116} />
-          </Card>
-        )
-      })}
-    </>
-  )
-}
-
-function PlayerNews({ news }: { news?: any[] }) {
-  if (!news?.length) return <Empty>No recent stories.</Empty>
-  return (
-    <Card>
-      {news.map((n, i) => (
-        <View key={n.id ?? n.headline}>
-          {i > 0 && <Divider />}
-          <Pressable onPress={() => openUrl(n.links?.web?.href)} style={({ pressed }) => ({ flexDirection: 'row', gap: 12, padding: 14, backgroundColor: pressed ? colors.raised : 'transparent' })}>
-            {n.images?.[0]?.url ? <Image source={n.images[0].url} contentFit="cover" style={{ width: 104, height: 58, borderRadius: 10, borderCurve: 'continuous' }} /> : null}
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 14, fontWeight: '500', lineHeight: 19 }}>{n.headline}</Text>
-              {n.published ? <Text style={{ marginTop: 4, fontSize: 12, color: colors.faint }}>{ago(n.published)}</Text> : null}
-            </View>
-          </Pressable>
-        </View>
+      <Rule />
+      {news.map((n) => (
+        <Story key={n.id ?? n.headline} headline={n.headline} published={n.published ?? n.lastModified} url={n.links?.web?.href} />
       ))}
-    </Card>
+    </>
   )
 }

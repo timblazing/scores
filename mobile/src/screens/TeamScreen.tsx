@@ -1,15 +1,20 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Article } from '@/components/Article'
-import { Hero, HeroPlaceholder, heroScroll, shade } from '@/components/Hero'
-import { Card, Divider, Empty, ErrorState, Headshot, Loading, Logo, Muted, Segmented, Text, toggleFollow, usePullRefresh } from '@/components/ui'
-import { getNews, getRoster, getTeamSchedule, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
+import { Pressable, View } from 'react-native'
+import { BarChart } from '@/components/BarChart'
+import { barButton } from '@/components/DetailStack'
+import { Page, PagePlaceholder } from '@/components/Page'
+import { BarTitle, PageTop } from '@/components/PageTop'
+import { Story } from '@/components/Story'
+import { Display, Empty, ErrorState, injuryTone, Loading, Logo, Muted, PlayerRow, Rule, Section, Sections, TabBar, Tabs, Text, TextButton, toggleFollow, usePullRefresh } from '@/components/ui'
+import { getNews, getRoster, getTeamSchedule, hasLost, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
-import { readable, time } from '@/lib/format'
-import { colors } from '@/theme'
+import { clockTime, shortDate, ymd } from '@/lib/format'
+import { teamsSky } from '@/lib/teamSky'
+import { colors, ruled, sizes } from '@/theme'
+
+type Any = any
 
 /** Each tab's `value` is also the first part of its query key. */
 const TABS = [
@@ -19,108 +24,159 @@ const TABS = [
 ] as const
 type Tab = (typeof TABS)[number]['value']
 
+const useSeason = (league: LeagueId, id: string, type: '2' | '3') =>
+  useQuery({ queryKey: ['schedule', league, id, type], queryFn: () => getTeamSchedule(league, id, type), staleTime: 60_000 })
+
 export default function TeamScreen() {
   const { league, id } = useLocalSearchParams<{ league: LeagueId; id: string }>()
-  const insets = useSafeAreaInsets()
-  const team = useQuery({ queryKey: ['schedule', league, id, '2'], queryFn: () => getTeamSchedule(league, id, '2'), staleTime: 60_000 })
+  const regular = useSeason(league, id, '2')
+  const post = useSeason(league, id, '3')
   const [tab, setTab] = useState<Tab>('schedule')
   const { isFav } = useFavorites()
   const queryClient = useQueryClient()
   const refresh = usePullRefresh(() => Promise.all(TABS.map((t) => queryClient.refetchQueries({ queryKey: [t.value, league, id], type: 'active' }))))
 
-  if (!team.isSuccess) return <HeroPlaceholder query={team} refreshControl={refresh} />
+  if (!regular.data) return <PagePlaceholder query={regular} refreshControl={refresh} />
 
-  const t = team.data.team
-  const color = readable(t.color)
-  const fav = isFav(league, id)
+  const t = regular.data.team
+  const name = league === 'cfb' ? t.location : t.name
+  const following = isFav(league, id)
+  const games = [...regular.data.games, ...(post.data?.games ?? [])]
 
   return (
-    <ScrollView {...heroScroll} refreshControl={refresh} contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}>
+    <>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button
-          icon={fav ? 'star.fill' : 'star'}
-          accessibilityLabel={fav ? 'Unfollow team' : 'Follow team'}
-          onPress={() => toggleFollow({ league, id, abbr: t.abbr, name: t.displayName }, fav)}
-        />
+        <Stack.Toolbar.Button {...barButton} accessibilityLabel={following ? 'Unfollow team' : 'Follow team'} onPress={() => toggleFollow({ league, id, abbr: t.abbr, name: t.displayName }, following)}>
+          {following ? 'Following' : 'Follow'}
+        </Stack.Toolbar.Button>
       </Stack.Toolbar>
-      <Hero colors={[shade(color, 0.6), '#000000']} watermarks={[{ src: teamLogo(league, t.abbr, 400, id), side: 'right' }]} bottom={24}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 8 }}>
-          <Logo src={teamLogo(league, t.abbr, 160, id)} size={84} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 13, color: colors.muted }}>{t.location}</Text>
-            <Text numberOfLines={2} style={{ fontSize: 30, lineHeight: 34, fontWeight: '800' }}>
-              {t.name}
-            </Text>
-            <Text style={{ fontSize: 13, color: colors.muted, marginTop: 2 }}>{[t.record, t.standing].filter(Boolean).join(' · ')}</Text>
-          </View>
-        </View>
-      </Hero>
-      <View style={{ padding: 12, gap: 12 }}>
-        <Segmented value={tab} onChange={setTab} options={TABS} />
-        {tab === 'schedule' && <Schedule league={league} id={id} />}
-        {tab === 'roster' && <Roster league={league} id={id} />}
-        {tab === 'news' && <TeamNews league={league} id={id} />}
-      </View>
-    </ScrollView>
+      <Page sky={teamsSky([t.color])} bar title={<BarTitle>{name}</BarTitle>} refreshControl={refresh}>
+        <PageTop picture={<Logo src={teamLogo(league, t.abbr, 208, id)} size={92} />} name={name} meta={[t.record, t.standing].filter(Boolean).join(', ')} stats={teamStats(games, id)} />
+        <TabBar>
+          <Tabs value={tab} onChange={setTab} options={TABS} />
+        </TabBar>
+        {tab === 'schedule' ? (
+          <>
+            <Margins games={games} teamId={id} />
+            <View style={{ height: 14 }} />
+            <Rule />
+            <Schedule games={games} teamId={id} />
+            {post.isError ? <ErrorState error={post.error} retry={post.refetch} /> : null}
+          </>
+        ) : null}
+        {tab === 'roster' ? <Roster league={league} id={id} /> : null}
+        {tab === 'news' ? <TeamNews league={league} id={id} /> : null}
+      </Page>
+    </>
   )
 }
 
-function Schedule({ league, id }: { league: LeagueId; id: string }) {
-  const [type, setType] = useState<'2' | '3'>('2')
-  const q = useQuery({ queryKey: ['schedule', league, id, type], queryFn: () => getTeamSchedule(league, id, type), staleTime: 60_000 })
-  if (q.isPending) return <Loading />
-  if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
-  const games = q.data.games
+/** A game from this team's side. */
+function ours(g: Game, teamId: string) {
+  const home = g.home.id === teamId
+  const [us, opp] = home ? [g.home, g.away] : [g.away, g.home]
+  return { home, us, opp, won: us.winner ?? hasLost(g, opp) }
+}
+
+/** Games with a result. Postponed ones have no score. */
+const finished = (games: Game[], teamId: string) =>
+  games
+    .filter((g) => g.state === 'post' && g.home.score != null && g.away.score != null)
+    .map((g) => {
+      const { home, us, opp, won } = ours(g, teamId)
+      return { g, home, opp, won, tied: Number(us.score) === Number(opp.score), scored: Number(us.score), allowed: Number(opp.score) }
+    })
+
+function teamStats(games: Game[], teamId: string) {
+  const done = finished(games, teamId)
+  if (!done.length) return []
+  const scored = done.reduce((n, d) => n + d.scored, 0)
+  const allowed = done.reduce((n, d) => n + d.allowed, 0)
+  const results = done.map((d) => (d.tied ? 'T' : d.won ? 'W' : 'L')).reverse()
+  const broken = results.findIndex((r) => r !== results[0])
+  return [
+    { label: 'Points a game', value: (scored / done.length).toFixed(1) },
+    { label: 'Allowed a game', value: (allowed / done.length).toFixed(1) },
+    { label: 'Margin', value: `${scored > allowed ? '+' : ''}${scored - allowed}` },
+    { label: 'Streak', value: `${results[0]}${broken < 0 ? results.length : broken}` },
+  ]
+}
+
+/** As many bars as a phone has room to label. */
+const MOST_BARS = 13
+
+function Margins({ games, teamId }: { games: Game[]; teamId: string }) {
+  const done = finished(games, teamId).slice(-MOST_BARS)
+  if (done.length < 2) return null
   return (
-    <View style={{ gap: 12 }}>
-      <Segmented
-        value={type}
-        onChange={setType}
-        options={[
-          { value: '2', label: 'Regular season' },
-          { value: '3', label: 'Postseason' },
-        ]}
-      />
-      {!games.length ? (
-        <Empty>No {type === '3' ? 'postseason ' : ''}games scheduled.</Empty>
-      ) : (
-        <Card>
-          {games.map((g, i) => (
-            <View key={g.id}>
-              {i > 0 && <Divider />}
-              <ScheduleRow g={g} teamId={id} />
-            </View>
-          ))}
-        </Card>
-      )}
-    </View>
+    <BarChart
+      signed
+      height={150}
+      bars={done.map(({ g, home, opp, scored, allowed, won, tied }) => ({
+        id: g.id,
+        value: scored - allowed,
+        title: `${tied ? 'Tied' : won ? 'Won' : 'Lost'} ${scored}–${allowed} ${home ? 'vs' : 'at'} ${opp.name}`,
+        href: `/game/${g.league}/${g.id}`,
+      }))}
+    />
+  )
+}
+
+/** Upcoming and past games shown before "Full schedule". */
+const SOON = 3
+const RECENT = 13
+
+/** The live game, the next few, then results from the latest back. */
+function Schedule({ games, teamId }: { games: Game[]; teamId: string }) {
+  const [full, setFull] = useState(false)
+  if (!games.length) return <Empty>No games scheduled.</Empty>
+  const live = games.filter((g) => g.state === 'in')
+  const next = games.filter((g) => g.state === 'pre')
+  const past = games.filter((g) => g.state === 'post').reverse()
+  const long = next.length > SOON || past.length > RECENT
+  const shown = full || !long ? [...live, ...next, ...past] : [...live, ...next.slice(0, SOON), ...past.slice(0, RECENT)]
+  return (
+    <>
+      {shown.map((g) => (
+        <ScheduleRow key={g.id} g={g} teamId={teamId} />
+      ))}
+      {long ? (
+        <View style={{ paddingVertical: 14 }}>
+          <TextButton expanded={full} onPress={() => setFull(!full)}>
+            {full ? 'See less' : 'Full schedule'}
+          </TextButton>
+        </View>
+      ) : null}
+    </>
   )
 }
 
 function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
-  const home = g.home.id === teamId
-  const us = home ? g.home : g.away
-  const opp = home ? g.away : g.home
-  const won = us.winner ?? Number(us.score) > Number(opp.score)
+  const { home, us, opp, won } = ours(g, teamId)
+  const live = g.state === 'in'
+  const scored = us.score != null && opp.score != null
+  const tied = us.score === opp.score
   return (
     <Link href={`/game/${g.league}/${g.id}`} asChild>
-      <Pressable style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 11 }}>
-        <Text tnum style={{ width: 52, fontSize: 12, color: colors.faint }}>{new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
-        <Text style={{ width: 16, fontSize: 12, color: colors.faint }}>{home ? 'vs' : '@'}</Text>
-        <Logo src={opp.logo} size={24} />
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '600' }}>{opp.abbr}</Text>
-        {g.state === 'post' ? (
-          <Text tnum style={{ fontSize: 14 }}>
-            <Text style={{ fontWeight: '700', color: won ? colors.win : colors.bad }}>{won ? 'W' : 'L'} </Text>
-            {us.score}-{opp.score}
+      <Pressable>
+        <View style={[{ flexDirection: 'row', alignItems: 'center', height: 44, gap: 12 }, ruled]}>
+          <Text strong={live} size={sizes.small} color={live ? colors.ink : colors.mute} style={{ width: 52 }}>
+            {live ? 'Now' : shortDate(ymd(new Date(g.date)))}
           </Text>
-        ) : g.state === 'in' ? (
-          <Text tnum style={{ fontSize: 13, fontWeight: '600', color: colors.live }}>
-            {us.score}-{opp.score} · {g.shortDetail}
-          </Text>
-        ) : (
-          <Muted style={{ fontSize: 13 }}>{g.timeTBD ? 'TBD' : time(g.date)}</Muted>
-        )}
+          <Logo src={opp.logo} size={26} />
+          <Display numberOfLines={1} style={{ flex: 1 }}>
+            {home ? '' : 'at '}
+            {opp.name}
+          </Display>
+          {g.state === 'post' && scored ? <Display color={tied ? colors.ink : won ? colors.good : colors.bad}>{tied ? 'T' : won ? 'W' : 'L'}</Display> : null}
+          <View style={{ minWidth: 62, alignItems: 'flex-end' }}>
+            {g.state !== 'pre' && !scored ? (
+              <Muted size={sizes.small}>{g.shortDetail}</Muted>
+            ) : (
+              <Display>{g.state === 'pre' ? (g.timeTBD ? 'TBD' : clockTime(g.date)) : `${us.score}–${opp.score}`}</Display>
+            )}
+          </View>
+        </View>
       </Pressable>
     </Link>
   )
@@ -132,39 +188,35 @@ function Roster({ league, id }: { league: LeagueId; id: string }) {
   const q = useQuery({ queryKey: ['roster', league, id], queryFn: () => getRoster(league, id), staleTime: 10 * 60_000 })
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
-  const athletes: any[] = q.data.athletes ?? []
-  const groups: { name?: string; items: any[] }[] = athletes[0]?.items ? athletes.map((g) => ({ name: GROUPS[g.position] ?? g.position, items: g.items })) : [{ items: athletes }]
+  const athletes: Any[] = q.data.athletes ?? []
+  if (!athletes.length) return <Empty>No roster yet.</Empty>
+  const groups: { name: string; items: Any[] }[] = athletes[0]?.items ? athletes.map((g) => ({ name: GROUPS[g.position] ?? g.position, items: g.items })) : [{ name: 'Players', items: athletes }]
   const coach = q.data.coach?.[0]
-
   return (
-    <View style={{ gap: 12 }}>
-      {coach ? (
-        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
-          Head coach: <Text style={{ fontSize: 13 }}>{coach.firstName} {coach.lastName}</Text>
-        </Muted>
-      ) : null}
-      {groups.map((g) => (
-        <Card key={g.name ?? 'all'} title={g.name}>
-          {g.items.map((a, i) => (
-            <View key={a.id}>
-              {(i > 0 || g.name) && <Divider />}
-              <Link href={`/player/${league}/${a.id}`} asChild>
-                <Pressable style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 9 }}>
-                  <Headshot src={headshot(league, a.id, 40)} size={40} />
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '500' }}>
-                      {a.displayName}
-                      {a.injuries?.length > 0 ? <Text style={{ fontSize: 11, fontWeight: '700', color: colors.bad }}>  {a.injuries[0].status === 'Out' ? 'O' : a.injuries[0].status?.[0]}</Text> : null}
+    <Sections>
+      {groups
+        .filter((g) => g.items.length)
+        .map((g, i) => (
+          <Section key={g.name} title={g.name} note={i === 0 && coach ? `Coach ${coach.firstName} ${coach.lastName}` : undefined}>
+            {g.items.map((a) => (
+              <PlayerRow
+                key={a.id}
+                href={`/player/${league}/${a.id}`}
+                photo={headshot(league, a.id, 80)}
+                name={a.displayName}
+                meta={[a.jersey && `#${a.jersey}`, a.position?.displayName, a.displayHeight, a.displayWeight].filter(Boolean).join(', ')}
+                right={
+                  a.injuries?.length ? (
+                    <Text strong size={sizes.small} color={injuryTone(a.injuries[0].status)}>
+                      {a.injuries[0].status}
                     </Text>
-                    <Muted style={{ fontSize: 12 }}>{[a.jersey && `#${a.jersey}`, a.position?.abbreviation, a.displayHeight, a.displayWeight].filter(Boolean).join(' · ')}</Muted>
-                  </View>
-                </Pressable>
-              </Link>
-            </View>
-          ))}
-        </Card>
-      ))}
-    </View>
+                  ) : undefined
+                }
+              />
+            ))}
+          </Section>
+        ))}
+    </Sections>
   )
 }
 
@@ -174,10 +226,11 @@ function TeamNews({ league, id }: { league: LeagueId; id: string }) {
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   if (!q.data.length) return <Empty>No recent stories.</Empty>
   return (
-    <View style={{ gap: 12 }}>
+    <>
+      <Rule />
       {q.data.map((a) => (
-        <Article key={a.id} a={a} />
+        <Story key={a.id} {...a} />
       ))}
-    </View>
+    </>
   )
 }

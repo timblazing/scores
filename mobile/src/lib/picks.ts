@@ -28,6 +28,8 @@ export interface Pick {
 export interface LegSnapshot {
   status: string
   current?: number
+  /** Its chance of winning, 0 to 1. */
+  prob?: number | null
   note?: string
   game?: { detail: string; teams: { abbr: string; score: number }[] }
 }
@@ -54,15 +56,63 @@ export type PicksView = 'active' | 'history'
 const ORIGIN = 'https://jacobhays.beer'
 const OWNER = 'tim'
 
-export const money = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+/** "$20", "$23.98". */
+export const money = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: Number.isInteger(value) ? 0 : 2 })
 
-export function legLabel(leg: PickLeg) {
-  const overUnder = `${leg.side === 'under' ? 'Under' : 'Over'} ${leg.line}`
-  if (leg.kind === 'market') return `${leg.text ?? ''} · ${leg.pick ?? ''}`
-  if (leg.kind === 'stat') return `${leg.player} · ${leg.plus ? `${Number(leg.line) + 0.5}+` : overUnder} ${leg.label ?? ''}`
-  if (leg.market === 'moneyline') return `${leg.team} moneyline`
-  if (leg.market === 'total') return `${overUnder} total`
+const STATS: Record<string, string> = {
+  PTS: 'points',
+  REB: 'rebounds',
+  AST: 'assists',
+  STL: 'steals',
+  BLK: 'blocks',
+  TO: 'turnovers',
+  '3PM': 'threes',
+  'FG MADE': 'field goals',
+  REC: 'receptions',
+  'REC YDS': 'receiving yards',
+  'REC TD': 'receiving TDs',
+  'RUSH YDS': 'rushing yards',
+  'RUSH ATT': 'carries',
+  'RUSH TD': 'rushing TDs',
+  'RUSH + REC YDS': 'rushing, receiving yards',
+  'RUSH + REC TD': 'rushing, receiving TDs',
+  'PASS YDS': 'passing yards',
+  'PASS ATT': 'passes',
+  'PASS TD': 'passing TDs',
+}
+const stat = (label = '') =>
+  STATS[label] ??
+  label
+    .split(' + ')
+    .map((l) => STATS[l] ?? l.toLowerCase())
+    .join(', ')
+
+const lastName = (name = '') => name.split(' ').slice(1).join(' ') || name
+
+/** Who or what a leg is about: "Fletcher", "LIB". */
+export const legSubject = (leg: PickLeg) => (leg.kind === 'stat' ? lastName(leg.player) : leg.kind === 'market' ? (leg.pick ?? leg.text ?? '') : leg.market === 'total' ? 'Total' : (leg.team ?? ''))
+
+/** "Fletcher rushing yards", "LIB to win", "LIB +3.5". A stat leg's line is `legLine`. */
+export function legName(leg: PickLeg) {
+  if (leg.kind === 'market') return [leg.text, leg.pick].filter(Boolean).join(', ')
+  if (leg.kind === 'stat') return `${lastName(leg.player)} ${stat(leg.label)}`
+  if (leg.market === 'moneyline') return `${leg.team} to win`
+  if (leg.market === 'total') return `${leg.side === 'under' ? 'Under' : 'Over'} ${leg.line} points`
   return `${leg.team} ${Number(leg.line) > 0 ? '+' : ''}${leg.line}`
+}
+
+/** The number a stat leg has to reach, or stay under. */
+export const legLine = (leg: PickLeg) => (leg.kind !== 'stat' || leg.line == null ? undefined : leg.plus ? leg.line + 0.5 : leg.line)
+
+/** Whether a leg has won or looks likely to. Not every leg has a chance to go by. */
+export function legOnTrack(leg: PickLeg, live?: LegSnapshot) {
+  const status = leg.outcome ?? live?.status
+  if (status === 'won') return true
+  if (status === 'lost') return false
+  if (live?.prob != null) return live.prob >= 0.5
+  const line = legLine(leg)
+  if (line == null || live?.current == null) return false
+  return leg.side === 'under' ? live.current < line : live.current >= line
 }
 
 export async function getPicks(view: PicksView, cursor?: string | null): Promise<PicksFeed> {

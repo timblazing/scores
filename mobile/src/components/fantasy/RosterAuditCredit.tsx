@@ -1,14 +1,14 @@
-import { openUrl } from '@/components/Article'
 import { Muted, Text } from '@/components/ui'
+import { openUrl } from '@/lib/openUrl'
 import { RA_URL } from '@/lib/rosteraudit'
-import { colors } from '@/theme'
+import { colors, sizes } from '@/theme'
 
 /** The credit RosterAudit's terms ask for wherever its numbers appear. */
 export function RosterAuditCredit({ prefix = '' }: { prefix?: string }) {
   return (
-    <Muted style={{ fontSize: 11, color: colors.faint }}>
+    <Muted size={sizes.caption} style={{ marginTop: 12 }}>
       {prefix}
-      <Text style={{ fontSize: 11, color: colors.muted }} onPress={() => openUrl(RA_URL)}>
+      <Text size={sizes.caption} color={colors.mute} style={{ textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => openUrl(RA_URL)}>
         Values by RosterAudit.com
       </Text>
     </Muted>
