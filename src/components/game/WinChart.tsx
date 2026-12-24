@@ -82,7 +82,12 @@ export function WinChart({ raw, game }: { raw: Any; game: Game }) {
   const x = (i: number) => (i / last) * width
   const y = (m: Moment) => m.home * height
   const line = list.map((m, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(m).toFixed(1)}`).join('')
-  const periods = list.flatMap((m, i) => (m.play?.period && m.play.period !== list.slice(0, i).findLast((b) => b.play?.period)?.play?.period ? [{ i, period: m.play.period }] : []))
+  // Each period where it starts. ESPN sometimes lists a play out of order, which mustn't start one twice.
+  const periods: { i: number; period: number }[] = []
+  list.forEach((m, i) => {
+    const period = m.play?.period
+    if (period && period > (periods.at(-1)?.period ?? 0)) periods.push({ i, period })
+  })
   const scoring = new Set<string>((raw.scoringPlays ?? []).map((p: Any) => String(p.id)))
   const points = list.map((m, i) => ({ x: x(i), y: y(m) }))
   const pins = placeLabels(

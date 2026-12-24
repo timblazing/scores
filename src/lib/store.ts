@@ -15,7 +15,11 @@ export function createStore<T>(key: string, parse: (saved: unknown) => T) {
     get,
     set(next: T) {
       value = next
-      localStorage.setItem(key, JSON.stringify(next))
+      try {
+        localStorage.setItem(key, JSON.stringify(next))
+      } catch {
+        // Storage is blocked or full: the value lasts until the page closes.
+      }
       listeners.forEach((listener) => listener())
     },
     use: () => useSyncExternalStore(subscribe, get),

@@ -44,7 +44,12 @@ function Team({ league, id }: { league: LeagueId; id: string }) {
   const name = league === 'cfb' ? t.location : t.name
   const fav: Favorite = { league, id, abbr: t.abbr, name: t.displayName }
   const games = [...regular.data.games, ...(post.data?.games ?? [])]
-  const schedule = <Schedule games={games} teamId={id} />
+  const schedule = (
+    <>
+      <Schedule games={games} teamId={id} />
+      {post.isError && <ErrorState error={post.error} retry={post.refetch} />}
+    </>
+  )
   const margins = <Margins games={games} teamId={id} />
   const tabs = (
     <Tabs

@@ -40,7 +40,7 @@ function useListed(league: LeagueId, games: Game[] | undefined) {
   const { game: top } = useTopGame(league)
   const others = (games ?? []).filter((g) => g.id !== top?.id)
   const followed = (g: Game) => follows(g, g.home, favs) || follows(g, g.away, favs)
-  return { games: [...others.filter(followed), ...others.filter((g) => !followed(g))], onlyTop: !!games?.length && !others.length }
+  return { following: others.filter(followed), rest: others.filter((g) => !followed(g)), onlyTop: !!games?.length && !others.length }
 }
 
 function DayScores({ league }: { league: LeagueId }) {
@@ -52,8 +52,8 @@ function DayScores({ league }: { league: LeagueId }) {
     staleTime: dayStaleMs(day, today),
     refetchInterval: (query) => dayRefetchMs(day, today, query.state.data?.games),
   })
-  const { games, onlyTop } = useListed(league, q.data?.games.sort(byState))
-  const lists = withGames([{ title: dayDate(fromYmd(day)), games }])
+  const { following, rest, onlyTop } = useListed(league, q.data?.games.toSorted(byState))
+  const lists = withGames([{ title: dayDate(fromYmd(day)), games: [...following, ...rest] }])
   return (
     <SportPage league={league} section="scores" control={<DayNav value={day} onChange={setDay} />}>
       <Results q={q} lists={lists} empty={onlyTop ? 'No other games.' : `No ${LEAGUES[league].name} games ${day === today ? 'today' : `on ${shortDate(day)}`}.`} />
@@ -64,10 +64,11 @@ function DayScores({ league }: { league: LeagueId }) {
 function WeekScores({ league }: { league: LeagueId }) {
   const [choice, setChoice] = useWeekChoice()
   const q = useWeek(league, choice)
-  const { games, onlyTop } = useListed(league, q.data?.games)
+  const { following, rest, onlyTop } = useListed(league, q.data?.games)
+  const lists = withGames([{ title: 'Following', games: following.sort(byState), dated: true }, ...weekLists(rest, league)])
   return (
     <SportPage league={league} section="scores" control={<WeekNav league={league} {...choice} onChange={setChoice} />}>
-      <Results q={q} lists={weekLists(games, league)} empty={onlyTop ? 'No other games.' : 'No games this week.'} />
+      <Results q={q} lists={lists} empty={onlyTop ? 'No other games.' : 'No games this week.'} />
     </SportPage>
   )
 }
