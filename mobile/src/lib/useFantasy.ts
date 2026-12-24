@@ -10,6 +10,7 @@ import {
   getFantasyPlayer,
   getFantasyTeams,
   getNflState,
+  getTitleHunt,
   getUserLeagues,
   getWeekProjections,
   projectPoints,
@@ -61,7 +62,7 @@ function useFantasyMatchups(id: string, week: number, live: boolean) {
   return useQuery({ queryKey: ['sleeper', 'matchups', id, week], queryFn: () => getFantasyMatchups(id, week), refetchInterval: live ? 15_000 : 5 * 60_000 })
 }
 
-function useProjections(season: string | undefined, week: number) {
+export function useProjections(season: string | undefined, week: number) {
   return useQuery({ queryKey: ['sleeper', 'proj', season, week], queryFn: () => getWeekProjections(season!, week), enabled: !!season, staleTime: 30 * 60_000, retry: 0 })
 }
 
@@ -109,7 +110,7 @@ export function scoreMatchup(m: FantasyMatchup, league: FantasyLeague, proj: Map
   const projected = proj ? starters.reduce((sum, s) => sum + (s.id === '0' ? 0 : (s.live ?? s.points)), 0) : undefined
   // Requires some game info, so the week doesn't read as final while ESPN is still loading.
   const done = starters.some((s) => s.game) && starters.every((s) => s.id === '0' || !s.game || s.game.state === 'post')
-  return { starters, bench, projected, done }
+  return { total: m.points, starters, bench, projected, done }
 }
 
 export type MatchupScore = ReturnType<typeof scoreMatchup>
@@ -132,6 +133,13 @@ function pairMatchups(matchups: FantasyMatchup[], myRoster?: number) {
   return pairs
 }
 
+/** One matchup's players and both sides' scores. The players include any the week's projections leave out, or all of them when those fail to load. */
+export function useMatchup(pair: MatchupPair | undefined, league: FantasyLeague | undefined, { proj, games }: FantasyWeek) {
+  const players = useFantasyPlayers((pair ?? []).flatMap((m) => m?.players ?? []), proj.data?.players, !proj.isPending)
+  const [scoreA, scoreB] = (pair ?? []).map((m) => m && league && scoreMatchup(m, league, proj.data?.stats, games, players))
+  return { players, scoreA, scoreB }
+}
+
 /** Everything a league's week needs: matchups, teams, projections and the NFL games they depend on. */
 export function useFantasyWeek(id: string, week: number) {
   const userId = useSettings().sleeper?.userId
@@ -147,6 +155,10 @@ export function useFantasyWeek(id: string, week: number) {
 }
 
 export type FantasyWeek = ReturnType<typeof useFantasyWeek>
+
+/** Who is still playing for the title in this round. Off outside the playoffs. */
+export const useTitleHunt = (id: string, round?: number) =>
+  useQuery({ queryKey: ['sleeper', 'bracket', id, round], queryFn: () => getTitleHunt(id, round!), enabled: !!round, staleTime: 10 * 60_000, retry: 1 })
 
 /* ---------- RosterAudit and PropLine ---------- */
 

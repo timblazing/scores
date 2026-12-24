@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated'
-import Svg, { Defs, Ellipse, Line, LinearGradient, Path, Polygon, Rect, Stop, Text as SvgText } from 'react-native-svg'
+import Svg, { Defs, Ellipse, Line, LinearGradient, Path, Polygon, Stop, Text as SvgText } from 'react-native-svg'
 import type { Game, Side } from '@/lib/espn'
 import { spotX, type LiveDrive } from '@/lib/football'
-import { readable } from '@/lib/format'
-import { colors } from '@/theme'
+import { useFavorites } from '@/lib/favorites'
+import { gameColors } from '@/lib/sky'
+import { colors, fonts, sizes } from '@/theme'
 import { Logo } from '../ui'
 import { playKind } from './football'
 
@@ -21,8 +22,6 @@ const BOTTOM = 22 // yard labels
 const TAPER = 0.075 // the far sideline is this share of the width narrower on each side
 const BALL_T = 0.56 // the ball sits a little below the middle of the field
 const PIN = 36
-const YELLOW = '#f5c518'
-const LOS = '#5aa9ff'
 
 /** Screen x of a yard position (−10…110, end zones included) at depth t (0 = far sideline, 1 = near). */
 const px = (x: number, t: number, W: number) => {
@@ -45,6 +44,8 @@ export function Field({ game, drive }: { game: Game; drive: LiveDrive }) {
 
 function FieldCanvas({ W, game, drive }: { W: number; game: Game; drive: LiveDrive }) {
   const H = TOP + FIELD_H + BOTTOM
+  const { favs } = useFavorites()
+  const team = gameColors(game, favs)
   const ym = py(BALL_T)
   const ball = drive.ball ?? 50
   const start = drive.start ?? ball
@@ -122,10 +123,10 @@ function FieldCanvas({ W, game, drive }: { W: number; game: Game; drive: LiveDri
         </Defs>
         {/* turf: alternating 10-yard bands */}
         {Array.from({ length: 10 }, (_, i) => (
-          <Polygon key={i} points={zone(i * 10, i * 10 + 10)} fill={i % 2 ? '#333336' : '#2b2b2e'} />
+          <Polygon key={i} points={zone(i * 10, i * 10 + 10)} fill={i % 2 ? '#26262b' : '#1e1e22'} />
         ))}
-        <EndZone points={zone(-10, 0)} side={game.away} game={game} x={-5} W={W} rotate={-90} />
-        <EndZone points={zone(100, 110)} side={game.home} game={game} x={105} W={W} rotate={90} />
+        <EndZone points={zone(-10, 0)} side={game.away} color={team.away} x={-5} W={W} rotate={-90} />
+        <EndZone points={zone(100, 110)} side={game.home} color={team.home} x={105} W={W} rotate={90} />
         <Polygon points={zone(-10, 110)} fill="url(#depth)" />
         {Array.from({ length: 11 }, (_, i) => yardLine(i * 10, `l${i}`, i === 0 || i === 10 ? 0.55 : i === 5 ? 0.32 : 0.16))}
         {/* hash marks */}
@@ -138,11 +139,11 @@ function FieldCanvas({ W, game, drive }: { W: number; game: Game; drive: LiveDri
         <GoalPost x={px(110, 0, W) - 4} />
 
         {/* line of scrimmage, first-down line, the drive so far and the last play */}
-        <AnimatedLine animatedProps={losLine} y1={py(0)} y2={py(1)} stroke={LOS} strokeWidth={2} strokeOpacity={0.85} />
-        <AnimatedLine animatedProps={fdLine} y1={py(0)} y2={py(1)} stroke={YELLOW} strokeWidth={2.5} />
+        <AnimatedLine animatedProps={losLine} y1={py(0)} y2={py(1)} stroke={colors.ink} strokeWidth={2} strokeOpacity={0.85} />
+        <AnimatedLine animatedProps={fdLine} y1={py(0)} y2={py(1)} stroke={colors.warn} strokeWidth={2.5} />
         {drive.start != null && <AnimatedLine animatedProps={driveLine} y1={ym} y2={ym} stroke="#fff" strokeOpacity={0.55} strokeWidth={4} strokeLinecap="round" />}
         {arc && <AnimatedPath d={arc.d} animatedProps={arcProps} stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" strokeDasharray={`${arc.len} ${arc.len}`} />}
-        <AnimatedEllipse animatedProps={ballDot} cy={ym} rx={5.5} ry={3.6} fill="#8a4b22" stroke="#fff" strokeWidth={1} />
+        <AnimatedEllipse animatedProps={ballDot} cy={ym} rx={5.5} ry={3.6} fill={colors.ink} />
 
         {/* yard numbers along the near sideline */}
         {[
@@ -152,7 +153,7 @@ function FieldCanvas({ W, game, drive }: { W: number; game: Game; drive: LiveDri
           { x: 80, label: '20' },
           { x: 105, label: game.home.abbr },
         ].map((l) => (
-          <SvgText key={l.x} x={px(l.x, 1, W)} y={py(1) + 15} fill={colors.muted} fontSize={11} fontWeight="600" textAnchor="middle">
+          <SvgText key={l.x} x={px(l.x, 1, W)} y={py(1) + 15} fill={colors.mute} fontSize={sizes.caption} fontFamily={fonts.text} textAnchor="middle">
             {l.label}
           </SvgText>
         ))}
@@ -166,39 +167,25 @@ function FieldCanvas({ W, game, drive }: { W: number; game: Game; drive: LiveDri
   )
 }
 
-const lum = (hex: string) => {
-  const n = parseInt(hex.replace('#', ''), 16)
-  return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255
-}
-
-/** ESPN paints the end zone in the team's brighter color: Ole Miss red, not navy. */
-function zoneColor(side: Side) {
-  const ok = (c: string) => /^#[0-9a-f]{6}$/i.test(c) && lum(c) >= 0.1 && lum(c) <= 0.8
-  if (ok(side.color)) return side.color
-  if (ok(side.altColor)) return side.altColor
-  return readable(side.color)
-}
-
-/** A team-colored end zone with the school (college) or nickname (NFL) running along it, sheared to follow the field's perspective. */
-function EndZone({ points, side, game, x, W, rotate }: { points: string; side: Side; game: Game; x: number; W: number; rotate: number }) {
-  const label = ((game.league === 'cfb' && side.location) || side.name).toUpperCase()
+/** An end zone in the team's sky colour with its name running along it, sheared to follow the field's perspective. */
+function EndZone({ points, side, color, x, W, rotate }: { points: string; side: Side; color: string; x: number; W: number; rotate: number }) {
+  const label = side.name.toUpperCase()
   const top = px(x, 0, W)
   const bottom = px(x, 1, W)
   const cx = (top + bottom) / 2
   const cy = py(0.5)
   const shear = (Math.atan2(bottom - top, FIELD_H) * 180) / Math.PI
   const depth = px(x + 5, 0.5, W) - px(x - 5, 0.5, W)
-  const size = Math.min(depth * 0.95, (FIELD_H * 0.86) / (label.length * 0.56))
+  const size = Math.min(depth * 0.95, (FIELD_H * 0.86) / (label.length * 0.42))
   return (
     <>
-      <Polygon points={points} fill={zoneColor(side)} />
+      <Polygon points={points} fill={color} />
       <SvgText
         x={0}
         y={size * 0.36}
         fill="#fff"
         fontSize={size}
-        fontFamily="AvenirNextCondensed-Heavy"
-        letterSpacing={0.5}
+        fontFamily={fonts.display}
         textAnchor="middle"
         transform={`translate(${cx}, ${cy}) skewX(${shear}) rotate(${rotate})`}
       >
@@ -213,10 +200,10 @@ function GoalPost({ x }: { x: number }) {
   const bar = py(0) - 7
   return (
     <>
-      <Line x1={x} y1={base} x2={x} y2={bar} stroke={YELLOW} strokeWidth={2} />
-      <Line x1={x - 6} y1={bar} x2={x + 6} y2={bar} stroke={YELLOW} strokeWidth={2} />
-      <Line x1={x - 6} y1={bar} x2={x - 6} y2={bar - 15} stroke={YELLOW} strokeWidth={2} />
-      <Line x1={x + 6} y1={bar} x2={x + 6} y2={bar - 15} stroke={YELLOW} strokeWidth={2} />
+      <Line x1={x} y1={base} x2={x} y2={bar} stroke={colors.warn} strokeWidth={2} />
+      <Line x1={x - 6} y1={bar} x2={x + 6} y2={bar} stroke={colors.warn} strokeWidth={2} />
+      <Line x1={x - 6} y1={bar} x2={x - 6} y2={bar - 15} stroke={colors.warn} strokeWidth={2} />
+      <Line x1={x + 6} y1={bar} x2={x + 6} y2={bar - 15} stroke={colors.warn} strokeWidth={2} />
     </>
   )
 }
@@ -224,66 +211,11 @@ function GoalPost({ x }: { x: number }) {
 /** Map-pin marker with the team logo, its tip on the ball. */
 function Pin({ side }: { side: Side }) {
   return (
-    <View style={{ width: PIN, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
-      <View style={{ width: PIN, height: PIN, borderRadius: PIN / 2, borderWidth: 2.5, borderColor: '#fff', backgroundColor: '#1c1c1e', alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: PIN, alignItems: 'center' }}>
+      <View style={{ width: PIN, height: PIN, borderRadius: PIN / 2, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.ground, alignItems: 'center', justifyContent: 'center' }}>
         <Logo src={side.logo} size={PIN - 12} />
       </View>
-      <View style={{ width: 0, height: 0, marginTop: -1, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 9, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: '#fff' }} />
+      <View style={{ width: 0, height: 0, marginTop: -1, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 9, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: colors.ink }} />
     </View>
-  )
-}
-
-/* ---------- header bar ---------- */
-
-/** The thin yard-line strip under the score: ticks, a triangle on the ball pointing the way the offense is going, and the first-down line. */
-export function MiniField({ drive, game }: { drive: LiveDrive; game: Game }) {
-  const [W, setW] = useState(0)
-  return (
-    <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ height: 26 }}>
-      {W > 0 && <MiniCanvas W={W} drive={drive} game={game} />}
-    </View>
-  )
-}
-
-const mx = (x: number, W: number) => {
-  'worklet'
-  return ((x + 10) / 120) * W
-}
-
-function MiniCanvas({ W, drive, game }: { W: number; drive: LiveDrive; game: Game }) {
-  const ball = drive.ball ?? 50
-  const ballX = useSharedValue(ball)
-  const fdX = useSharedValue(drive.firstDown ?? ball)
-  const fdOn = useSharedValue(drive.firstDown != null ? 1 : 0)
-  useEffect(() => {
-    ballX.value = withTiming(ball, ease)
-    if (drive.firstDown != null) fdX.value = withTiming(drive.firstDown, ease)
-    fdOn.value = withTiming(drive.firstDown != null ? 1 : 0, { duration: 300 })
-  }, [ball, drive.firstDown, ballX, fdX, fdOn])
-  const marker = useAnimatedStyle(() => ({ transform: [{ translateX: mx(ballX.value, W) - 6 }] }))
-  const fd = useAnimatedStyle(() => ({ opacity: fdOn.value, transform: [{ translateX: mx(fdX.value, W) - 1 }] }))
-  const base = 11
-  return (
-    <>
-      <Svg width={W} height={26}>
-        <Rect x={0} y={base - 6} width={mx(0, W)} height={6} fill={zoneColor(game.away)} opacity={0.6} />
-        <Rect x={mx(100, W)} y={base - 6} width={W - mx(100, W)} height={6} fill={zoneColor(game.home)} opacity={0.6} />
-        <Line x1={0} x2={W} y1={base} y2={base} stroke="#fff" strokeOpacity={0.35} strokeWidth={1} />
-        {Array.from({ length: 21 }, (_, i) => i * 5).map((x) => (
-          <Line key={x} x1={mx(x, W)} x2={mx(x, W)} y1={base} y2={base - (x % 10 ? 3 : 6)} stroke="#fff" strokeOpacity={x % 10 ? 0.25 : 0.45} strokeWidth={1} />
-        ))}
-        {[20, 50, 80].map((x) => (
-          <SvgText key={x} x={mx(x, W)} y={24} fill={colors.muted} fontSize={10} fontWeight="600" textAnchor="middle">
-            {x === 80 ? '20' : String(x)}
-          </SvgText>
-        ))}
-      </Svg>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: base - 13, left: 0, width: 2, height: 14, backgroundColor: YELLOW, borderRadius: 1 }, fd]} />
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: base - 12, left: 0 }, marker]}>
-        <Svg width={12} height={12}>
-          <Path d={drive.dir === 1 ? 'M2,1 L11,6 L2,11 Z' : 'M10,1 L1,6 L10,11 Z'} fill="#fff" />
-        </Svg>
-      </Animated.View>
-    </>
   )
 }

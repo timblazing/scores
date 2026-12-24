@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router'
-import { colors } from '@/theme'
+import { stackOptions } from '@/components/DetailStack'
 
 export default function PicksLayout() {
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, headerTintColor: colors.fg }} />
+  return <Stack screenOptions={{ ...stackOptions, headerShown: false }} />
 }

@@ -1,8 +1,8 @@
 import { Stack } from 'expo-router'
-import { colors } from '@/theme'
+import { colors, fonts, sizes } from '@/theme'
 
-// Detail pages draw their team-color hero under the status bar, so the header has no background of its own.
-const detail = {
+/** Pages with a back button draw their sky under it, so the header has nothing of its own. */
+export const overSky = {
   title: '',
   headerTransparent: true,
   headerStyle: { backgroundColor: 'transparent' },
@@ -10,13 +10,18 @@ const detail = {
   scrollEdgeEffects: { top: 'hidden' },
 } as const
 
-/** Stack used by every tab. Detail routes (game, team, player) are shared across tabs. */
+/** The one action in a page's bar: plain words on the sky. */
+export const barButton = { hidesSharedBackground: true, tintColor: colors.ink, style: { fontFamily: fonts.strong, fontSize: sizes.tab } } as const
+
+export const stackOptions = { contentStyle: { backgroundColor: colors.ground }, headerTintColor: colors.ink } as const
+
+/** Stack used by the Scores and Search tabs. Detail routes (game, team, player) are shared across tabs. */
 export function DetailStack() {
   return (
-    <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg }, headerTintColor: colors.fg }}>
-      <Stack.Screen name="game/[league]/[id]" options={detail} />
-      <Stack.Screen name="team/[league]/[id]" options={detail} />
-      <Stack.Screen name="player/[league]/[id]" options={detail} />
+    <Stack screenOptions={stackOptions}>
+      <Stack.Screen name="game/[league]/[id]" options={overSky} />
+      <Stack.Screen name="team/[league]/[id]" options={overSky} />
+      <Stack.Screen name="player/[league]/[id]" options={overSky} />
     </Stack>
   )
 }

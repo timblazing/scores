@@ -4,9 +4,36 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 28, 2026-12-23.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 29, 2026-12-23.
 
-**Session 28, new design system (nothing live changed):** The owner chose "Sky": a dithered band of team colour at the top of every page whose seam is the win chance, ticket-stub type, flat lists, no cards. `DESIGN.md` is rewritten, every website and app screen is mocked up in `docs/mockups/sky/`, and it's on a new Doop canvas (https://doop.design/c/DSaFvbemQ0). **Next:** build and ship it, issue #62, in four PRs. Not proven: the sky on an iPhone, and ESPN's win chance on the NFL and NBA score feeds (confirmed for live college football).
+**Session 29, the Sky design is built (issue #62):** The website is live with it (PR #65). The iPhone app has it in version 1.5.0 (build 14): every screen is redrawn, with the same saved teams, leagues and settings. The app's sky stands still and is drawn again only when the game or its win chance changes. **1.5.0 still has to be published after its PR merges** ([Releases](guides/releases.md)), and then the owner taps Update in SideStore.
+
+It was compared with the mockups in a browser only. Nothing has run on an iPhone.
+
+**Owner checks on the phone (1.5.0):**
+
+- [ ] Scrolling stays smooth with a live game at the top, and the phone doesn't get warm.
+- [ ] The time and battery are readable over light skies.
+- [ ] Your team really is at the top on a game day.
+- [ ] Saved teams, leagues, recent searches and settings are still there after the update.
+- [ ] Parts a browser can't show: the glass tab bar, back and swipe back, Share and Following in the bar, the Fantasy league menu, switches, pull to refresh, long press on a team, and the keyboard in Search.
+- [ ] Fantasy with your own leagues: Power, All time and a player page. The browser check used made-up numbers for these.
+
+**Not proven:** ESPN's win chance on the score feed is confirmed for live college football and the NBA, not yet for the NFL.
+
+**Simulators need the owner's approval** (`AGENTS.md` → "Simulators"). Verify with typecheck and lint; the owner tests on the phone.
+
+**Up next, in order:**
+
+1. **Publish 1.5.0**, then the checks above.
+2. **Design notes from the owner** on the new look.
+3. **Native features still open:** widgets, not yet (owner).
+4. **Parked.**
+   - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.
+   - Fantasy's empty-state "Open Settings" button is unverified; the owner says it isn't a priority.
+   - Sharing Scores with a friend without SideStore: options researched in `docs/IOS_SIDELOADING.md` → "Sharing Scores with a friend". Future idea, nothing to build yet.
+
+## Sessions 14 to 27, from earlier slates
 
 **Session 27, website polish (iOS unchanged):** Geist and Geist Mono replace Outfit, Inter and JetBrains Mono. The app bar is a flat full-width strip with a centred sport switcher. Home is today only, with no title or day stepper. Dates read "Sun, Dec 27" everywhere except dense tables. Card scores are 20px. Live dots are gone; live games get a blue, softly glowing outline. The game page opens straight on a matchup card that fills its width (no back, league link or share). `DESIGN.md` and the Doop canvas match.
 
@@ -36,19 +63,6 @@ Keep this list current at the end of every session; session notes below are hist
 
 **State:** Session 14 adds in-card section headings, three-game previews with See more / See less, inset game dividers, and a single native glass bar ordered Scores, Fantasy, Picks, Search, Settings. Picks has a coming-soon skeleton; Settings is now its own tab and Scores has no top toolbar. Session 15 built them, with the Fantasy redesign, into iCloud Drive → Dev/ios/Scores-2026-11-03-pr18.ipa (also copied over Dev/ios/Scores.ipa); owner phone acceptance is pending. The native Expo app now uses Following throughout onboarding, Settings and Search. Scores always starts with Following: live/today games plus each followed team's next scheduled matchup when it is not playing. League sections follow, ordered by live activity and next start, with live games first within each league; there is no separate Live section or "No games today" message. Session 13 builds iOS build 4 as a dated SideStore IPA in iCloud Drive → Dev/ios/Scores-2026-11-03.ipa. Phone acceptance remains with the owner.
 **Issue #22 (cloud agent, unverified on device):** Picks, Search and Settings drop their page titles (Picks and Settings hide the native header; Search keeps it for the search bar with an empty title). Search focuses its input each time the tab is selected, but not when returning from a detail page. Not typechecked or run in the cloud (no `node_modules`); owner should check on the phone that the `ref.focus()` on `Stack.SearchBar` works and that no empty header remains.
-**Simulators need the owner's approval** (`AGENTS.md` → "Simulators"). Verify with typecheck and lint; the owner tests on the phone.
-
-**Up next, in order:**
-
-0. **Owner reviews the Fantasy redesign** (Session 13b, PR #16, merged after Session 13): matchup hero and League cards in the Scores header layout on plain cards with the tug-of-war win bar; lineup rows as side-by-side player cells with photos and colored position badges (sportsbook lines only on the player page now); Matchup / League / Standings as full-width page tabs above the week strip. Included in the Session 15 IPA (Dev/ios/Scores-2026-11-03-pr18.ipa). Standings and the player page aren't restyled yet.
-1. **Install Dev/ios/Scores-1.1.1-build5-2026-11-28.ipa via SideStore and tap Rocky Beers from Search; then test Session 14 on the phone:** verify all five tabs share one glass bar with labels, Settings and Following navigation, the higher Scores content, card expansion/collapse and inset dividers.  **Earlier Session 13 IPA** (iCloud Drive → Dev/ios/Scores-2026-11-03.ipa): Following first, next game between slates, league ordering and live rows, updated follow wording. Check prior Gamecast, context menus, haptics, end zones and score row refinements as well; these still need phone confirmation.
-2. **More design refinement.** The owner is focused on design. Ask for notes; offer side-by-side simulator screenshots only if the owner approves a simulator.
-3. **Owner tests the Fantasy data on the phone** (Session 11): book lines and ▲/▼ on a pregame lineup, tapping a player, the all-time series card, Standings → Power (Oiled Down only) and All-time. Lines only show before kickoff, so test before a slate.
-4. **Native features still open:** `@expo/ui` SwiftUI controls. Widgets: not yet (owner).
-5. **Parked.**
-   - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.
-   - Fantasy's empty-state "Open Settings" button is unverified; the owner says it isn't a priority.
-   - Sharing Scores with a friend without SideStore: options researched in `docs/IOS_SIDELOADING.md` → "Sharing Scores with a friend". Future idea, nothing to build yet.
 
 ## Session 16 — 2026-11-28 — Player crash and release handoff
 

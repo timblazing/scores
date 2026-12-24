@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { ActivityIndicator, Keyboard, Pressable, TextInput, View } from 'react-native'
-import { getSleeperUser } from '@/lib/sleeper'
+import { Keyboard, TextInput, View } from 'react-native'
 import { setSleeper, type SleeperUser } from '@/lib/settings'
-import { Text } from './ui'
-import { colors } from '@/theme'
+import { getSleeperUser } from '@/lib/sleeper'
+import { colors, fonts, sizes } from '@/theme'
+import { Button, Text } from './ui'
 
 /** Username field that checks the name against Sleeper and saves the user to settings when it exists. */
-export function SleeperLookup({ initial = '', cta, onDone, padded }: { initial?: string; cta: string; onDone?: (u: SleeperUser) => void; padded?: boolean }) {
+export function SleeperLookup({ initial = '', cta, onDone }: { initial?: string; cta: string; onDone?: (u: SleeperUser) => void }) {
   const [text, setText] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -32,8 +32,8 @@ export function SleeperLookup({ initial = '', cta, onDone, padded }: { initial?:
   }
 
   return (
-    <View style={{ gap: 8, padding: padded ? 16 : 0 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, borderBottomWidth: 1, borderBottomColor: colors.line }}>
         <TextInput
           value={text}
           onChangeText={(t) => {
@@ -42,17 +42,23 @@ export function SleeperLookup({ initial = '', cta, onDone, padded }: { initial?:
           }}
           onSubmitEditing={submit}
           placeholder="Sleeper username"
-          placeholderTextColor={colors.faint}
+          placeholderTextColor={colors.mute}
+          selectionColor={colors.ink}
+          keyboardAppearance="dark"
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="go"
-          style={{ flex: 1, height: 44, borderRadius: 12, borderCurve: 'continuous', paddingHorizontal: 14, fontSize: 16, color: colors.fg, backgroundColor: colors.raised }}
+          style={{ flex: 1, height: 48, padding: 0, color: colors.ink, fontFamily: fonts.strong, fontSize: sizes.tab }}
         />
-        <Pressable onPress={submit} disabled={!name || busy} style={{ height: 44, minWidth: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, backgroundColor: colors.fg, opacity: name ? 1 : 0.4 }}>
-          {busy ? <ActivityIndicator color={colors.bg} /> : <Text style={{ fontSize: 15, fontWeight: '600', color: colors.bg }}>{cta}</Text>}
-        </Pressable>
+        <Button primary disabled={!name || busy} onPress={submit}>
+          {busy ? 'Looking' : cta}
+        </Button>
       </View>
-      {error ? <Text style={{ fontSize: 13, color: colors.bad }}>{error}</Text> : null}
+      {error ? (
+        <Text size={sizes.small} color={colors.bad} style={{ marginTop: 8 }}>
+          {error}
+        </Text>
+      ) : null}
     </View>
   )
 }

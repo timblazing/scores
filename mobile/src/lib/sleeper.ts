@@ -9,9 +9,9 @@ type Any = any
 const API = 'https://api.sleeper.app/v1'
 const API2 = 'https://api.sleeper.com'
 
-/** League name short enough for the header menu, so the Matchup / League / Standings tabs still fit. */
-export function shortLeagueName(name: string, max = 16) {
-  const words = name.replace(/\s+league$/i, '').split(/\s+/)
+/** League name short enough to sit on one line over the sky. */
+export function shortLeagueName(name: string, max = 28) {
+  const words = name.split(/\s+/)
   let out = words[0]
   for (const w of words.slice(1)) {
     if ((out + ' ' + w).length > max) break
@@ -41,6 +41,9 @@ export interface FantasyLeague {
   rosterPositions: string[]
   scoring: Record<string, number>
   playoffWeekStart: number
+  playoffTeams: number
+  /** Sleeper's playoff_round_type: 0 is a week per round, 1 a two-week final, 2 two weeks per round. */
+  playoffRounds: number
   divisions: Record<number, string>
 }
 
@@ -110,8 +113,26 @@ export async function getFantasyLeague(id: string): Promise<FantasyLeague> {
     rosterPositions: l.roster_positions ?? [],
     scoring: l.scoring_settings ?? {},
     playoffWeekStart: l.settings?.playoff_week_start || 15,
+    playoffTeams: l.settings?.playoff_teams ?? 0,
+    playoffRounds: l.settings?.playoff_round_type ?? 0,
     divisions,
   }
+}
+
+/** How far into the playoffs a week is, from round 1, and what that round is called. */
+export function playoffRound(league: FantasyLeague, week: number) {
+  const into = week - league.playoffWeekStart
+  const rounds = Math.ceil(Math.log2(league.playoffTeams || 4))
+  const round = 1 + (league.playoffRounds === 2 ? Math.floor(into / 2) : league.playoffRounds === 1 ? Math.min(into, rounds - 1) : into)
+  if (into < 0 || round > rounds) return undefined
+  return { round, name: ['Final', 'Semifinals', 'Quarterfinals'][rounds - round] ?? 'Playoffs' }
+}
+
+/** Teams still playing for the title in a round of the playoffs, by roster id. Later rounds count, for teams with a bye. */
+export async function getTitleHunt(id: string, round: number): Promise<number[]> {
+  const games = await get<Any[]>(`${API}/league/${id}/winners_bracket`)
+  // `p` is the place a game decides, so anything past first is a consolation game.
+  return games.filter((g) => g.r >= round && (!g.p || g.p === 1)).flatMap((g) => [g.t1, g.t2].filter((t) => typeof t === 'number'))
 }
 
 const pts = (whole?: number, decimal?: number) => (whole ?? 0) + (decimal ?? 0) / 100
