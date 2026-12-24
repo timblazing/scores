@@ -144,6 +144,7 @@ function Table({ label, rows, league, ranked, cut }: { label: string; rows: Stan
                   <Logo src={r.team.logo} className={clsx(out && 'opacity-50')} />
                   <span className={clsx('display truncate text-row', out && 'opacity-50')}>{r.team.name}</span>
                   {isFav(league, r.team.id) && <FollowingStar />}
+                  {r.stats.clincher && !out && <span className="text-caption text-good">{r.stats.clincher}</span>}
                 </Link>
               </td>
               {columns.map((c) => {

@@ -127,13 +127,13 @@ function Gamecast({ raw, game }: { raw: Any; game: Game }) {
       <Columns
         left={
           <>
-            <Drives raw={raw} game={game} />
+            {game.league === 'nba' ? <Scoring raw={raw} game={game} /> : <Drives raw={raw} game={game} />}
             <Leaders raw={raw} game={game} title="Leaders" />
           </>
         }
         right={
           <>
-            <Scoring raw={raw} game={game} />
+            {game.league !== 'nba' && <Scoring raw={raw} game={game} />}
             <Odds raw={raw} game={game} />
             <SeasonSeries raw={raw} game={game} />
             <GameInfo raw={raw} game={game} />

@@ -49,7 +49,7 @@ export function SeasonSeries({ raw, game }: { raw: Any; game: Game }) {
         const status = e.statusType ?? e.status?.type
         const [away, home] = ['away', 'home'].map((which) => {
           const c = e.competitors?.find((x: Any) => x.homeAway === which)
-          return { abbr: c?.team?.abbreviation, logo: teamLogo(game.league, c?.team?.abbreviation, 48, c?.team?.id), score: status?.completed || Number(c?.score) > 0 ? c?.score : undefined }
+          return { abbr: c?.team?.abbreviation, logo: teamLogo(game.league, c?.team?.abbreviation, 48, c?.team?.id), score: status?.completed || status?.state === 'in' || Number(c?.score) > 0 ? c?.score : undefined }
         })
         return (
           <Link
