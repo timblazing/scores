@@ -1,87 +1,101 @@
 import { useQuery } from '@tanstack/react-query'
-import clsx from 'clsx'
 import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
+import { Duel, DuelLoading } from '@/components/Duel'
 import { BoxScore } from '@/components/game/BoxScore'
-import { Leaders, TeamStatsCompare } from '@/components/game/Compare'
-import { CurrentDrive, Field } from '@/components/game/Field'
-import { Hero } from '@/components/game/Hero'
+import { Leaders, TeamStats } from '@/components/game/Compare'
+import { Drives, Scoring } from '@/components/game/Drives'
+import { GameInfo } from '@/components/game/GameInfo'
 import { Injuries, LastFive, SeasonSeries } from '@/components/game/History'
-import { Matchup, OddsCard } from '@/components/game/Odds'
+import { Odds } from '@/components/game/Odds'
 import { Plays } from '@/components/game/Plays'
-import { GameInfo, LineScore, ScoringSummary } from '@/components/game/Summary'
 import { WinChart } from '@/components/game/WinChart'
-import { ErrorState, Tabs } from '@/components/ui'
+import { PageTop } from '@/components/PageTop'
+import { ErrorState, Loading, TabBar, Tabs } from '@/components/ui'
 import { getSummary, type Game, type LeagueId } from '@/lib/espn'
-import { liveDrive, type LiveDrive } from '@/lib/football'
+import { useFavorites } from '@/lib/favorites'
+import { liveDrive } from '@/lib/football'
+import { QUIET_SKY } from '@/lib/skies'
+import { gameSky } from '../../shared/sky'
 
 type Any = any
 type Tab = 'game' | 'box' | 'plays' | 'stats'
 
-const pad = 'px-3 lg:px-0'
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'game', label: 'Game' },
+  { value: 'box', label: 'Box score' },
+  { value: 'plays', label: 'Plays' },
+  { value: 'stats', label: 'Team stats' },
+]
 
 export function GamePage() {
   const { league, id } = useParams() as { league: LeagueId; id: string }
-  const q = useQuery({
-    queryKey: ['summary', league, id],
-    queryFn: () => getSummary(league, id),
-    refetchInterval: (query) => (query.state.data?.game.state === 'in' ? 15_000 : false),
-  })
+  return <GameView key={`${league}:${id}`} league={league} id={id} />
+}
+
+const MINUTE = 60_000
+
+/** Every 15 seconds while it's live, and each minute around the start. */
+function refetchMs(game: Game | undefined) {
+  if (game?.state === 'in') return 15_000
+  return game?.state === 'pre' && new Date(game.date).getTime() - Date.now() < 10 * MINUTE ? MINUTE : false
+}
+
+function GameView({ league, id }: { league: LeagueId; id: string }) {
+  const { favs } = useFavorites()
+  const q = useQuery({ queryKey: ['summary', league, id], queryFn: () => getSummary(league, id), refetchInterval: (query) => refetchMs(query.state.data?.game) })
   const [tab, setTab] = useState<Tab>('game')
 
-  if (q.isPending)
+  if (!q.data)
     return (
-      <div className={clsx('space-y-3 py-3 lg:space-y-4 lg:py-6', pad)} aria-busy="true" aria-label="Loading">
-        <div className="h-[142px] animate-pulse rounded-card bg-panel" />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="h-72 animate-pulse rounded-card bg-panel" />
-          <div className="h-72 animate-pulse rounded-card bg-panel" />
-        </div>
-      </div>
-    )
-  if (q.isError)
-    return (
-      <div className={clsx('py-6', pad)}>
-        <ErrorState error={q.error} retry={q.refetch} />
-      </div>
+      <>
+        <PageTop sky={QUIET_SKY}>{q.isPending && <DuelLoading />}</PageTop>
+        {q.isError ? (
+          <ErrorState error={q.error} retry={q.refetch} />
+        ) : (
+          <div className="mt-12">
+            <Loading />
+          </div>
+        )}
+      </>
     )
 
   const { game, raw } = q.data
-  const started = game.state !== 'pre'
   const drive = liveDrive(raw, game)
-  const tabs: { value: Tab; label: string }[] = [
-    { value: 'game', label: 'Game' },
-    { value: 'box', label: 'Box score' },
-    { value: 'plays', label: game.league === 'nba' ? 'Plays' : 'Drives' },
-    { value: 'stats', label: 'Team stats' },
-  ]
+  // Football's summary keeps the down with the drive.
+  const shown = drive?.downDistance ? { ...game, situation: { ...game.situation, downDistance: drive.downDistance } } : game
 
   return (
-    <div className="pb-8 lg:pt-6">
-      <div className={clsx('space-y-3 pt-3 lg:space-y-4 lg:pt-0', pad)}>
-        <Hero game={game} drive={drive} />
-        {drive && <Field game={game} drive={drive} />}
-      </div>
-      {started && (
-        <div className={clsx('sticky top-bar z-20 mt-2 bg-ground/90 backdrop-blur-xl', pad)}>
-          <Tabs value={tab} onChange={setTab} options={tabs} className="!px-0" />
+    <>
+      <PageTop sky={gameSky(game, favs)}>
+        <h1 className="sr-only">
+          {game.away.name} at {game.home.name}
+        </h1>
+        <Duel game={shown} own />
+      </PageTop>
+      {game.state === 'pre' ? (
+        <div className="mt-8 lg:mt-12">
+          <Preview raw={raw} game={game} />
         </div>
+      ) : (
+        <>
+          <TabBar>
+            <Tabs label="Game sections" value={tab} onChange={setTab} options={TABS} />
+          </TabBar>
+          {tab === 'game' && <Gamecast raw={raw} game={game} />}
+          {tab === 'box' && <BoxScore raw={raw} game={game} />}
+          {tab === 'plays' && <Plays raw={raw} game={game} drive={drive} />}
+          {tab === 'stats' && <TeamStats raw={raw} game={game} />}
+        </>
       )}
-      <div className={clsx('pt-3 lg:pt-4', pad)}>
-        {!started && <Preview raw={raw} game={game} />}
-        {started && tab === 'game' && <Gamecast raw={raw} game={game} drive={drive} />}
-        {started && tab === 'box' && <BoxScore raw={raw} game={game} />}
-        {started && tab === 'plays' && <Plays raw={raw} game={game} />}
-        {started && tab === 'stats' && <TeamStatsCompare raw={raw} game={game} />}
-      </div>
-    </div>
+    </>
   )
 }
 
 const Columns = ({ left, right }: { left: ReactNode; right: ReactNode }) => (
-  <div className="grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-4">
-    <div className="min-w-0 space-y-3 lg:space-y-4">{left}</div>
-    <div className="min-w-0 space-y-3 lg:space-y-4">{right}</div>
+  <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+    <div className="min-w-0 space-y-8">{left}</div>
+    <div className="min-w-0 space-y-8">{right}</div>
   </div>
 )
 
@@ -90,7 +104,7 @@ function Preview({ raw, game }: { raw: Any; game: Game }) {
     <Columns
       left={
         <>
-          <Matchup raw={raw} game={game} />
+          <Odds raw={raw} game={game} />
           <Leaders raw={raw} game={game} title="Season leaders" />
           <Injuries raw={raw} game={game} />
         </>
@@ -106,26 +120,26 @@ function Preview({ raw, game }: { raw: Any; game: Game }) {
   )
 }
 
-function Gamecast({ raw, game, drive }: { raw: Any; game: Game; drive?: LiveDrive }) {
+function Gamecast({ raw, game }: { raw: Any; game: Game }) {
   return (
-    <Columns
-      left={
-        <>
-          <LineScore game={game} />
-          {drive && <CurrentDrive drive={drive} />}
-          <WinChart raw={raw} game={game} />
-          <ScoringSummary raw={raw} game={game} />
-        </>
-      }
-      right={
-        <>
-          <TeamStatsCompare raw={raw} game={game} limit={7} />
-          <Leaders raw={raw} game={game} title="Game leaders" />
-          <OddsCard game={game} />
-          <SeasonSeries raw={raw} game={game} />
-          <GameInfo raw={raw} game={game} />
-        </>
-      }
-    />
+    <div className="space-y-5">
+      <WinChart raw={raw} game={game} />
+      <Columns
+        left={
+          <>
+            {game.league === 'nba' ? <Scoring raw={raw} game={game} /> : <Drives raw={raw} game={game} />}
+            <Leaders raw={raw} game={game} title="Leaders" />
+          </>
+        }
+        right={
+          <>
+            {game.league !== 'nba' && <Scoring raw={raw} game={game} />}
+            <Odds raw={raw} game={game} />
+            <SeasonSeries raw={raw} game={game} />
+            <GameInfo raw={raw} game={game} />
+          </>
+        }
+      />
+    </div>
   )
 }

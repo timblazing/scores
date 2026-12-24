@@ -1,86 +1,54 @@
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight, Star, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
+import { ago } from '@/lib/format'
+import { Icon } from './Icon'
 
-export function Logo({ src, alt, size = 32, className }: { src?: string; alt: string; size?: number; className?: string }) {
-  // Team logos stand on their own: no backing circle. A missing logo keeps its space empty.
-  if (!src) return <div style={{ width: size, height: size }} className={clsx('shrink-0', className)} />
-  return (
-    <img
-      src={src}
-      alt={alt}
-      width={size}
-      height={size}
-      loading="lazy"
-      decoding="async"
-      className={clsx('shrink-0 object-contain', className)}
-      style={{ width: size, height: size }}
-    />
-  )
+/** A team's logo. A missing one keeps its space. */
+export function Logo({ src, alt = '', size = 24, className }: { src?: string; alt?: string; size?: number; className?: string }) {
+  if (!src) return <span style={{ width: size, height: size }} className={clsx('block shrink-0', className)} />
+  return <img src={src} alt={alt} width={size} height={size} loading="lazy" decoding="async" className={clsx('shrink-0 object-contain', className)} />
 }
 
-function initials(name?: string) {
-  if (!name) return ''
-  const parts = name.trim().split(/\s+/)
-  return parts.length > 1 ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase() : name.slice(0, 2).toUpperCase()
-}
-
-export function Headshot({ src, alt, name, size = 40, className }: { src?: string; alt: string; name?: string; size?: number; className?: string }) {
+/** A player's photo standing on the line below it. A missing one keeps its space. */
+export function Headshot({ src, className }: { src?: string; className: string }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => setFailed(false), [src])
+  if (!src || failed) return <span className={clsx('block shrink-0', className)} />
+  return <img src={src} alt="" loading="lazy" decoding="async" className={clsx('shrink-0 object-contain object-bottom', className)} onError={() => setFailed(true)} />
+}
+
+/** Starts every section: a title over a 2px white rule, with an optional note on the right. */
+export function Heading({ title, note }: { title: ReactNode; note?: ReactNode }) {
   return (
-    <div
-      className={clsx('grid shrink-0 place-items-center overflow-hidden rounded-full bg-selected ring-1 ring-inset ring-white/[0.07]', className)}
-      style={{ width: size, height: size }}
-    >
-      {src && !failed ? (
-        <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover object-top" onError={() => setFailed(true)} />
-      ) : (
-        name && <span className="font-mono text-[10px] font-medium text-ink-muted select-none">{initials(name)}</span>
-      )}
-    </div>
+    <header className="flex items-end justify-between gap-4 border-b-2 border-ink pb-3">
+      <h2 className="display text-section">{title}</h2>
+      {note && <span className="text-right text-small leading-tight text-mute">{note}</span>}
+    </header>
   )
 }
 
-export function Card({ children, className, title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
+export function Section({ title, note, children, className }: { title: ReactNode; note?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={clsx('rounded-card border border-line bg-panel', className)}>
-      {title && (
-        <header className="flex min-h-11 items-center justify-between gap-3 px-[18px] pt-4 pb-2">
-          <h2 className="text-ui font-semibold tracking-ui">{title}</h2>
-          {action}
-        </header>
-      )}
+    <section className={clsx('min-w-0', className)}>
+      <Heading title={title} note={note} />
       {children}
     </section>
   )
 }
 
-export function Segmented<T extends string>({
-  value,
-  onChange,
-  options,
-  className,
-}: {
-  value: T
-  onChange: (v: T) => void
-  options: { value: T; label: ReactNode }[]
-  className?: string
-}) {
+const tabStyle = (on: boolean) =>
+  clsx('shrink-0 border-b-2 pb-1 text-tab font-semibold whitespace-nowrap', on ? 'border-ink text-ink' : 'border-transparent text-mute hover:text-ink')
+
+const tabRow = 'no-scrollbar -my-1 flex gap-5 overflow-x-auto py-1 lg:gap-[26px]'
+
+/** One choice in a set: page sections, conferences and views alike. */
+export function Tabs<T extends string>({ value, onChange, options, className, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string; label: string }) {
   return (
-    <div role="tablist" className={clsx('flex gap-0.5 rounded-control bg-control p-0.5 text-label', className)}>
+    <div role="tablist" aria-label={label} className={clsx(tabRow, className)}>
       {options.map((o) => (
-        <button
-          key={o.value}
-          role="tab"
-          aria-selected={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={clsx(
-            'flex h-[30px] flex-1 items-center justify-center gap-1.5 rounded-chip px-3 font-medium tracking-ui whitespace-nowrap',
-            value === o.value ? 'bg-selected text-ink' : 'text-ink-soft hover:text-ink',
-          )}
-        >
+        <button key={o.value} type="button" role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)} className={tabStyle(value === o.value)}>
           {o.label}
         </button>
       ))}
@@ -88,50 +56,48 @@ export function Segmented<T extends string>({
   )
 }
 
-/** Underlined text tabs for page sections. */
-export function Tabs<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; className?: string }) {
+/** Tabs that are pages of their own. */
+export function LinkTabs({ current, options, label }: { current: string; options: { to: string; label: string }[]; label: string }) {
   return (
-    <div role="tablist" className={clsx('no-scrollbar flex gap-6 overflow-x-auto border-b border-line px-4', className)}>
+    <nav aria-label={label} className={tabRow}>
       {options.map((o) => (
-        <button
-          key={o.value}
-          role="tab"
-          aria-selected={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={clsx(
-            '-mb-px border-b-2 py-2.5 text-ui font-medium tracking-ui whitespace-nowrap',
-            value === o.value ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:text-ink',
-          )}
-        >
+        <Link key={o.to} to={o.to} aria-current={o.to === current ? 'page' : undefined} className={tabStyle(o.to === current)}>
           {o.label}
-        </button>
+        </Link>
       ))}
-    </div>
+    </nav>
   )
 }
 
-export function FavButton({ fav, className, size = 18 }: { fav: Favorite; className?: string; size?: number }) {
+/** The row under a page's top: tabs, with a second control at the right end. */
+export const TabBar = ({ children }: { children: ReactNode }) => (
+  <div className="mt-5 mb-[18px] flex flex-col gap-[18px] lg:mt-8 lg:mb-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">{children}</div>
+)
+
+export const buttonStyle = (tone: 'primary' | 'quiet' = 'quiet') =>
+  clsx('inline-block h-9 shrink-0 rounded-pill px-[18px] text-body leading-9 font-semibold whitespace-nowrap hover:opacity-85', tone === 'primary' ? 'bg-ink text-ground' : 'bg-fill text-ink')
+
+export function useFollow(fav: Favorite) {
   const { isFav } = useFavorites()
   const on = isFav(fav.league, fav.id)
+  return { 'aria-pressed': on, onClick: () => toggleFavorite(fav), children: on ? 'Following' : 'Follow' }
+}
+
+/** Back, and one action, on the solid part of a phone page's sky. */
+export function PhoneBar({ children }: { children?: ReactNode }) {
   return (
-    <button
-      onClick={(e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        toggleFavorite(fav)
-      }}
-      aria-pressed={on}
-      aria-label={on ? `Unfollow ${fav.name}` : `Follow ${fav.name}`}
-      className={clsx('grid place-items-center rounded-full p-2', on ? 'text-ink' : 'text-ink-muted hover:text-ink-soft', className)}
-    >
-      <Star size={size} fill={on ? 'currentColor' : 'none'} strokeWidth={1.75} />
-    </button>
+    <div className="flex h-9 items-center justify-between text-tab font-semibold lg:hidden">
+      <button type="button" aria-label="Back" onClick={() => (history.length > 1 ? history.back() : (location.href = '/'))} className="-ml-2.5 p-1">
+        <Icon name="left" size={24} />
+      </button>
+      {children}
+    </div>
   )
 }
 
 /** Marks a followed team beside its name. */
 export const FollowingStar = () => (
-  <span className="text-[9px] text-ink-soft" aria-label="Following">
+  <span role="img" className="shrink-0 font-text text-caption text-ink" aria-label="Following">
     ★
   </span>
 )
@@ -139,7 +105,7 @@ export const FollowingStar = () => (
 /** Filled triangle pointing at the team with the ball. */
 export function Possession({ point = 'left', className }: { point?: 'left' | 'right'; className?: string }) {
   return (
-    <svg viewBox="0 0 6 8" role="img" aria-label="Has possession" className={clsx('fill-current', className)}>
+    <svg viewBox="0 0 6 8" role="img" aria-label="Has the ball" className={clsx('shrink-0 fill-current', className)}>
       <path d={point === 'left' ? 'M0 4 6 0v8z' : 'M6 4 0 0v8z'} />
     </svg>
   )
@@ -147,9 +113,12 @@ export function Possession({ point = 'left', className }: { point?: 'left' | 'ri
 
 export function Loading({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="space-y-2" aria-busy="true" aria-label="Loading">
+    <div aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-14 animate-pulse rounded-card bg-panel" />
+        <div key={i} className="flex h-[77px] flex-col justify-center gap-3 border-b border-line">
+          <div className="h-4 w-2/5 animate-pulse bg-line" />
+          <div className="h-4 w-1/3 animate-pulse bg-line" />
+        </div>
       ))}
     </div>
   )
@@ -157,62 +126,79 @@ export function Loading({ rows = 4 }: { rows?: number }) {
 
 export function ErrorState({ error, retry }: { error: unknown; retry: () => void }) {
   return (
-    <div className="rounded-card border border-line bg-panel p-6 text-center">
-      <p className="font-medium">Couldn't load this from ESPN.</p>
-      <p className="mt-1 text-sm text-ink-soft">{error instanceof Error ? error.message : 'Check your connection and try again.'}</p>
-      <button onClick={retry} className="btn mt-4 h-[34px] rounded-control px-3.5 text-ui font-medium tracking-button">
+    <div role="alert" className="border-t-2 border-ink py-5">
+      <p className="font-semibold">Couldn’t load this from ESPN.</p>
+      <p className="mt-0.5 text-small text-mute">{error instanceof Error ? error.message : 'Check your connection and try again.'}</p>
+      <button type="button" onClick={retry} className={clsx(buttonStyle(), 'mt-4')}>
         Try again
       </button>
     </div>
   )
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-card border border-dashed border-line-strong p-8 text-center text-[13px] text-ink-soft">{children}</div>
+export const Empty = ({ children }: { children: ReactNode }) => <p className="py-4 text-mute">{children}</p>
+
+/** The title at the top of a page that isn't about one game. `long`: a name that would wrap up into the sky beside a photo, set smaller. */
+export const PageTitle = ({ children, long }: { children: ReactNode; long?: boolean }) => <h1 className={clsx('display text-title', long && 'lg:text-[46px]')}>{children}</h1>
+
+/** One big number, four in a row at the top of a team or player page. */
+export function Stats({ items }: { items: { value: ReactNode; label: string }[] }) {
+  if (!items.length) return null
+  return (
+    <dl className="flex justify-between gap-2 lg:ml-auto lg:gap-9">
+      {items.map((s) => (
+        <div key={s.label} className="flex min-w-0 flex-col-reverse justify-end">
+          <dt className="text-caption text-mute lg:text-small lg:whitespace-nowrap">{s.label}</dt>
+          <dd className="display text-stat">{s.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
 }
 
-/** A page's title row: a 24px title, controls on the right. */
-export function PageHeader({ title, children }: { title: ReactNode; children?: ReactNode }) {
+/** A player or team in a list: picture, name, second line. */
+export function PersonText({ name, meta }: { name: ReactNode; meta?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 pt-6 pb-6 lg:px-0 lg:pt-8 lg:pb-10">
-      <h1 className="min-w-0 font-display text-title leading-heading font-medium tracking-display">{title}</h1>
-      {children}
+    <span className="min-w-0">
+      <span className="display block truncate text-row">{name}</span>
+      {meta && <span className="block truncate text-small leading-snug text-mute">{meta}</span>}
+    </span>
+  )
+}
+
+export const personRow = 'grid min-h-14 grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line py-2 hover:border-ink'
+
+/** A fact: its name on the left, its value on the right. */
+export function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-6 border-b border-line py-[11px]">
+      <dt className="shrink-0 text-mute">{label}</dt>
+      <dd className="min-w-0 text-right font-semibold">{children}</dd>
     </div>
   )
 }
 
-/** A section's heading: 20px title with an optional control on the right. */
-export function SectionHeader({ title, action }: { title: ReactNode; action?: ReactNode }) {
+/** Out reads as lost, anything less certain as a warning. */
+export const injuryTone = (status?: string) => (/out|reserve/i.test(status ?? '') ? 'text-bad' : 'text-warn')
+
+/** A story: its headline and age. Opens in a new tab. */
+export function Story({ headline, published, url }: { headline: string; published?: string; url?: string }) {
   return (
-    <header className="flex items-center gap-3 px-4 lg:px-0">
-      <h2 className="font-display text-section leading-heading font-medium tracking-display">{title}</h2>
-      {action && <div className="ml-auto text-ui font-medium text-ink-soft [&_a:hover]:text-ink [&_button:hover]:text-ink">{action}</div>}
-    </header>
+    <a href={url} target="_blank" rel="noreferrer" className="grid grid-cols-[minmax(0,1fr)_auto] gap-5 border-b border-line py-3 hover:border-ink">
+      <span className="font-semibold">{headline}</span>
+      {published && <span className="text-small text-mute">{ago(published)}</span>}
+    </a>
   )
 }
 
-function StepButton({ label, icon: Icon, ...props }: { label: string; icon: LucideIcon; disabled: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      className="grid size-[30px] shrink-0 place-items-center rounded-chip text-ink-soft hover:bg-selected hover:text-ink disabled:pointer-events-none disabled:opacity-30"
-      {...props}
-    >
-      <Icon size={16} />
-    </button>
-  )
-}
-
-/** Compact single-period navigator: < Label > with an optional reset button (Today / This week). */
-export function PeriodStepper({
+/** Steps through weeks or days, with a way back to now. */
+export function Stepper({
   label,
   onPrev,
   onNext,
   canPrev = true,
   canNext = true,
-  prevLabel,
-  nextLabel,
+  unit,
   reset,
 }: {
   label: ReactNode
@@ -220,41 +206,29 @@ export function PeriodStepper({
   onNext: () => void
   canPrev?: boolean
   canNext?: boolean
-  prevLabel: string
-  nextLabel: string
+  unit: 'day' | 'week'
   reset?: { label: string; onClick: () => void }
 }) {
+  const step = '-m-2 p-2 disabled:opacity-30'
   return (
-    <div className="flex items-center gap-2">
-      <div className="inline-flex h-[34px] items-center gap-0.5 rounded-control bg-control px-0.5">
-        <StepButton onClick={onPrev} disabled={!canPrev} label={prevLabel} icon={ChevronLeft} />
-        <span className="min-w-24 px-1.5 text-center text-ui font-medium tracking-ui whitespace-nowrap text-ink tnum select-none">{label}</span>
-        <StepButton onClick={onNext} disabled={!canNext} label={nextLabel} icon={ChevronRight} />
+    <div className="flex items-center gap-5 lg:flex-row-reverse">
+      <div className="flex items-center gap-2.5">
+        <button type="button" aria-label={`Previous ${unit}`} onClick={onPrev} disabled={!canPrev} className={step}>
+          <Icon name="left" size={20} />
+        </button>
+        <span className="display text-row whitespace-nowrap" aria-live="polite">
+          {label}
+        </span>
+        <button type="button" aria-label={`Next ${unit}`} onClick={onNext} disabled={!canNext} className={step}>
+          <Icon name="right" size={20} />
+        </button>
       </div>
       {reset && (
-        <button type="button" onClick={reset.onClick} className="btn h-[34px] rounded-control px-3.5 text-ui font-medium tracking-button">
+        <button type="button" onClick={reset.onClick} className="font-semibold text-mute hover:text-ink">
           {reset.label}
         </button>
       )}
     </div>
-  )
-}
-
-/**
- * Oversized, faint team logo off the right edge of a team-colour header.
- * The parent must be `relative overflow-hidden`; content above it needs `relative`.
- */
-export function Watermark({ src }: { src?: string }) {
-  if (!src) return null
-  return (
-    <img
-      src={src}
-      alt=""
-      aria-hidden
-      draggable={false}
-      onError={(e) => (e.currentTarget.style.display = 'none')}
-      className="pointer-events-none absolute top-1/2 -right-24 size-[240px] -translate-y-1/2 mask-[linear-gradient(to_left,#000_30%,transparent_90%)] object-contain opacity-[0.09] select-none sm:-right-16 sm:size-[320px]"
-    />
   )
 }
 
@@ -267,17 +241,9 @@ export function Switch({ checked, disabled, onChange, label }: { checked: boolea
       aria-label={label}
       disabled={disabled}
       onClick={onChange}
-      className={clsx(
-        'relative h-6 w-10 shrink-0 rounded-full border disabled:opacity-50',
-        checked ? 'border-transparent bg-ink' : 'border-line-strong bg-control',
-      )}
+      className={clsx('h-6 w-11 shrink-0 p-1 disabled:opacity-50', checked ? 'bg-ink' : 'bg-fill')}
     >
-      <span
-        className={clsx(
-          'absolute top-1/2 size-[18px] -translate-y-1/2 rounded-full transition-[left,background-color] duration-150',
-          checked ? 'left-[19px] bg-ground' : 'left-[2px] bg-ink-faint',
-        )}
-      />
+      <span className={clsx('block size-4', checked ? 'ml-5 bg-ground' : 'bg-ink')} />
     </button>
   )
 }

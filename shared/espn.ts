@@ -17,7 +17,7 @@ export const LEAGUES: Record<LeagueId, { sport: string; slug: string; logos: str
 
 export const LEAGUE_IDS: LeagueId[] = ['nfl', 'cfb', 'nba']
 
-export const LEAGUE_TITLES: Record<LeagueId, string> = { nfl: 'NFL', cfb: 'College Football', nba: 'NBA' }
+export const LEAGUE_TITLES: Record<LeagueId, string> = { nfl: 'NFL', cfb: 'College football', nba: 'NBA' }
 
 export const isLeague = (v: unknown): v is LeagueId => typeof v === 'string' && v in LEAGUES
 
@@ -222,7 +222,8 @@ function parseSide(c: Any, league: LeagueId): Side {
   return {
     id: String(t.id ?? c.id),
     abbr: t.abbreviation ?? '',
-    name: t.shortDisplayName ?? t.name ?? t.displayName ?? '',
+    // Game summaries have no short name, and a college goes by its place, not its mascot.
+    name: t.shortDisplayName ?? (league === 'cfb' ? t.location : undefined) ?? t.name ?? t.displayName ?? '',
     displayName: t.displayName ?? '',
     location: t.location,
     logo: teamLogo(league, t.abbreviation, 80, t.id ?? c.id),

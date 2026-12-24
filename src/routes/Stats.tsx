@@ -1,15 +1,37 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Card, ErrorState, Headshot, Loading, Logo } from '@/components/ui'
-import { getLeaders, type LeaderCategory, type LeagueId } from '@/lib/espn'
+import { SportPage } from '@/components/SportPage'
+import { ErrorState, Headshot, Loading, Section } from '@/components/ui'
+import { getLeaders, headshot, type LeaderCategory, type LeagueId } from '@/lib/espn'
 import { useLeague } from '@/lib/sports'
 
-/** The categories worth a card, in order. Anything else the feed sends is left out. */
-const FOOTBALL = ['passingYards', 'rushingYards', 'receivingYards', 'passingTouchdowns', 'rushingTouchdowns', 'receivingTouchdowns', 'receptions', 'totalTackles', 'sacks', 'interceptions']
+/** The categories worth showing, in order, three to a row. Anything else the feed sends is left out. */
+const FOOTBALL = [
+  'passingYards',
+  'rushingYards',
+  'receivingYards',
+  'sacks',
+  'interceptions',
+  'totalTackles',
+  'passingTouchdowns',
+  'rushingTouchdowns',
+  'receivingTouchdowns',
+  'receptions',
+  'totalTouchdowns',
+  'passesDefended',
+]
 const LEADER_ORDER: Record<LeagueId, string[]> = {
   nfl: FOOTBALL,
   cfb: FOOTBALL,
-  nba: ['pointsPerGame', 'reboundsPerGame', 'assistsPerGame', 'stealsPerGame', 'blocksPerGame', 'fieldGoalPercentage', '3PointPct', 'freeThrowPct'],
+  nba: ['pointsPerGame', 'reboundsPerGame', 'assistsPerGame', 'stealsPerGame', 'blocksPerGame', 'fieldGoalPercentage', '3PointsMadePerGame', 'FreeThrowPct', 'doubleDouble'],
+}
+
+/** Clearer than ESPN's own names. */
+const LABELS: Record<string, string> = {
+  fieldGoalPercentage: 'Field goal %',
+  '3PointsMadePerGame': '3-pointers per game',
+  FreeThrowPct: 'Free throw %',
+  doubleDouble: 'Double-doubles',
 }
 
 export function StatsPage() {
@@ -17,56 +39,45 @@ export function StatsPage() {
   const q = useQuery({ queryKey: ['leaders', league], queryFn: () => getLeaders(league), staleTime: 30 * 60_000 })
   const cats = q.data ? LEADER_ORDER[league].map((n) => q.data.find((c) => c.name === n)).filter((c): c is LeaderCategory => !!c?.leaders.length) : []
   return (
-    <div className="px-3 pt-4 lg:px-0 lg:pt-6">
+    <SportPage league={league} section="stats">
       {q.isPending && <Loading rows={6} />}
       {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
-      {q.data && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {cats.map((c) => (
-            <Category key={c.name} cat={c} league={league} />
-          ))}
-        </div>
-      )}
-    </div>
+      <div className="grid gap-x-column gap-y-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-y-11">
+        {cats.map((c) => (
+          <Category key={c.name} cat={c} league={league} />
+        ))}
+      </div>
+    </SportPage>
   )
 }
+
+/** "4016" → "4,016". */
+const number = (v: string) => (/^\d{4,}$/.test(v) ? Number(v).toLocaleString() : v)
 
 function Category({ cat, league }: { cat: LeaderCategory; league: LeagueId }) {
   const [top, ...rest] = cat.leaders
   return (
-    <Card title={cat.label} className="overflow-hidden">
-      <Link to={`/${league}/player/${top.athlete.id}`} className="flex items-center gap-3 px-4 pt-1 pb-3.5 hover:bg-hover">
-        <span className="w-4 text-center font-mono text-[11px] font-medium text-ink-soft">1</span>
-        <Headshot src={top.athlete.headshot} name={top.athlete.name} alt="" size={48} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold leading-snug">{top.athlete.name}</span>
-          <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-ink-muted">
-            <Logo src={top.team?.logo} alt="" size={14} />
-            <span>{top.team?.abbr}</span>
-            {top.athlete.position && <span>· {top.athlete.position}</span>}
-          </span>
+    <Section title={LABELS[cat.name] ?? cat.label}>
+      <Link to={`/${league}/player/${top.athlete.id}`} className="flex items-end gap-4 border-b border-line pt-3.5 hover:border-ink">
+        <Headshot src={headshot(league, top.athlete.id, 192)} className="h-24 w-[132px]" />
+        <span className="min-w-0 pb-3">
+          <span className="display block text-[42px]">{number(top.value)}</span>
+          <span className="block truncate font-semibold">{top.athlete.name}</span>
+          <span className="text-small text-mute">{top.team?.abbr}</span>
         </span>
-        <span className="score text-[22px]">{top.value}</span>
       </Link>
-      <ol className="divide-y divide-line border-t border-line">
+      <ol start={2}>
         {rest.map((l, i) => (
           <li key={l.athlete.id}>
-            <Link to={`/${league}/player/${l.athlete.id}`} className="flex items-center gap-3 px-4 py-2 hover:bg-hover">
-              <span className="w-4 text-center font-mono text-[11px] text-ink-muted tnum">{i + 2}</span>
-              <Headshot src={l.athlete.headshot} name={l.athlete.name} alt="" size={30} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13.5px] font-medium leading-tight text-ink">{l.athlete.name}</span>
-                <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-ink-muted">
-                  <Logo src={l.team?.logo} alt="" size={12} />
-                  <span>{l.team?.abbr}</span>
-                  {l.athlete.position && <span>· {l.athlete.position}</span>}
-                </span>
-              </span>
-              <span className="shrink-0 font-mono text-[14px] font-medium tnum text-ink-soft">{l.value}</span>
+            <Link to={`/${league}/player/${l.athlete.id}`} className="flex h-[38px] items-center gap-2 border-b border-line hover:border-ink">
+              <span className="w-5 shrink-0 text-small text-mute">{i + 2}</span>
+              <span className="truncate">{l.athlete.name}</span>
+              <span className="shrink-0 text-small text-mute">{l.team?.abbr}</span>
+              <b className="display ml-auto text-row">{number(l.value)}</b>
             </Link>
           </li>
         ))}
       </ol>
-    </Card>
+    </Section>
   )
 }

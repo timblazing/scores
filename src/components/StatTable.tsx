@@ -1,16 +1,16 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
 
-/** A wide table of player stats that scrolls sideways under a fixed first column. `lead` is the header cells before the stat labels. */
+/** A table of player stats that scrolls sideways under a fixed first column when it's too wide. `lead` is the header cells before the stat labels. */
 export function StatTable({ lead, labels, children }: { lead: ReactNode; labels: string[]; children: ReactNode }) {
   return (
-    <div className="no-scrollbar overflow-x-auto pb-2">
-      <table className="w-full min-w-max text-[13px]">
-        <thead>
-          <tr className="text-[11px] text-ink-muted">
+    <div className="no-scrollbar overflow-x-auto">
+      <table className="w-full min-w-max text-small tnum">
+        <thead className="text-mute">
+          <tr>
             {lead}
             {labels.map((l, i) => (
-              <th key={i} className="px-2 py-1.5 font-normal last:pr-4">
+              <th key={i} className="pt-3 pb-2 pl-3 text-right">
                 {l}
               </th>
             ))}
@@ -22,15 +22,15 @@ export function StatTable({ lead, labels, children }: { lead: ReactNode; labels:
   )
 }
 
-export const LeadHeading = ({ children }: { children?: ReactNode }) => <th className="sticky left-0 z-10 bg-panel py-1.5 pl-4 text-left font-normal">{children}</th>
+export const LeadHeading = ({ children }: { children?: ReactNode }) => <th className="sticky left-0 z-10 bg-ground pt-3 pb-2 text-left">{children}</th>
 
 export const LeadCell = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <td className={clsx('sticky left-0 z-10 bg-panel py-2 pl-4', className)}>{children}</td>
+  <td className={clsx('sticky left-0 z-10 bg-ground py-[7px] text-body font-semibold whitespace-nowrap', className)}>{children}</td>
 )
 
 export const StatCells = ({ values, bold }: { values: string[]; bold?: (i: number) => boolean }) =>
   values.map((v, i) => (
-    <td key={i} className={clsx('px-2 py-2 text-center tnum last:pr-4', bold?.(i) && 'font-semibold')}>
+    <td key={i} className={clsx('py-[7px] pl-3 text-right whitespace-nowrap', bold?.(i) && 'font-semibold')}>
       {v}
     </td>
   ))

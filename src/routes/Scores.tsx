@@ -1,17 +1,17 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Navigate, useParams, useSearchParams } from 'react-router'
-import { cardGrid, GameGroup, gameKey } from '@/components/GameRow'
-import { DayNav, useWeek, useWeekChoice, WeekNav, type WeekChoice } from '@/components/periods'
-import { Empty, ErrorState } from '@/components/ui'
-import { getScoreboard, getTeamSchedule, isLeague, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
+import { GameLists, gameKey, withGames, type GameList } from '@/components/GameLists'
+import { DayNav, useWeek, useWeekChoice, WeekNav } from '@/components/periods'
+import { SportPage } from '@/components/SportPage'
+import { Empty, ErrorState, Loading } from '@/components/ui'
+import { getScoreboard, isLeague, LEAGUES, type Game, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
-import { addDays, dayDate, shortDate, todayYmd, ymd } from '@/lib/format'
-import { buildScoresFeed, byState, dayRefetchMs, dayStaleMs } from '@/lib/scoresFeed'
-import { useSettings } from '@/lib/settings'
-import { useIsDesktop } from '@/lib/useMedia'
+import { dayDate, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
+import { byState, dayRefetchMs, dayStaleMs, follows } from '@/lib/scoresFeed'
+import { useTopGame } from '@/lib/topGame'
+import { HomePage } from './Home'
 
-/** Home (every followed league) at /, or one sport's scores at /:league. */
+/** Home at /, or one sport's scores at /:league. */
 export function ScoresPage() {
   const { league } = useParams()
   const [params] = useSearchParams()
@@ -24,12 +24,7 @@ export function ScoresPage() {
     next.delete('league')
     return <Navigate to={`/${legacy}${next.size ? `?${next}` : ''}`} replace />
   }
-  return (
-    <div className="pt-6 lg:pt-10">
-      <h1 className="sr-only">Today’s games</h1>
-      <HomeFeed />
-    </div>
-  )
+  return <HomePage />
 }
 
 /** The day being shown, kept in the URL as `d` unless it's today. */
@@ -39,204 +34,78 @@ function useDay() {
   return [params.get('d') || todayYmd(), setDay] as const
 }
 
-const sportNav = 'px-4 pt-5 pb-6 lg:px-0 lg:pt-8 lg:pb-10'
+/** The games to list: all but the one at the top of the page, followed teams' first. */
+function useListed(league: LeagueId, games: Game[] | undefined) {
+  const { favs } = useFavorites()
+  const { game: top } = useTopGame(league)
+  const others = (games ?? []).filter((g) => g.id !== top?.id)
+  const followed = (g: Game) => follows(g, g.home, favs) || follows(g, g.away, favs)
+  return { following: others.filter(followed), rest: others.filter((g) => !followed(g)), onlyTop: !!games?.length && !others.length }
+}
 
 function DayScores({ league }: { league: LeagueId }) {
   const [day, setDay] = useDay()
+  const today = todayYmd()
+  const q = useQuery({
+    queryKey: ['day', league, day],
+    queryFn: () => getScoreboard(league, { date: day }),
+    staleTime: dayStaleMs(day, today),
+    refetchInterval: (query) => dayRefetchMs(day, today, query.state.data?.games),
+  })
+  const { following, rest, onlyTop } = useListed(league, q.data?.games.toSorted(byState))
+  const lists = withGames([{ title: dayDate(fromYmd(day)), games: [...following, ...rest] }])
   return (
-    <>
-      <div className={sportNav}>
-        <DayNav value={day} onChange={setDay} />
-      </div>
-      <DayGames date={day} league={league} />
-    </>
+    <SportPage league={league} section="scores" control={<DayNav value={day} onChange={setDay} />}>
+      <Results q={q} lists={lists} empty={onlyTop ? 'No other games.' : `No ${LEAGUES[league].name} games ${day === today ? 'today' : `on ${shortDate(day)}`}.`} />
+    </SportPage>
   )
 }
 
 function WeekScores({ league }: { league: LeagueId }) {
   const [choice, setChoice] = useWeekChoice()
+  const q = useWeek(league, choice)
+  const { following, rest, onlyTop } = useListed(league, q.data?.games)
+  const lists = withGames([{ title: 'Following', games: following.sort(byState), dated: true }, ...weekLists(rest, league)])
   return (
-    <>
-      <div className={sportNav}>
-        <WeekNav league={league} {...choice} onChange={setChoice} />
-      </div>
-      <WeekGames league={league} {...choice} />
-    </>
+    <SportPage league={league} section="scores" control={<WeekNav league={league} {...choice} onChange={setChoice} />}>
+      <Results q={q} lists={lists} empty={onlyTop ? 'No other games.' : 'No games this week.'} />
+    </SportPage>
   )
 }
-
-interface Group {
-  title: string
-  games: Game[]
-}
-
-const withGames = (groups: Group[]) => groups.filter((g) => g.games.length)
 
 const isRanked = (g: Game) => !!(g.home.rank || g.away.rank)
 
-/** Splits games into followed teams' and everyone else's, keeping their order. */
-function useFollowingSplit(games: Game[]) {
-  const { isFav } = useFavorites()
-  const following = games.filter((g) => isFav(g.league, g.home.id) || isFav(g.league, g.away.id))
-  return { following, others: games.filter((g) => !following.includes(g)) }
-}
+/** On a day this busy, games from mid-afternoon on are listed apart. */
+const BUSY = 6
+const LATE_HOUR = 15
 
-function DayGames({ date, league }: { date: string; league: LeagueId }) {
-  const q = useQuery({
-    queryKey: ['day', league, date],
-    queryFn: () => getScoreboard(league, { date }),
-    staleTime: dayStaleMs(date, todayYmd()),
-    refetchInterval: (query) => dayRefetchMs(date, todayYmd(), query.state.data?.games),
-  })
-  const { following, others } = useFollowingSplit([...(q.data?.games ?? [])].sort(byState))
-  const groups = withGames([
-    { title: 'Following', games: following },
-    { title: 'Live', games: others.filter((g) => g.state === 'in') },
-    { title: 'Games', games: others.filter((g) => g.state !== 'in') },
-  ])
-  const when = date === todayYmd() ? 'today' : `on ${shortDate(date)}`
-  return <Results q={q} groups={groups} empty={`No ${LEAGUES[league].name} games ${when}.`} />
-}
-
-function WeekGames({ league, ...choice }: WeekChoice & { league: LeagueId }) {
-  const q = useWeek(league, choice)
-  const { following, others } = useFollowingSplit([...(q.data?.games ?? [])].sort((a, b) => a.date.localeCompare(b.date)))
-  // Live games first, then (college) Top 25, then everything else by day.
-  const top25: Game[] = []
+/** Live games, then college's Top 25, then the days still to play and the ones already over. */
+function weekLists(games: Game[], league: LeagueId): GameList[] {
+  const live = games.filter((g) => g.state === 'in')
+  const top25 = league === 'cfb' ? games.filter((g) => g.state !== 'in' && isRanked(g)).sort(byState) : []
   const days = new Map<string, Game[]>()
-  for (const g of others.filter((g) => g.state !== 'in')) {
-    if (league === 'cfb' && isRanked(g)) {
-      top25.push(g)
-      continue
-    }
-    const day = dayDate(new Date(g.date))
+  for (const g of games) {
+    if (live.includes(g) || top25.includes(g)) continue
+    const day = ymd(new Date(g.date))
     days.set(day, [...(days.get(day) ?? []), g])
   }
-  const groups = withGames([
-    { title: 'Following', games: following.sort(byState) },
-    { title: 'Live', games: others.filter((g) => g.state === 'in') },
-    { title: 'Top 25', games: top25 },
-    ...[...days].map(([title, games]) => ({ title, games })),
-  ])
-  return <Results q={q} groups={groups} empty="No games scheduled this week." />
+  const over = (list: Game[]) => Number(list.every((g) => g.state === 'post'))
+  const lists = [...days]
+    .sort(([a, x], [b, y]) => over(x) - over(y) || a.localeCompare(b))
+    .flatMap(([day, list]): GameList[] => {
+      const date = fromYmd(day)
+      const late = (g: Game) => new Date(g.date).getHours() >= LATE_HOUR
+      if (list.length <= BUSY || list.every(late) || !list.some(late)) return [{ title: dayDate(date), games: list }]
+      return [
+        { title: dayDate(date), games: list.filter((g) => !late(g)) },
+        { title: `${date.toLocaleDateString(undefined, { weekday: 'short' })}, late`, games: list.filter(late) },
+      ]
+    })
+  return withGames([{ title: 'Live', games: live }, { title: 'Top 25', games: top25, dated: true }, ...lists])
 }
 
-/** Home for today: followed teams first, then each league's current games. */
-function HomeFeed() {
-  const { leagues } = useSettings()
-  const { favs } = useFavorites()
-  const today = todayYmd()
-  // Yesterday and today load first; the week ahead (for Following's next matchups) follows once they settle.
-  const days = Array.from({ length: 9 }, (_, i) => ymd(addDays(new Date(), i - 1)))
-  const feedLeagues = [...new Set([...leagues, ...favs.map((f) => f.league)])]
-  const dayQuery = (league: LeagueId, date: string, enabled = true) => ({
-    queryKey: ['day', league, date],
-    queryFn: () => getScoreboard(league, { date }),
-    enabled,
-    staleTime: dayStaleMs(date, today),
-    refetchInterval: (query: { state: { data?: Scoreboard } }) => dayRefetchMs(date, today, query.state.data?.games),
-  })
-  const near = useQueries({ queries: feedLeagues.flatMap((league) => days.filter((d) => d <= today).map((date) => dayQuery(league, date))) })
-  const nearSettled = near.every((r) => !r.isPending)
-  const ahead = useQueries({ queries: feedLeagues.flatMap((league) => days.filter((d) => d > today).map((date) => dayQuery(league, date, nearSettled))) })
-  const results = [...near, ...ahead]
-  const schedules = useQueries({
-    queries: favs.flatMap((team) =>
-      ['2', '3'].map((seasonType) => ({
-        queryKey: ['schedule', team.league, team.id, seasonType],
-        queryFn: () => getTeamSchedule(team.league, team.id, seasonType),
-        staleTime: 300_000,
-      })),
-    ),
-  })
-  const { following, groups, unscheduled } = buildScoresFeed(
-    results.flatMap((r) => r.data?.games ?? []),
-    schedules.flatMap((r) => r.data?.games ?? []),
-    favs,
-    leagues,
-    today,
-  )
-  const queries = [...results, ...schedules]
-  const failed = queries.filter((r) => r.isError)
-  const loaded = queries.some((r) => r.data)
-  const pending = !nearSettled || schedules.some((r) => r.isPending)
-  const retry = () => failed.forEach((r) => r.refetch())
-  // Live games lift out of their sports into their own section, after Following.
-  const followingKeys = new Set(following.map(gameKey))
-  const live = groups.flatMap((g) => g.games).filter((g) => g.state === 'in' && !followingKeys.has(gameKey(g)))
-  const sections = withGames([
-    { title: 'Following', games: following },
-    { title: 'Live', games: live },
-    ...groups.map((group) => ({ title: LEAGUES[group.league].name, games: group.games.filter((g) => !live.includes(g)) })),
-  ])
-  return (
-    <>
-      {failed.length > 0 && !loaded && !pending && (
-        <div className="px-3 lg:px-0">
-          <ErrorState error={failed[0].error} retry={retry} />
-        </div>
-      )}
-      {pending && !sections.length && <LoadingCards />}
-      <Sections groups={sections} />
-      {unscheduled.length > 0 && !schedules.some((r) => r.isPending || r.isError) && (
-        <p className="px-4 pt-6 text-label text-ink-muted lg:px-0">{unscheduled.map((f) => f.name).join(', ')} · Awaiting the next scheduled game.</p>
-      )}
-      {!favs.length && !pending && <p className="px-4 pt-6 text-label text-ink-muted lg:px-0">Follow teams in Settings to pin their games to the top.</p>}
-      {failed.length > 0 && loaded && (
-        <p className="px-4 pt-6 text-label text-ink-soft lg:px-0">
-          Some games couldn’t load from ESPN.{' '}
-          <button onClick={retry} className="font-medium text-ink hover:underline">
-            Try again
-          </button>
-        </p>
-      )}
-    </>
-  )
-}
-
-function Results({ q, groups, empty }: { q: { isPending: boolean; error: unknown; refetch: () => void }; groups: Group[]; empty: string }) {
-  if (q.isPending) return <LoadingCards />
-  if (groups.length && !q.error) return <Sections groups={groups} />
-  return <div className="px-3 lg:px-0">{q.error ? <ErrorState error={q.error} retry={q.refetch} /> : <Empty>{empty}</Empty>}</div>
-}
-
-function LoadingCards() {
-  return (
-    <div className={cardGrid} aria-busy="true" aria-label="Loading">
-      {Array.from({ length: 8 }, (_, i) => (
-        <div key={i} className="h-[123px] animate-pulse rounded-card border border-line bg-panel" />
-      ))}
-    </div>
-  )
-}
-
-/** The page's sections, one per row, 48px apart on desktop. */
-function Sections({ groups }: { groups: Group[] }) {
-  return (
-    <div className="space-y-10 lg:space-y-12">
-      {groups.map((g) => (
-        <Section key={g.title} {...g} />
-      ))}
-    </div>
-  )
-}
-
-/** Phones show three games of a long section with "See all"; wider screens show every game. */
-function Section({ title, games }: Group) {
-  const desktop = useIsDesktop()
-  const [expanded, setExpanded] = useState(false)
-  const collapsible = !desktop && games.length > 4
-  return (
-    <GameGroup
-      title={title}
-      games={collapsible && !expanded ? games.slice(0, 3) : games}
-      action={
-        collapsible && (
-          <button className="-my-2 min-h-8" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-            {expanded ? 'See less' : `See all ${games.length}`}
-          </button>
-        )
-      }
-    />
-  )
+function Results({ q, lists, empty }: { q: { isPending: boolean; error: unknown; refetch: () => void }; lists: GameList[]; empty: string }) {
+  if (q.isPending) return <Loading />
+  if (lists.length && !q.error) return <GameLists key={gameKey(lists[0].games[0])} lists={lists} />
+  return q.error ? <ErrorState error={q.error} retry={q.refetch} /> : <Empty>{empty}</Empty>
 }

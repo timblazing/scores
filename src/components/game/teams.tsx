@@ -6,12 +6,10 @@ type Any = any
 /** One team's entry in a summary list that has an entry per team. */
 export const forSide = (list: Any[] | undefined, side: Side): Any => list?.find((x) => String(x.team?.id) === side.id)
 
-/** A team's name over its half of a card. */
-export function TeamHeading({ side }: { side: Side }) {
-  return (
-    <div className="mb-1 flex items-center gap-2 text-[13px] font-semibold">
-      <Logo src={side.logo} alt="" size={18} />
-      {side.displayName}
-    </div>
-  )
-}
+/** A team's name over its half of a section. */
+export const TeamHeading = ({ side }: { side: Side }) => (
+  <h3 className="flex items-center gap-2.5 border-b border-line py-2.5">
+    <Logo src={side.logo} />
+    <span className="display text-row">{side.name}</span>
+  </h3>
+)

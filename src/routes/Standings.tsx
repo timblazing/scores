@@ -2,44 +2,59 @@ import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { ErrorState, FollowingStar, Loading, Logo, Segmented } from '@/components/ui'
+import { SportPage } from '@/components/SportPage'
+import { ErrorState, FollowingStar, Heading, Loading, Logo, Tabs } from '@/components/ui'
 import { getStandings, sortRows, type LeagueId, type StandingGroup, type StandingRow } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { useLeague } from '@/lib/sports'
+import { useIsDesktop } from '@/lib/useMedia'
 
-const COLS: Record<LeagueId, { key: string; label: string; wide?: boolean }[]> = {
+interface Column {
+  label: string
+  value: (stats: Record<string, string>) => string | undefined
+  /** Desktop only. */
+  wide?: boolean
+  signed?: boolean
+}
+
+const stat =
+  (key: string) =>
+  (s: Record<string, string>): string | undefined =>
+    s[key]
+
+const COLUMNS: Record<LeagueId, Column[]> = {
   nfl: [
-    { key: 'wins', label: 'W' },
-    { key: 'losses', label: 'L' },
-    { key: 'ties', label: 'T' },
-    { key: 'winPercent', label: 'PCT' },
-    { key: 'pointsFor', label: 'PF', wide: true },
-    { key: 'pointsAgainst', label: 'PA', wide: true },
-    { key: 'differential', label: 'DIFF', wide: true },
-    { key: 'vs. Div.', label: 'DIV', wide: true },
-    { key: 'streak', label: 'STRK' },
+    { label: 'W–L', value: (s) => s.overall ?? `${s.wins}-${s.losses}` },
+    { label: 'PCT', value: stat('winPercent'), wide: true },
+    { label: 'PF', value: stat('pointsFor'), wide: true },
+    { label: 'PA', value: stat('pointsAgainst'), wide: true },
+    { label: 'DIFF', value: stat('differential'), signed: true },
+    { label: 'DIV', value: stat('vs. Div.'), wide: true },
+    { label: 'STRK', value: stat('streak') },
   ],
   cfb: [
-    { key: 'vs. Conf.', label: 'CONF' },
-    { key: 'overall', label: 'OVR' },
-    { key: 'pointsFor', label: 'PF', wide: true },
-    { key: 'pointsAgainst', label: 'PA', wide: true },
-    { key: 'Home', label: 'HOME', wide: true },
-    { key: 'Away', label: 'AWAY', wide: true },
-    { key: 'vs AP Top 25', label: 'VS AP', wide: true },
-    { key: 'streak', label: 'STRK' },
+    { label: 'CONF', value: stat('vs. Conf.') },
+    { label: 'ALL', value: stat('overall') },
+    { label: 'PF', value: stat('pointsFor'), wide: true },
+    { label: 'PA', value: stat('pointsAgainst'), wide: true },
+    { label: 'HOME', value: stat('Home'), wide: true },
+    { label: 'AWAY', value: stat('Away'), wide: true },
+    { label: 'AP 25', value: stat('vs AP Top 25'), wide: true },
+    { label: 'STRK', value: stat('streak') },
   ],
   nba: [
-    { key: 'wins', label: 'W' },
-    { key: 'losses', label: 'L' },
-    { key: 'winPercent', label: 'PCT' },
-    { key: 'gamesBehind', label: 'GB' },
-    { key: 'Home', label: 'HOME', wide: true },
-    { key: 'Road', label: 'AWAY', wide: true },
-    { key: 'vs. Conf.', label: 'CONF', wide: true },
-    { key: 'streak', label: 'STRK' },
+    { label: 'W–L', value: (s) => `${s.wins}-${s.losses}` },
+    { label: 'PCT', value: stat('winPercent'), wide: true },
+    { label: 'GB', value: stat('gamesBehind') },
+    { label: 'HOME', value: stat('Home'), wide: true },
+    { label: 'AWAY', value: stat('Road'), wide: true },
+    { label: 'CONF', value: stat('vs. Conf.'), wide: true },
+    { label: 'STRK', value: stat('streak') },
   ],
 }
+
+/** Teams above the dashed line: seeds that make the playoffs outright. */
+const CUT: Partial<Record<LeagueId, number>> = { nfl: 7, nba: 6 }
 
 type View = 'divisions' | 'seeds'
 
@@ -48,114 +63,102 @@ export function StandingsPage() {
   return <Standings key={league} league={league} />
 }
 
+/** Every conference on desktop; one at a time on phones. */
 function Standings({ league }: { league: LeagueId }) {
   const q = useQuery({ queryKey: ['standings', league], queryFn: () => getStandings(league), staleTime: 5 * 60_000 })
+  const desktop = useIsDesktop()
   const [conf, setConf] = useState(0)
   const [view, setView] = useState<View>('divisions')
-  const c = q.data?.[conf]
-  const seeded = !!c && c.groups.length > 1 && c.groups.some((g) => g.rows.some((r) => r.stats.playoffSeed))
-  const shown: View = seeded ? view : 'divisions'
+  const conferences = q.data ?? []
+  const seeded = league === 'nfl' && conferences.length > 0
+  const seeds = seeded && view === 'seeds'
+  const shown = desktop ? conferences : conferences.slice(conf, conf + 1)
+
+  const control = (seeded || (!desktop && conferences.length > 1)) && (
+    <div className="flex justify-between gap-6">
+      {!desktop && conferences.length > 1 && (
+        <Tabs label="Conference" className="min-w-0" value={String(conf)} onChange={(v) => setConf(Number(v))} options={conferences.map((c, i) => ({ value: String(i), label: c.short }))} />
+      )}
+      {seeded && (
+        <Tabs
+          label="View"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'divisions', label: 'Divisions' },
+            { value: 'seeds', label: desktop ? 'Playoff seeds' : 'Seeds' },
+          ]}
+        />
+      )}
+    </div>
+  )
 
   return (
-    <div className="space-y-6 px-3 pt-4 lg:px-0 lg:pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {q.data && q.data.length > 1 && (
-          <Segmented className="max-sm:w-full" value={String(conf)} onChange={(v) => setConf(Number(v))} options={q.data.map((c, i) => ({ value: String(i), label: c.short }))} />
-        )}
-        {seeded && (
-          <Segmented
-            className="max-sm:w-full"
-            value={shown}
-            onChange={setView}
-            options={[
-              { value: 'divisions', label: 'Divisions' },
-              { value: 'seeds', label: 'Playoff seeds' },
-            ]}
-          />
-        )}
-      </div>
+    <SportPage league={league} section="standings" control={control}>
       {q.isPending && <Loading rows={6} />}
       {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
-      {c && (shown === 'seeds' ? <Seeds conf={c} league={league} /> : <Conference conf={c} league={league} />)}
-    </div>
+      <div className="-mb-6 gap-x-column xl:columns-2">
+        {shown.map((c) => (
+          <section key={c.name} className="break-inside-avoid pb-6">
+            {desktop && <Heading title={c.short} />}
+            <Conference conf={c} league={league} seeds={seeds} />
+          </section>
+        ))}
+      </div>
+    </SportPage>
   )
 }
 
-function Seeds({ conf, league }: { conf: StandingGroup; league: LeagueId }) {
-  return <Table rows={sortRows(conf.groups.flatMap((g) => g.rows))} league={league} cut={7} />
+function Conference({ conf, league, seeds }: { conf: StandingGroup; league: LeagueId; seeds: boolean }) {
+  if (seeds) return <Table label="Seed" rows={sortRows(conf.groups.flatMap((g) => g.rows))} league={league} ranked cut={CUT[league]} />
+  if (conf.groups.length === 1) return <Table label="Team" rows={conf.groups[0].rows} league={league} ranked cut={CUT[league]} />
+  return conf.groups.map((g) => <Table key={g.name} label={g.name.replace(/^(AFC|NFC) /, '')} rows={g.rows} league={league} />)
 }
 
-function Conference({ conf, league }: { conf: StandingGroup; league: LeagueId }) {
-  return (
-    <div className="space-y-8">
-      {conf.groups.map((g) => (
-        <section key={g.name}>
-          {conf.groups.length > 1 && <h2 className="border-b border-line-strong px-1 pb-2 text-[14px] font-semibold text-ink">{g.name}</h2>}
-          <Table rows={g.rows} league={league} cut={league === 'nba' ? 6 : undefined} />
-        </section>
-      ))}
-    </div>
-  )
-}
+const ELIMINATED = 'e'
 
-/** `cut`: how many teams sit above the dashed playoff line. */
-function Table({ rows, league, cut }: { rows: StandingRow[]; league: LeagueId; cut?: number }) {
+function Table({ label, rows, league, ranked, cut }: { label: string; rows: StandingRow[]; league: LeagueId; ranked?: boolean; cut?: number }) {
   const { isFav } = useFavorites()
-  const cols = COLS[league]
+  const columns = COLUMNS[league]
+  const cell = (c: Column) => clsx('w-14 text-right whitespace-nowrap', columns.length > 7 ? 'lg:w-12' : 'lg:w-13', c.wide && 'max-lg:hidden')
   return (
-    <div className="no-scrollbar overflow-x-auto">
-      <table className="w-full text-[14px]">
-        <thead>
-          <tr className="border-b border-line font-mono text-[11px] tracking-[0.04em] text-ink-muted uppercase">
-            <th className="py-2.5 pl-1 text-left font-normal">Team</th>
-            {cols.map((c) => (
-              <th key={c.key} className={clsx('w-14 px-2 py-2.5 text-right font-normal last:w-16 last:pr-1', c.wide && 'hidden sm:table-cell')}>
-                {c.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => {
-            const diff = Number(r.stats.differential)
-            return (
-              <tr
-                key={r.team.id}
-                className={clsx(
-                  'border-t hover:bg-panel/80 last:border-b last:border-b-line',
-                  i === cut ? 'border-dashed border-t-ink-faint' : 'border-t-line',
-                )}
-              >
-                <td className="py-2.5 pl-1">
-                  <Link to={`/${league}/team/${r.team.id}`} className="flex items-center gap-2.5">
-                    <span className="w-4 text-right font-mono text-[11px] text-ink-muted tnum">{i + 1}</span>
-                    <Logo src={r.team.logo} alt="" size={20} />
-                    <span className="font-medium whitespace-nowrap">
-                      <span className="sm:hidden">{r.team.abbr}</span>
-                      <span className="hidden sm:inline">{r.team.name}</span>
-                    </span>
-                    {isFav(league, r.team.id) && <FollowingStar />}
-                    {r.stats.clincher && <span className="rounded bg-good/15 px-1 font-mono text-[10px] text-good">{r.stats.clincher}</span>}
-                  </Link>
-                </td>
-                {cols.map((c) => (
-                  <td
-                    key={c.key}
-                    className={clsx(
-                      'px-2 py-2.5 text-right font-mono text-[13px] whitespace-nowrap text-ink-soft tnum last:pr-1',
-                      c.wide && 'hidden sm:table-cell',
-                      (c.key === 'winPercent' || c.key === 'vs. Conf.') && 'text-ink',
-                      c.key === 'differential' && (diff > 0 ? 'text-good' : diff < 0 ? 'text-bad' : ''),
-                    )}
-                  >
-                    {r.stats[c.key] ?? '-'}
+    <table className="mb-6 w-full table-fixed text-small tnum">
+      <thead className="text-mute">
+        <tr>
+          <th className="pt-3 pb-2 text-left">{label}</th>
+          {columns.map((c) => (
+            <th key={c.label} className={clsx(cell(c), 'lg:text-caption')}>
+              {c.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => {
+          const out = r.stats.clincher === ELIMINATED
+          return (
+            <tr key={r.team.id} className={clsx('border-t border-line hover:border-ink', out && 'text-mute', cut === i + 1 && 'border-b-2 border-b-mute [border-bottom-style:dashed]')}>
+              <td className="py-[7px]">
+                <Link to={`/${league}/team/${r.team.id}`} className="flex items-center gap-2.5">
+                  {ranked && <span className="w-4 shrink-0 text-mute">{i + 1}</span>}
+                  <Logo src={r.team.logo} className={clsx(out && 'opacity-50')} />
+                  <span className={clsx('display truncate text-row', out && 'opacity-50')}>{r.team.name}</span>
+                  {isFav(league, r.team.id) && <FollowingStar />}
+                  {r.stats.clincher && !out && <span className="text-caption text-good">{r.stats.clincher}</span>}
+                </Link>
+              </td>
+              {columns.map((c) => {
+                const value = c.value(r.stats) ?? '–'
+                return (
+                  <td key={c.label} className={clsx(cell(c), c.signed && !out && (Number(value) > 0 ? 'text-good' : Number(value) < 0 && 'text-bad'))}>
+                    {value}
                   </td>
-                ))}
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+                )
+              })}
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }

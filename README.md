@@ -9,12 +9,12 @@
   <a href="https://scores.blasingame.dev">scores.blasingame.dev</a>
 </p>
 
-![Overview of an NFL page: this week's games, standings and stat leaders](docs/screenshots/overview.png)
+![Home page with the top game under a sky in its teams' colours, and lists of college football, NBA and NFL games](docs/screenshots/overview.png)
 
-![Game page with the score, line score, win probability and team stats](docs/screenshots/game.png)
+![Final game page with the score, the win chance over the game, drives and scoring plays](docs/screenshots/game.png)
 
 <p align="center">
-  <img src="docs/screenshots/phone-overview.png" width="300" alt="NFL overview on a phone" />
+  <img src="docs/screenshots/phone-overview.png" width="300" alt="Home page on a phone" />
   &nbsp;&nbsp;
   <img src="docs/screenshots/phone-game.png" width="300" alt="Upcoming game with win chance and betting lines on a phone" />
 </p>

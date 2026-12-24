@@ -1,19 +1,19 @@
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Search as SearchIcon, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { Headshot, Logo } from '@/components/ui'
-import { getTeams, LEAGUE_IDS, LEAGUES, searchPlayers, teamLogo, type LeagueId, type TeamLite } from '@/lib/espn'
+import { flushSync } from 'react-dom'
+import { Empty, Headshot, Heading, Logo, PersonText, personRow } from '@/components/ui'
+import { getTeams, headshot, LEAGUE_IDS, LEAGUE_TITLES, searchPlayers, teamLogo, type TeamLite } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
+import { addRecent, useRecents, type Recent } from '@/lib/recents'
+import { OPEN_SEARCH } from '@/lib/search'
+import { useFollowingSky } from '@/lib/skies'
+import { SiteHeader } from './SiteHeader'
+import { Sky } from './Sky'
 
-const OPEN_EVENT = 'scores:search'
-
-export const openSearch = () => window.dispatchEvent(new Event(OPEN_EVENT))
-
-type Item =
-  | { kind: 'team'; key: string; league: LeagueId; id: string; abbr: string; name: string }
-  | { kind: 'player'; key: string; league: LeagueId; id: string; name: string; meta: string; headshot?: string }
+/** A result, or something opened before. */
+type Item = Recent & { key: string }
 
 const href = (i: Item) => `/${i.league}/${i.kind}/${i.id}`
 
@@ -33,10 +33,9 @@ function useDebounced<T>(value: T, ms: number) {
   return v
 }
 
-/** Search over any page: opened by the top bar's button, "/" or ⌘K. */
-export function SearchDialog() {
+/** Search, over whatever page you were on: opened by the header's button, "/" or ⌘K. */
+export function SearchPage() {
   const ref = useRef<HTMLDialogElement>(null)
-  const input = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
@@ -44,14 +43,21 @@ export function SearchDialog() {
   const { pathname } = useLocation()
   const listId = useId()
   const { favs } = useFavorites()
+  const recents = useRecents()
+  const sky = useFollowingSky()
 
   const show = () => {
     if (ref.current?.open) return
+    // Render the field inside the tap that asked for it, or iPhones won't raise the keyboard.
+    flushSync(() => setOpen(true))
     ref.current?.showModal()
-    setOpen(true)
-    input.current?.focus()
+    ref.current?.querySelector('input')?.focus()
   }
   const close = () => ref.current?.close()
+  /** Header links can lead to the page underneath, which wouldn't change the route. */
+  const closeOnLink = (e: MouseEvent) => {
+    if (e.target instanceof Element && e.target.closest('a')) close()
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -61,10 +67,10 @@ export function SearchDialog() {
         show()
       }
     }
-    window.addEventListener(OPEN_EVENT, show)
+    window.addEventListener(OPEN_SEARCH, show)
     window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener(OPEN_EVENT, show)
+      window.removeEventListener(OPEN_SEARCH, show)
       window.removeEventListener('keydown', onKey)
     }
   }, [])
@@ -96,7 +102,7 @@ export function SearchDialog() {
         .filter((x) => x.s > 0)
         .sort((a, b) => b.s - a.s || a.t.displayName.localeCompare(b.t.displayName))
         .slice(0, 6)
-        .map(({ t }) => ({ kind: 'team', key: `t-${t.league}-${t.id}`, league: t.league, id: t.id, abbr: t.abbr, name: t.displayName }))
+        .map(({ t }) => ({ kind: 'team', key: `t-${t.league}-${t.id}`, league: t.league, id: t.id, name: t.displayName, meta: LEAGUE_TITLES[t.league], image: teamLogo(t.league, t.abbr, 88, t.id) }))
 
   const searchable = term.length >= 2
   const playerItems: Item[] = (searchable ? (players.data ?? []) : []).slice(0, 8).map((p) => ({
@@ -105,29 +111,40 @@ export function SearchDialog() {
     league: p.league,
     id: p.id,
     name: p.name,
-    meta: [p.position, p.team ?? 'Free agent'].filter(Boolean).join(' · '),
-    headshot: p.headshot,
+    meta: [p.team ?? 'Free agent', p.position].filter(Boolean).join(', '),
+    image: headshot(p.league, p.id, 88),
   }))
 
-  const favItems: Item[] = term
-    ? []
-    : favs.map((f) => ({ kind: 'team', key: `f-${f.league}-${f.id}`, league: f.league, id: f.id, abbr: f.abbr, name: f.name }))
+  const favItems: Item[] = favs.map((f) => ({
+    kind: 'team',
+    key: `f-${f.league}-${f.id}`,
+    league: f.league,
+    id: f.id,
+    name: f.name,
+    meta: LEAGUE_TITLES[f.league],
+    image: teamLogo(f.league, f.abbr, 88, f.id),
+  }))
+  const recent = { title: 'Recent', items: recents.map((r): Item => ({ ...r, key: `r-${r.kind}-${r.league}-${r.id}` })) }
 
-  const items = term ? [...teamItems, ...playerItems] : favItems
+  const lists = !term
+    ? [{ title: 'Following', items: favItems }, recent]
+    : [{ title: 'Teams', items: teamItems }, searchable ? { title: 'Players', items: playerItems } : recent]
+  const items = lists.flatMap((l) => l.items)
   const searching = searchable && (debounced !== term || players.isFetching)
 
   useEffect(() => setActive(0), [term])
 
   let emptyMessage: string | undefined
   if (!items.length) {
-    if (!term) emptyMessage = 'Search for a team or player. Teams you follow show up here.'
-    else if (!searchable) emptyMessage = 'Keep typing to search players.'
-    else if (searching) emptyMessage = 'Searching…'
+    if (!term) emptyMessage = 'Teams and players in the NFL, college football and the NBA.'
+    else if (!searchable) emptyMessage = 'Keep typing.'
+    else if (searching) emptyMessage = 'Searching.'
     else if (players.data) emptyMessage = `No teams or players match “${q.trim()}”.`
   }
 
   const go = (i: Item | undefined) => {
     if (!i) return
+    addRecent(i)
     close()
     navigate(href(i))
   }
@@ -153,31 +170,18 @@ export function SearchDialog() {
       aria-selected={idx === active}
       onMouseMove={() => setActive(idx)}
       onClick={() => go(i)}
-      className={clsx('flex cursor-pointer items-center gap-3 rounded-card px-3 py-2', idx === active && 'bg-selected')}
+      className={clsx(personRow, 'cursor-pointer', idx === active && 'border-ink')}
     >
-      {i.kind === 'team' ? (
-        <span className="grid size-9 place-items-center">
-          <Logo src={teamLogo(i.league, i.abbr, 64, i.id)} alt="" size={28} />
-        </span>
-      ) : (
-        <Headshot src={i.headshot} alt="" size={36} />
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-medium">{i.name}</span>
-        {i.kind === 'player' && <span className="block truncate text-[12px] text-ink-soft">{i.meta}</span>}
-      </span>
-      <span className="text-[11px] font-semibold text-ink-muted">{LEAGUES[i.league].name}</span>
+      {i.kind === 'team' ? <Logo src={i.image} size={36} className="mx-auto" /> : <Headshot src={i.image} className="h-9 w-11" />}
+      <PersonText name={i.name} meta={i.meta} />
     </div>
   )
 
   let idx = 0
-  const section = (title: string, list: Item[], extra?: ReactNode) =>
+  const section = (title: string, list: Item[], note?: string) =>
     list.length > 0 && (
-      <div role="group" aria-label={title} className="py-1">
-        <div className="flex items-center justify-between px-3 pt-2 pb-1 text-[12px] font-semibold text-ink-soft">
-          {title}
-          {extra}
-        </div>
+      <div role="group" aria-label={title} className="min-w-0">
+        <Heading title={title} note={note} />
         {list.map((i) => option(i, idx++))}
       </div>
     )
@@ -190,58 +194,50 @@ export function SearchDialog() {
         setOpen(false)
         setQ('')
       }}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-      className="m-0 h-dvh p-0 max-h-none w-full max-w-none bg-ground text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm lg:mx-auto lg:mt-[12vh] lg:h-fit lg:max-h-[70vh] lg:w-[560px] lg:overflow-hidden lg:rounded-card lg:border lg:border-line-strong lg:bg-panel"
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-ground p-0 text-ink"
     >
-      <div className="flex h-full flex-col pt-safe lg:max-h-[70vh] lg:pt-0">
-        <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-          <label className="flex flex-1 items-center gap-2 rounded-card bg-panel px-3 py-2 lg:bg-transparent lg:px-1">
-            <SearchIcon size={17} className="shrink-0 text-ink-muted" />
-            <input
-              ref={input}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={onKeyDown}
-              placeholder="Teams and players"
-              className="w-full bg-transparent text-[16px] outline-none placeholder:text-ink-muted"
-              type="text"
-              inputMode="search"
-              enterKeyHint="go"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-label="Search teams and players"
-              role="combobox"
-              aria-expanded={items.length > 0}
-              aria-controls={listId}
-              aria-autocomplete="list"
-              aria-activedescendant={items.length ? `${listId}-${active}` : undefined}
-            />
-            {q && (
-              <button type="button" onClick={() => (setQ(''), input.current?.focus())} aria-label="Clear search" className="text-ink-muted hover:text-ink">
-                <X size={16} />
-              </button>
-            )}
-          </label>
-          <button type="button" onClick={close} className="px-1 text-[15px] font-medium text-ink-soft hover:text-ink lg:hidden">
-            Cancel
-          </button>
-          <kbd className="hidden rounded-md border border-line-strong px-1.5 font-sans text-[11px] text-ink-muted lg:block">esc</kbd>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
-          <div id={listId} role="listbox" aria-label="Results">
-            {section('Following', favItems)}
-            {section('Teams', teamItems)}
-            {section('Players', playerItems, searching && <span className="font-normal text-ink-muted">Searching…</span>)}
+      {open && (
+        <div className="relative isolate min-h-full pt-safe" onClickCapture={closeOnLink}>
+          <Sky {...sky} />
+          <SiteHeader pathname="" />
+          <div className="page pb-[calc(48px+env(safe-area-inset-bottom))] lg:pb-16">
+            <div className="pt-[78px] lg:pt-28">
+              <div className="flex items-center gap-4 border-b-2 border-ink pb-2.5">
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  onKeyDown={onKeyDown}
+                  placeholder="Search"
+                  className="display w-full min-w-0 bg-transparent text-title caret-ink outline-none placeholder:text-quiet"
+                  type="text"
+                  inputMode="search"
+                  enterKeyHint="go"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-label="Search teams and players"
+                  role="combobox"
+                  aria-expanded={items.length > 0}
+                  aria-controls={listId}
+                  aria-autocomplete="list"
+                  aria-activedescendant={items.length ? `${listId}-${active}` : undefined}
+                />
+                <button type="button" onClick={close} className="shrink-0 text-mute hover:text-ink">
+                  <span className="lg:hidden">Cancel</span>
+                  <span className="max-lg:hidden">Esc</span>
+                </button>
+              </div>
+            </div>
+            <div id={listId} role="listbox" aria-label="Results" className="mt-7 grid items-start gap-x-column gap-y-8 lg:mt-12 lg:grid-cols-2">
+              {lists.map((l) => (
+                <Fragment key={l.title}>{section(l.title, l.items, l.title === 'Players' && searching ? 'Searching' : undefined)}</Fragment>
+              ))}
+            </div>
+            {emptyMessage && <Empty>{emptyMessage}</Empty>}
+            {players.isError && <p className="mt-6 text-mute">Player search isn’t working right now. Teams still are.</p>}
           </div>
-
-          {emptyMessage && <p className="px-3 py-6 text-center text-[14px] text-ink-soft">{emptyMessage}</p>}
-          {players.isError && <p className="px-3 py-3 text-center text-[13px] text-ink-soft">Player search is unavailable right now. Team results still work.</p>}
         </div>
-      </div>
+      )}
     </dialog>
   )
 }
