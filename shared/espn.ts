@@ -137,6 +137,8 @@ export interface Game {
   broadcast?: string
   odds?: Odds
   situation?: Situation
+  /** ESPN's live win chance for the home team, 0 to 1. Live games only. */
+  homeWin?: number
   venue?: string
   note?: string
   timeTBD?: boolean
@@ -170,6 +172,21 @@ export const hasPossession = (game: Game, side: Side) => game.state === 'in' && 
 export function hasLost(game: Game, side: Side) {
   const other = side.id === game.home.id ? game.away : game.home
   return game.state === 'post' && side.score != null && other.score != null && Number(side.score) < Number(other.score)
+}
+
+/** The chance a moneyline implies, bookmaker's margin included. */
+function implied(ml: string | undefined) {
+  const n = /^even$/i.test(ml ?? '') ? 100 : Number(ml || NaN)
+  if (!Number.isFinite(n) || n === 0) return undefined
+  return n < 0 ? -n / (100 - n) : 100 / (n + 100)
+}
+
+/** The away team's win chance, 0 to 1: ESPN's live number, else the pregame moneyline without the margin. */
+export function awayChance(game: Game): number | undefined {
+  if (game.homeWin != null) return 1 - game.homeWin
+  const away = implied(game.odds?.awayML)
+  const home = implied(game.odds?.homeML)
+  return away && home ? away / (away + home) : undefined
 }
 
 function parseOdds(o: Any): Odds | undefined {
@@ -261,6 +278,7 @@ function parseEvent(e: Any, league: LeagueId): Game {
     broadcast: bc || undefined,
     odds: parseOdds(comp.odds?.[0]),
     situation: comp.situation && parseSituation(comp.situation),
+    homeWin: type.state === 'in' ? comp.situation?.lastPlay?.probability?.homeWinPercentage : undefined,
     venue: comp.venue?.fullName,
     note: comp.notes?.[0]?.headline ?? comp.series?.summary,
     timeTBD: comp.timeValid === false,
@@ -340,6 +358,7 @@ export async function getSummary(league: LeagueId, id: string): Promise<Summary>
   // Football summaries have no top-level situation; the header competitors carry `possession`.
   const withBall = h.competitions?.[0]?.competitors?.find((c: Any) => c.possession)
   if (withBall && game.state === 'in') game.situation = { ...game.situation, possessionId: String(withBall.id) }
+  if (game.state === 'in') game.homeWin = d.winprobability?.at(-1)?.homeWinPercentage ?? game.homeWin
   return { game, raw: d }
 }
 
