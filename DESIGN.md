@@ -10,6 +10,7 @@ colors:
   fill: "rgba(255,255,255,0.12)"
   bar: "rgba(38,38,42,0.82)"
   quiet: "#3d3d45"
+  below: "#6a6a72"
   good: "#4cc38a"
   warn: "#f0b429"
   bad: "#ff6b61"
@@ -73,7 +74,7 @@ components:
 
 # Scores design: Sky
 
-> **Not built yet.** The website and app still have the old look (Geist, blue accent, cards). Building this is [#62](https://github.com/timblazing/scores/issues/62). Until then, a small fix to a live screen matches the code around it, not this file; the old rules are in this file's history before that issue.
+> **The iPhone app isn't built yet.** The website follows this file; the app still has the old look until [#62](https://github.com/timblazing/scores/issues/62) is done. Until then, a small fix to an app screen matches the code around it, not this file; the old rules are in this file's history before that issue.
 
 Mockups of every screen, with working code for the dither and the colour rule: [`docs/mockups/sky`](docs/mockups/sky/README.md). Canvas: https://doop.design/c/DSaFvbemQ0
 
@@ -133,6 +134,7 @@ The pair is the same in the sky, the win-chance chart and the drives. Logos neve
 
 - `ink` for text, rules and the selected mark; `mute` for the second line of anything; `line` between rows.
 - `good`, `warn` and `bad` mean won, questionable and lost. They never decorate.
+- `below` is the bar under zero and the smaller side of a comparison.
 - `qb`, `rb`, `wr` and `te` mark fantasy positions, nothing else.
 - Team colour appears in the sky, the win-chance chart and the drives. Nowhere else.
 - No one-off hexes: a new colour becomes a token on the canvas and in both clients.
@@ -161,9 +163,9 @@ Square, down to the switches on the website. Only buttons and the phone tab bar 
 
 ## Components
 
-- **SiteHeader:** no background. Mark and "Scores", then Today, NFL, CFB, NBA, with search and settings on the right, as wide as the content.
+- **SiteHeader:** no background. Mark and "Scores", then Today, NFL, CFB, NBA, with search and settings on the right, as wide as the content. Phones reach Today through the mark.
 - **TabBar:** the floating pill at the bottom of the app: Scores, Fantasy, Picks, Search, Settings.
-- **PhoneBar:** back, and one action, on the solid part of the sky.
+- **PhoneBar:** back, and one action, on the solid part of the sky. On the website, only Team and Player have it.
 - **TopTeam:** two of these around the clock make the game at the top.
 - **GameRow:** two team lines on the left; clock, start time or Final on the right with the quarter or channel under it. Only the loser after a final is dimmed, to 50%.
 - **Heading:** title over a 2px white rule, with an optional note on the right.

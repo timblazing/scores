@@ -1,16 +1,16 @@
 import { useQueries } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { ScheduleRow } from '@/components/GameRow'
+import { GameRow, ScheduleRow } from '@/components/GameRow'
 import { useWeek, useWeekChoice, WeekNav } from '@/components/periods'
-import { Empty, ErrorState, Loading, PeriodStepper } from '@/components/ui'
+import { SportPage } from '@/components/SportPage'
+import { Empty, ErrorState, Heading, Loading, Stepper } from '@/components/ui'
 import { getScoreboard, type Game, type LeagueId } from '@/lib/espn'
 import { addDays, dayDate, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
 import { dayStaleMs } from '@/lib/scoresFeed'
 import { useLeague } from '@/lib/sports'
+import { useIsDesktop } from '@/lib/useMedia'
 
-const page = 'space-y-6 px-3 pt-5 lg:space-y-10 lg:px-0 lg:pt-8'
-
-/** A sport's full slate, grouped by day: a heading per day over a grid of compact matchup cards (two across on desktop). */
+/** A sport's full slate under a heading per day. */
 export function SchedulePage() {
   const league = useLeague()
   return league === 'nba' ? <DaysSchedule key={league} league={league} /> : <WeekSchedule key={league} league={league} />
@@ -20,12 +20,11 @@ function WeekSchedule({ league }: { league: LeagueId }) {
   const [choice, setChoice] = useWeekChoice()
   const q = useWeek(league, choice)
   return (
-    <div className={page}>
-      <WeekNav league={league} {...choice} onChange={setChoice} />
+    <SportPage league={league} section="schedule" control={<WeekNav league={league} {...choice} onChange={setChoice} />}>
       {q.isPending && <Loading rows={6} />}
       {q.isError && <ErrorState error={q.error} retry={q.refetch} />}
       {q.data && <Days games={q.data.games} />}
-    </div>
+    </SportPage>
   )
 }
 
@@ -46,27 +45,28 @@ function DaysSchedule({ league }: { league: LeagueId }) {
   const step = (weeks: number) => setParams({ d: ymd(addDays(monday, weeks * 7)) }, { replace: true })
   const start = fromYmd(days[0])
   const end = fromYmd(days[6])
-  const sameMonth = start.getMonth() === end.getMonth()
-  const range = `${shortDate(days[0])} – ${sameMonth ? end.getDate() : shortDate(days[6])}`
+  const range = `${shortDate(days[0])} – ${start.getMonth() === end.getMonth() ? end.getDate() : shortDate(days[6])}`
   const failed = results.find((r) => r.isError)
+  const control = (
+    <Stepper
+      unit="week"
+      label={range}
+      onPrev={() => step(-1)}
+      onNext={() => step(1)}
+      reset={!days.includes(today) ? { label: 'This week', onClick: () => setParams({}, { replace: true }) } : undefined}
+    />
+  )
   return (
-    <div className={page}>
-      <PeriodStepper
-        label={range}
-        onPrev={() => step(-1)}
-        onNext={() => step(1)}
-        prevLabel="Previous week"
-        nextLabel="Next week"
-        reset={!days.includes(today) ? { label: 'This week', onClick: () => setParams({}, { replace: true }) } : undefined}
-      />
+    <SportPage league={league} section="schedule" control={control}>
       {results.some((r) => r.isPending) && <Loading rows={6} />}
       {failed && <ErrorState error={failed.error} retry={() => results.forEach((r) => r.isError && r.refetch())} />}
       {results.every((r) => r.data) && <Days games={results.flatMap((r) => r.data!.games)} />}
-    </div>
+    </SportPage>
   )
 }
 
 function Days({ games }: { games: Game[] }) {
+  const Row = useIsDesktop() ? ScheduleRow : GameRow
   if (!games.length) return <Empty>No games scheduled.</Empty>
   const days = new Map<string, Game[]>()
   for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) {
@@ -74,19 +74,13 @@ function Days({ games }: { games: Game[] }) {
     days.set(key, [...(days.get(key) ?? []), g])
   }
   return (
-    <div className="space-y-10 lg:space-y-12">
+    <div className="-mb-8 gap-x-column md:columns-2">
       {[...days].map(([day, list]) => (
-        <section key={day} className="flex flex-col gap-3 lg:gap-5">
-          <h2 className="px-1 font-display text-section leading-heading font-medium tracking-display lg:px-0">
-            {dayDate(fromYmd(day))}
-          </h2>
-          <ul className="grid gap-2 lg:grid-cols-2 lg:gap-[15px]">
-            {list.map((g) => (
-              <li key={g.id}>
-                <ScheduleRow game={g} />
-              </li>
-            ))}
-          </ul>
+        <section key={day} className="break-inside-avoid pb-8">
+          <Heading title={dayDate(fromYmd(day))} />
+          {list.map((g) => (
+            <Row key={g.id} game={g} />
+          ))}
         </section>
       ))}
     </div>

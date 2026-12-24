@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router'
-import { PageHeader } from '@/components/ui'
+import { PageTop } from '@/components/PageTop'
+import { buttonStyle, PageTitle } from '@/components/ui'
+import { useFollowingSky } from '@/lib/skies'
 
 export function NotFoundPage() {
   useEffect(() => {
@@ -14,14 +16,11 @@ export function NotFoundPage() {
     }
   }, [])
   return (
-    <div className="px-3 lg:px-0">
-      <PageHeader title="Page not found" />
-      <div className="rounded-card bg-panel p-8 text-center">
-        <p className="text-sm text-ink-soft">There’s nothing at this address.</p>
-        <Link to="/" className="mt-4 inline-block rounded-full bg-selected px-4 py-2 text-sm font-medium hover:bg-line-strong">
-          Go to Scores
-        </Link>
-      </div>
-    </div>
+    <PageTop sky={useFollowingSky()}>
+      <PageTitle>Page not found</PageTitle>
+      <Link to="/" className={`${buttonStyle('primary')} mt-6`}>
+        Go to Scores
+      </Link>
+    </PageTop>
   )
 }

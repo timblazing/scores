@@ -26,6 +26,9 @@ export const dayDate = (d: Date) => d.toLocaleDateString(undefined, { weekday: '
 
 export const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
+/** "7:15", without AM or PM, for lists and the top of a page. */
+export const clockTime = (iso: string) => time(iso).replace(/\s?[AP]\.?M\.?$/i, '')
+
 export const dateTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 

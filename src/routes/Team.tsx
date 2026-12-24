@@ -1,262 +1,210 @@
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Star } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { Article } from '@/components/Article'
-import { liveClock } from '@/components/GameRow'
-import { Back, SplitView } from '@/components/Layout'
-import { Card, Empty, ErrorState, FavButton, Headshot, Loading, Logo, Segmented, Tabs } from '@/components/ui'
-import { getNews, getRoster, getTeamSchedule, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
-import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
-import { dateTime, time } from '@/lib/format'
+import { BarChart } from '@/components/BarChart'
+import { gameHref } from '@/components/GameRow'
+import { PageTop } from '@/components/PageTop'
+import { buttonStyle, Empty, ErrorState, Heading, Headshot, injuryTone, Loading, Logo, PageTitle, PersonText, personRow, Section, Stats, Story, TabBar, Tabs, useFollow } from '@/components/ui'
+import { getNews, getRoster, getTeamSchedule, hasLost, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
+import type { Favorite } from '@/lib/favorites'
+import { clockTime, shortDate, ymd } from '@/lib/format'
+import { QUIET_SKY } from '@/lib/skies'
 import { useIsDesktop } from '@/lib/useMedia'
+import { teamsSky } from '../../shared/teamSky'
 
 type Any = any
 type Tab = 'schedule' | 'roster' | 'news'
 
+const useSeason = (league: LeagueId, id: string, type: '2' | '3') =>
+  useQuery({ queryKey: ['schedule', league, id, type], queryFn: () => getTeamSchedule(league, id, type), staleTime: 60_000 })
+
 export function TeamPage() {
   const { league, id } = useParams() as { league: LeagueId; id: string }
-  const team = useQuery({ queryKey: ['schedule', league, id, '2'], queryFn: () => getTeamSchedule(league, id, '2'), staleTime: 60_000 })
+  return <Team key={`${league}:${id}`} league={league} id={id} />
+}
+
+function Team({ league, id }: { league: LeagueId; id: string }) {
+  const regular = useSeason(league, id, '2')
+  const post = useSeason(league, id, '3')
   const desktop = useIsDesktop()
-  const [picked, setTab] = useState<Tab>('schedule')
-  // The schedule has its own pane on desktop.
-  const tab = desktop && picked === 'schedule' ? 'roster' : picked
+  const [picked, setTab] = useState<Tab>()
+  // The schedule has its own column on desktop.
+  const tab = picked && !(desktop && picked === 'schedule') ? picked : desktop ? 'news' : 'schedule'
 
-  if (team.isPending) return <div className="p-4 lg:p-8"><Loading /></div>
-  if (team.isError) return <div className="p-4 lg:p-8"><ErrorState error={team.error} retry={team.refetch} /></div>
+  if (!regular.data)
+    return (
+      <>
+        <PageTop sky={QUIET_SKY} back={{}} />
+        {regular.isError ? <ErrorState error={regular.error} retry={regular.refetch} /> : <Loading />}
+      </>
+    )
 
-  const t = team.data.team
-  const games = team.data.games
+  const t = regular.data.team
+  const name = league === 'cfb' ? t.location : t.name
   const fav: Favorite = { league, id, abbr: t.abbr, name: t.displayName }
-
-  const list = (
-    <div className="px-1.5 pt-4">
-      <h2 className="px-3.5 pb-2 text-[12px] font-medium text-ink-muted">Schedule</h2>
-      <Schedule league={league} id={id} />
-    </div>
+  const games = [...regular.data.games, ...(post.data?.games ?? [])]
+  const schedule = <Schedule games={games} teamId={id} />
+  const margins = <Margins games={games} teamId={id} />
+  const tabs = (
+    <Tabs
+      label={t.displayName}
+      value={tab}
+      onChange={setTab}
+      options={[...(desktop ? [] : [{ value: 'schedule' as const, label: 'Schedule' }]), ...(desktop ? NEWS_FIRST : [...NEWS_FIRST].reverse())]}
+    />
+  )
+  const panel = (
+    <>
+      {tab === 'roster' && <Roster league={league} id={id} />}
+      {tab === 'news' && <TeamNews league={league} id={id} />}
+    </>
   )
 
-  const detail = (
-    <div className="pb-10 lg:px-6 lg:pt-6 xl:px-9">
-      <header className="relative overflow-hidden max-lg:border-b max-lg:border-line max-lg:bg-panel">
-        <div className="flex items-center justify-between px-3 pt-3 lg:hidden">
-          <Back />
-          <FavButton fav={fav} className="btn size-9" />
-        </div>
-        <div className="flex items-center gap-4 px-5 pt-2 pb-6 lg:gap-5 lg:px-0 lg:pt-0">
-          <Logo src={teamLogo(league, t.abbr, 168, id)} alt={t.displayName} size={84} className="size-16 lg:size-[84px]" />
-          <div className="min-w-0 flex-1">
-            <div className="text-[13px] text-ink-soft">{t.location}</div>
-            <h1 className="font-display text-[28px] leading-heading font-medium tracking-display">{t.name}</h1>
-            <div className="mt-0.5 font-mono text-[12px] text-ink-muted">{[t.record, t.standing].filter(Boolean).join(' · ')}</div>
-          </div>
-          <FollowButton fav={fav} />
-        </div>
-      </header>
-      <div className="space-y-4 max-lg:px-3 max-lg:pt-4">
-        <NextGame games={games} teamId={id} />
-        <Kpis games={games} teamId={id} />
-        <Margins games={games} teamId={id} />
-      </div>
-      <div className="sticky top-bar z-20 mt-5 bg-ground/90 backdrop-blur-xl lg:top-0">
-        <Tabs
-          value={tab}
-          onChange={setTab}
-          className="max-lg:px-4 lg:!px-0"
-          options={[
-            ...(desktop ? [] : [{ value: 'schedule' as const, label: 'Schedule' }]),
-            { value: 'roster', label: 'Roster' },
-            { value: 'news', label: 'News' },
-          ]}
-        />
-      </div>
-      <div className="pt-4 max-lg:px-3">
-        {tab === 'schedule' && <Card><Schedule league={league} id={id} /></Card>}
-        {tab === 'roster' && <Roster league={league} id={id} />}
-        {tab === 'news' && <TeamNews league={league} id={id} />}
-      </div>
-    </div>
-  )
-
-  return <SplitView list={list} detail={detail} />
-}
-
-function FollowButton({ fav }: { fav: Favorite }) {
-  const { isFav } = useFavorites()
-  const on = isFav(fav.league, fav.id)
   return (
-    <button
-      onClick={() => toggleFavorite(fav)}
-      aria-pressed={on}
-      className="btn hidden h-8 items-center gap-1.5 rounded-control px-3 text-[13px] font-medium lg:inline-flex"
-    >
-      <Star size={14} fill={on ? 'currentColor' : 'none'} />
-      {on ? 'Following' : 'Follow'}
-    </button>
+    <>
+      <PageTop sky={teamsSky([t.color])} back={{ action: <PhoneFollow fav={fav} /> }} className="items-center gap-[22px] max-lg:text-center lg:flex">
+        <Logo src={teamLogo(league, t.abbr, 208, id)} size={104} className="size-[92px] max-lg:mx-auto max-lg:mb-2 lg:size-[104px]" />
+        <div className="min-w-0">
+          <PageTitle>{name}</PageTitle>
+          <p className="mt-1 text-tab text-mute">{[t.record, t.standing].filter(Boolean).join(', ')}</p>
+        </div>
+        <FollowButton fav={fav} />
+        <div className="max-lg:mt-[18px] lg:ml-auto">
+          <Stats items={teamStats(games, id)} />
+        </div>
+      </PageTop>
+      {desktop ? (
+        <div className="mt-10 grid grid-cols-2 gap-column">
+          <Section title="Schedule">{schedule}</Section>
+          <div className="min-w-0">
+            <div className="mb-8 empty:hidden">{margins}</div>
+            <div className="border-b-2 border-ink pb-1">{tabs}</div>
+            {panel}
+          </div>
+        </div>
+      ) : (
+        <>
+          <TabBar>{tabs}</TabBar>
+          {tab === 'schedule' && (
+            <>
+              {margins}
+              <div className="mt-3.5 border-t-2 border-ink">{schedule}</div>
+            </>
+          )}
+          {tab !== 'schedule' && <div className="border-t-2 border-ink">{panel}</div>}
+        </>
+      )}
+    </>
   )
 }
+
+const NEWS_FIRST: { value: Tab; label: string }[] = [
+  { value: 'news', label: 'News' },
+  { value: 'roster', label: 'Roster' },
+]
+
+const FollowButton = ({ fav }: { fav: Favorite }) => <button type="button" {...useFollow(fav)} className={clsx(buttonStyle(), 'max-lg:hidden')} />
+const PhoneFollow = ({ fav }: { fav: Favorite }) => <button type="button" {...useFollow(fav)} className="-m-2 p-2" />
 
 /** A game from this team's side. */
-const ours = (g: Game, teamId: string) => {
+function ours(g: Game, teamId: string) {
   const home = g.home.id === teamId
   const [us, opp] = home ? [g.home, g.away] : [g.away, g.home]
-  return { home, us, opp, won: us.winner ?? Number(us.score) > Number(opp.score) }
+  return { home, us, opp, won: us.winner ?? hasLost(g, opp) }
 }
 
-function NextGame({ games, teamId }: { games: Game[]; teamId: string }) {
-  const g = games.find((g) => g.state === 'in') ?? games.find((g) => g.state === 'pre')
-  if (!g) return null
-  const { home, us, opp } = ours(g, teamId)
-  const live = g.state === 'in'
-  return (
-    <Link
-      to={`/${g.league}/game/${g.id}`}
-      className={clsx('flex items-center gap-3 rounded-card border bg-panel px-4 py-3 hover:bg-hover', live ? 'live-card' : 'border-line')}
-    >
-      <span className={clsx('text-[12px] font-medium', live ? 'text-live' : 'text-ink-muted')}>
-        {live ? 'Live' : 'Next'}
-      </span>
-      <span className="text-[13px] text-ink-muted">{home ? 'vs' : '@'}</span>
-      <Logo src={opp.logo} alt="" size={22} />
-      <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{opp.displayName}</span>
-      <span className="font-mono text-[12px] text-ink-soft">
-        {live ? `${us.score}-${opp.score} · ${liveClock(g)}` : g.timeTBD ? 'TBD' : dateTime(g.date)}
-      </span>
-      <span className="btn hidden h-7 items-center rounded-md px-2.5 text-[12px] font-medium text-ink sm:inline-flex">{live ? 'Gamecast' : 'Preview'}</span>
-    </Link>
-  )
-}
-
-function finished(games: Game[], teamId: string) {
-  return games
-    .filter((g) => g.state === 'post')
+/** Games with a result. Postponed ones have no score. */
+const finished = (games: Game[], teamId: string) =>
+  games
+    .filter((g) => g.state === 'post' && g.home.score != null && g.away.score != null)
     .map((g) => {
       const { home, us, opp, won } = ours(g, teamId)
-      return { g, home, opp, won, pf: Number(us.score), pa: Number(opp.score) }
+      return { g, home, opp, won, tied: Number(us.score) === Number(opp.score), scored: Number(us.score), allowed: Number(opp.score) }
     })
+
+function teamStats(games: Game[], teamId: string) {
+  const done = finished(games, teamId)
+  if (!done.length) return []
+  const scored = done.reduce((n, d) => n + d.scored, 0)
+  const allowed = done.reduce((n, d) => n + d.allowed, 0)
+  const result = (d: (typeof done)[number]) => (d.tied ? 'T' : d.won ? 'W' : 'L')
+  const last = result(done[done.length - 1])
+  const before = done.findLastIndex((d) => result(d) !== last)
+  return [
+    { label: 'Points a game', value: (scored / done.length).toFixed(1) },
+    { label: 'Allowed a game', value: (allowed / done.length).toFixed(1) },
+    { label: 'Margin', value: `${scored > allowed ? '+' : ''}${scored - allowed}` },
+    { label: 'Streak', value: `${last}${done.length - 1 - before}` },
+  ]
 }
 
-function Kpis({ games, teamId }: { games: Game[]; teamId: string }) {
-  const done = finished(games, teamId)
-  if (!done.length) return null
-  const pf = done.reduce((n, d) => n + d.pf, 0) / done.length
-  const pa = done.reduce((n, d) => n + d.pa, 0) / done.length
-  const margin = pf - pa
-  const last = done[done.length - 1].won
-  let streak = 0
-  for (let i = done.length - 1; i >= 0 && done[i].won === last; i--) streak++
-  const items = [
-    { label: 'Points / game', value: pf.toFixed(1) },
-    { label: 'Allowed / game', value: pa.toFixed(1) },
-    { label: 'Margin', value: `${margin > 0 ? '+' : ''}${margin.toFixed(1)}`, tone: margin > 0 ? 'text-good' : margin < 0 && 'text-bad' },
-    { label: 'Streak', value: `${last ? 'W' : 'L'}${streak}` },
-  ]
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {items.map((k) => (
-        <div key={k.label} className="rounded-card border border-line bg-panel px-4 py-3">
-          <div className="text-[12px] text-ink-muted">{k.label}</div>
-          <div className={clsx('mt-1 font-mono text-[26px] leading-none font-medium tracking-[-0.03em]', k.tone)}>{k.value}</div>
-        </div>
-      ))}
-    </div>
-  )
-}
+/** As many bars as a phone has room to label. */
+const MOST_BARS = 14
 
 function Margins({ games, teamId }: { games: Game[]; teamId: string }) {
-  const done = finished(games, teamId)
+  const desktop = useIsDesktop()
+  const done = finished(games, teamId).slice(-MOST_BARS)
   if (done.length < 2) return null
-  const margins = done.map((d) => d.pf - d.pa)
-  const up = Math.max(3, ...margins)
-  const down = Math.max(3, ...margins.map((m) => -m))
-  const axis = (up / (up + down)) * 100
-  return (
-    <Card
-      title="Margin by game"
-      action={<span className="font-mono text-[11px] text-ink-muted">+{up} / −{down}</span>}
-    >
-      <div className="flex h-32 items-stretch gap-1 px-4 pb-4 lg:h-36">
-        {done.map(({ g, home, opp, pf, pa, won }) => {
-          const h = (Math.abs(pf - pa) / (up + down)) * 100
-          return (
-            <Link
-              key={g.id}
-              to={`/${g.league}/game/${g.id}`}
-              title={`${won ? 'W' : 'L'} ${pf}-${pa} ${home ? 'vs' : '@'} ${opp.abbr}`}
-              className="group relative flex-1"
-            >
-              <span className="absolute inset-x-0 h-px bg-line" style={{ top: `${axis}%` }} />
-              <span
-                className={clsx('absolute inset-x-[15%] rounded-[3px] transition-opacity group-hover:opacity-100', won ? 'bg-ink opacity-85' : 'bg-ink-faint')}
-                style={won ? { bottom: `${100 - axis}%`, height: `${Math.max(h, 1.5)}%` } : { top: `${axis}%`, height: `${Math.max(h, 1.5)}%` }}
-              />
-            </Link>
-          )
-        })}
-      </div>
-    </Card>
+  const chart = (
+    <BarChart
+      signed
+      bars={done.map(({ g, home, opp, scored, allowed, won, tied }) => ({
+        id: g.id,
+        value: scored - allowed,
+        title: `${tied ? 'Tied' : won ? 'Won' : 'Lost'} ${scored}–${allowed} ${home ? 'vs' : 'at'} ${opp.name}`,
+        to: gameHref(g),
+      }))}
+    />
   )
+  return desktop ? <Section title="Margin by game">{chart}</Section> : chart
 }
 
-function Schedule({ league, id }: { league: LeagueId; id: string }) {
-  const [type, setType] = useState<'2' | '3'>('2')
-  const q = useQuery({ queryKey: ['schedule', league, id, type], queryFn: () => getTeamSchedule(league, id, type), staleTime: 60_000 })
-  if (q.isPending) return <Loading rows={6} />
-  if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
-  const games = q.data.games
+/** Upcoming and past games shown before "Full schedule". */
+const SOON = 3
+const RECENT = 13
+
+/** The live game, the next few, then results from the latest back. */
+function Schedule({ games, teamId }: { games: Game[]; teamId: string }) {
+  const [full, setFull] = useState(false)
+  if (!games.length) return <Empty>No games scheduled.</Empty>
+  const live = games.filter((g) => g.state === 'in')
+  const next = games.filter((g) => g.state === 'pre')
+  const past = games.filter((g) => g.state === 'post').reverse()
+  const long = next.length > SOON || past.length > RECENT
+  const shown = full || !long ? [...live, ...next, ...past] : [...live, ...next.slice(0, SOON), ...past.slice(0, RECENT)]
   return (
-    <div className="space-y-2">
-      <Segmented
-        className="mx-2 lg:mx-2.5"
-        value={type}
-        onChange={setType}
-        options={[
-          { value: '2', label: 'Regular season' },
-          { value: '3', label: 'Postseason' },
-        ]}
-      />
-      {!games.length ? (
-        <p className="px-4 py-6 text-center text-[13px] text-ink-muted">No {type === '3' ? 'postseason ' : ''}games scheduled.</p>
-      ) : (
-        <ul className="p-1">
-          {games.map((g) => (
-            <ScheduleRow key={g.id} g={g} teamId={id} />
-          ))}
-        </ul>
+    <>
+      {shown.map((g) => (
+        <ScheduleRow key={g.id} g={g} teamId={teamId} />
+      ))}
+      {long && (
+        <button type="button" aria-expanded={full} onClick={() => setFull(!full)} className="mt-1 py-2 font-semibold text-mute hover:text-ink">
+          {full ? 'See less' : 'Full schedule'}
+        </button>
       )}
-    </div>
+    </>
   )
 }
 
 function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
   const { home, us, opp, won } = ours(g, teamId)
+  const live = g.state === 'in'
+  const scored = us.score != null && opp.score != null
+  const tied = us.score === opp.score
   return (
-    <li>
-      <Link
-        to={`/${g.league}/game/${g.id}`}
-        className={clsx('flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] hover:bg-hover', g.state === 'in' && 'bg-selected shadow-[inset_0_0_0_1px_var(--color-line-strong)]')}
-      >
-        <span className="w-12 shrink-0 font-mono text-[11px] text-ink-muted">
-          {new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-        </span>
-        <span className="w-4 shrink-0 text-[12px] text-ink-muted">{home ? 'vs' : '@'}</span>
-        <Logo src={opp.logo} alt="" size={22} />
-        <span className="min-w-0 flex-1 truncate font-medium">{opp.name}</span>
-        {g.state === 'post' ? (
-          <span className="font-mono text-[13px] text-ink-soft">
-            <span className={clsx('mr-1.5 font-medium', won ? 'text-good' : 'text-bad')}>{won ? 'W' : 'L'}</span>
-            {us.score}-{opp.score}
-          </span>
-        ) : g.state === 'in' ? (
-          <span className="font-mono text-[12px] text-live">
-            {us.score}-{opp.score} · {liveClock(g)}
-          </span>
-        ) : (
-          <span className="font-mono text-[12px] text-ink-soft">{g.timeTBD ? 'TBD' : time(g.date)}</span>
-        )}
-      </Link>
-    </li>
+    <Link to={gameHref(g)} className="grid h-11 grid-cols-[52px_26px_minmax(0,1fr)_20px_66px] items-center gap-3 border-b border-line hover:border-ink">
+      <span className={clsx('text-small', live ? 'font-semibold' : 'text-mute')}>{live ? 'Now' : shortDate(ymd(new Date(g.date)))}</span>
+      <Logo src={opp.logo} size={26} />
+      <span className="display truncate text-row">
+        {!home && 'at '}
+        {opp.name}
+      </span>
+      <b className={clsx('display text-right text-row', !tied && (won ? 'text-good' : 'text-bad'))}>{g.state === 'post' && scored && (tied ? 'T' : won ? 'W' : 'L')}</b>
+      <b className="display text-right text-row whitespace-nowrap">
+        {g.state === 'pre' ? (g.timeTBD ? 'TBD' : clockTime(g.date)) : scored ? `${us.score}–${opp.score}` : <span className="font-text text-small font-medium normal-case text-mute">{g.shortDetail}</span>}
+      </b>
+    </Link>
   )
 }
 
@@ -267,37 +215,35 @@ function Roster({ league, id }: { league: LeagueId; id: string }) {
   if (q.isPending) return <Loading rows={8} />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   const athletes: Any[] = q.data.athletes ?? []
-  const groups: { name?: string; items: Any[] }[] = athletes[0]?.items
-    ? athletes.map((g) => ({ name: GROUPS[g.position] ?? g.position, items: g.items }))
-    : [{ items: athletes }]
+  const groups: { name?: string; items: Any[] }[] = athletes[0]?.items ? athletes.map((g) => ({ name: GROUPS[g.position] ?? g.position, items: g.items })) : [{ items: athletes }]
   const coach = q.data.coach?.[0]
+  if (!athletes.length) return <Empty>No roster yet.</Empty>
 
   return (
-    <div className="space-y-3">
-      {coach && <p className="px-1 text-[13px] text-ink-soft">Head coach: <span className="text-ink">{coach.firstName} {coach.lastName}</span></p>}
-      {groups.map((g) => (
-        <Card key={g.name ?? 'all'} title={g.name}>
-          <ul className="grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0">
+    <>
+      {coach && (
+        <p className="border-b border-line py-3 text-mute">
+          Head coach{' '}
+          <span className="font-semibold text-ink">
+            {coach.firstName} {coach.lastName}
+          </span>
+        </p>
+      )}
+      {groups
+        .filter((g) => g.items.length)
+        .map((g) => (
+          <section key={g.name ?? 'all'} className={clsx(g.name && 'pt-7')}>
+            {g.name && <Heading title={g.name} />}
             {g.items.map((a) => (
-              <li key={a.id} className="sm:border-b sm:border-line">
-                <Link to={`/${league}/player/${a.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-selected/60">
-                  <Headshot src={headshot(league, a.id, 40)} alt="" size={40} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] font-medium">
-                      {a.displayName}
-                      {a.injuries?.length > 0 && <span className="ml-1.5 text-[11px] font-semibold text-bad">{a.injuries[0].status === 'Out' ? 'O' : a.injuries[0].status?.[0]}</span>}
-                    </div>
-                    <div className="text-[12px] text-ink-soft">
-                      {[a.jersey && `#${a.jersey}`, a.position?.abbreviation, a.displayHeight, a.displayWeight].filter(Boolean).join(' · ')}
-                    </div>
-                  </div>
-                </Link>
-              </li>
+              <Link key={a.id} to={`/${league}/player/${a.id}`} className={personRow}>
+                <Headshot src={headshot(league, a.id, 80)} className="h-9 w-11" />
+                <PersonText name={a.displayName} meta={[a.jersey && `#${a.jersey}`, a.position?.displayName, a.displayHeight, a.displayWeight].filter(Boolean).join(', ')} />
+                {a.injuries?.length > 0 && <span className={clsx('text-small font-semibold', injuryTone(a.injuries[0].status))}>{a.injuries[0].status}</span>}
+              </Link>
             ))}
-          </ul>
-        </Card>
-      ))}
-    </div>
+          </section>
+        ))}
+    </>
   )
 }
 
@@ -306,11 +252,5 @@ function TeamNews({ league, id }: { league: LeagueId; id: string }) {
   if (q.isPending) return <Loading rows={4} />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   if (!q.data.length) return <Empty>No recent stories.</Empty>
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {q.data.map((a) => (
-        <Article key={a.id} a={a} />
-      ))}
-    </div>
-  )
+  return q.data.map((a) => <Story key={a.id} {...a} />)
 }

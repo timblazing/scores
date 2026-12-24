@@ -1,16 +1,18 @@
 import { useSyncExternalStore } from 'react'
 
-const DESKTOP = '(min-width: 1024px)'
-
-/** True at Tailwind's `lg` width and up, where pages switch to the split view. */
-export function useIsDesktop() {
+function useMedia(query: string) {
   return useSyncExternalStore(
     (cb) => {
-      const m = matchMedia(DESKTOP)
+      const m = matchMedia(query)
       m.addEventListener('change', cb)
       return () => m.removeEventListener('change', cb)
     },
-    () => matchMedia(DESKTOP).matches,
+    () => matchMedia(query).matches,
     () => false,
   )
 }
+
+/** True at Tailwind's `lg` width and up, where pages use the desktop layout. */
+export const useIsDesktop = () => useMedia('(min-width: 1024px)')
+
+export const useReducedMotion = () => useMedia('(prefers-reduced-motion: reduce)')

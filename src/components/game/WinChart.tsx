@@ -1,6 +1,10 @@
-import { useMemo, useState } from 'react'
-import type { Game, Side } from '@/lib/espn'
-import { Card, Segmented } from '../ui'
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useFavorites } from '@/lib/favorites'
+import type { Game } from '@/lib/espn'
+import { useSize } from '@/lib/useSize'
+import { CHART_CELL, chanceCells } from '../../../shared/dither'
+import { gameColors } from '../../../shared/sky'
+import { paintCells, PixelCanvas, rgb, type Rgb } from '../Pixels'
 import { periodLabel } from './period'
 
 type Any = any
@@ -31,144 +35,150 @@ function chartPlays(raw: Any): ChartPlay[] {
   return [...new Map(plays.map((p) => [p.id, p])).values()].map(toPlay)
 }
 
-const NONE: never[] = []
-const W = 600
-const H = 200
-const PAD = 8
+/** One moment: the home team's chance, 0 to 1, and the play that led there. */
+interface Moment {
+  home: number
+  play?: ChartPlay
+}
 
-/** Win probability over the game, or the score margin when ESPN has no probabilities. */
-export function WinChart({ raw, game }: { raw: Any; game: Game }) {
-  const { home, away } = game
-  const winprob: { homeWinPercentage: number; playId: string }[] = raw.winprobability ?? NONE
-  const plays = useMemo(() => chartPlays(raw), [raw])
-  const hasProb = winprob.length > 1
-  const [mode, setMode] = useState<'prob' | 'flow'>(hasProb ? 'prob' : 'flow')
-  const [hover, setHover] = useState<number | null>(null)
+const scoreChanged = (p: ChartPlay, before?: ChartPlay) => !before || p.homeScore !== before.homeScore || p.awayScore !== before.awayScore
 
-  const byId = useMemo(() => new Map(plays.map((p) => [p.id, p])), [plays])
-
-  // Series value is the home team's share in [-1, 1]: win prob mapped, or score margin normalized.
-  const series = useMemo(() => {
-    if (mode === 'prob')
-      return winprob.map((w) => ({ v: w.homeWinPercentage * 2 - 1, raw: w.homeWinPercentage, play: byId.get(w.playId) }))
-    const pts = plays.filter((p, i) => i === 0 || p.homeScore !== plays[i - 1].homeScore || p.awayScore !== plays[i - 1].awayScore)
-    const max = Math.max(10, ...pts.map((p) => Math.abs(p.homeScore - p.awayScore)))
-    return pts.map((p) => ({ v: (p.homeScore - p.awayScore) / max, raw: p.homeScore - p.awayScore, play: p }))
-  }, [mode, winprob, plays, byId])
-
-  if (series.length < 2) return null
-
-  const x = (i: number) => (i / (series.length - 1)) * W
-  const y = (v: number) => H / 2 - v * (H / 2 - PAD)
-  const line = series.map((s, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(s.v).toFixed(1)}`).join('')
-  const area = `${line}L${W},${H / 2}L0,${H / 2}Z`
-
-  // Period boundaries
-  const marks: { i: number; p: number }[] = []
-  series.forEach((s, i) => {
-    const p = s.play?.period
-    if (p && (!marks.length || marks[marks.length - 1].p !== p)) marks.push({ i, p })
-  })
-
-  const cur = series[hover ?? series.length - 1]
-
-  const label = (s: (typeof series)[number], side: 'home' | 'away') => {
-    if (mode === 'prob') {
-      const p = side === 'home' ? s.raw : 1 - s.raw
-      return `${(p * 100).toFixed(p > 0.995 || p < 0.005 ? 0 : 1)}%`
-    }
-    const m = side === 'home' ? s.raw : -s.raw
-    return m > 0 ? `+${m}` : m === 0 ? 'Tied' : ''
+/** The win chance over the game, or the score margin on the same scale when ESPN has no chances. */
+function moments(raw: Any): { list: Moment[]; chance: boolean } {
+  const plays = chartPlays(raw)
+  const chances: { homeWinPercentage: number; playId: string }[] = raw.winprobability ?? []
+  if (chances.length > 1) {
+    const byId = new Map(plays.map((p) => [p.id, p]))
+    return { list: chances.map((c) => ({ home: c.homeWinPercentage, play: byId.get(String(c.playId)) })), chance: true }
   }
+  const scores = plays.filter((p, i) => scoreChanged(p, plays[i - 1]))
+  const most = Math.max(10, ...scores.map((p) => Math.abs(p.homeScore - p.awayScore)))
+  return { list: scores.map((p) => ({ home: 0.5 + ((p.homeScore - p.awayScore) / most) * 0.48, play: p })), chance: false }
+}
 
-  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+const MIDLINE: Rgb = [0x66, 0x66, 0x6c]
+
+/** Who was winning, all game: away above the middle, home below, each in its sky colour. */
+export function WinChart({ raw, game }: { raw: Any; game: Game }) {
+  const { favs } = useFavorites()
+  const { away, home } = gameColors(game, favs)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [box, { width, height }] = useSize<HTMLDivElement>()
+  const [hover, setHover] = useState<number>()
+  const { list, chance } = useMemo(() => moments(raw), [raw])
+  const cols = Math.ceil(width / CHART_CELL)
+  const rows = Math.ceil(height / CHART_CELL)
+  const enough = list.length > 1
+
+  useLayoutEffect(() => {
+    if (!canvas.current || !cols || !enough) return
+    const cells = chanceCells(list.map((m) => m.home), cols, rows)
+    paintCells(canvas.current, cells, cols, rows, [rgb(away), rgb(home), MIDLINE])
+  }, [list, cols, rows, away, home, enough])
+
+  if (!enough) return null
+
+  const last = list.length - 1
+  const x = (i: number) => (i / last) * width
+  const y = (m: Moment) => m.home * height
+  const line = list.map((m, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(m).toFixed(1)}`).join('')
+  const periods = list.flatMap((m, i) => (m.play?.period && m.play.period !== list.slice(0, i).findLast((b) => b.play?.period)?.play?.period ? [{ i, period: m.play.period }] : []))
+  const scoring = new Set<string>((raw.scoringPlays ?? []).map((p: Any) => String(p.id)))
+  const points = list.map((m, i) => ({ x: x(i), y: y(m) }))
+  const pins = placeLabels(
+    list.flatMap((m, i) => (m.play && scoring.has(m.play.id) ? [{ ...points[i], text: `${m.play.awayScore}–${m.play.homeScore}` }] : [])),
+    points,
+    width,
+    height,
+  )
+  const at = hover === undefined ? undefined : list[Math.min(hover, last)]
+
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
-    const i = Math.round(((e.clientX - r.left) / r.width) * (series.length - 1))
-    setHover(Math.max(0, Math.min(series.length - 1, i)))
+    setHover(Math.max(0, Math.min(last, Math.round(((e.clientX - r.left) / r.width) * last))))
   }
 
   return (
-    <Card
-      title={mode === 'prob' ? 'Win probability' : 'Game flow'}
-      action={
-        hasProb && (
-          <Segmented
-            className="w-[168px] [&_button]:h-6 [&_button]:px-2 [&_button]:text-[12px]"
-            value={mode}
-            onChange={(m) => {
-              setMode(m)
-              setHover(null)
-            }}
-            options={[
-              { value: 'prob', label: 'Win %' },
-              { value: 'flow', label: 'Margin' },
-            ]}
-          />
-        )
-      }
-    >
-      <div className="px-4 pb-4">
-        <div className="mb-3 flex items-end justify-between">
-          <Stat side={away} value={label(cur, 'away')} />
-          <div className="min-w-0 px-2 text-center font-mono text-[11px] text-ink-muted">{cur.play ? `${periodLabel(game.league, cur.play.period)} · ${cur.play.clock}` : ''}</div>
-          <Stat side={home} value={label(cur, 'home')} right />
+    <section aria-label={chance ? 'Win chance' : 'Score margin'}>
+      <div ref={box} className="relative h-[190px] touch-pan-y lg:h-[270px]" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setHover(undefined)}>
+        <div className="absolute inset-0 overflow-hidden">
+          <PixelCanvas ref={canvas} cols={cols} rows={rows} cell={CHART_CELL} />
         </div>
-        <div className="relative">
-          <span className="pointer-events-none absolute top-1 left-1.5 font-mono text-[10px] text-ink-muted">{home.abbr}</span>
-          <span className="pointer-events-none absolute bottom-1 left-1.5 font-mono text-[10px] text-ink-muted">{away.abbr}</span>
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            preserveAspectRatio="none"
-            className="h-32 w-full touch-none lg:h-48"
-            onPointerMove={onMove}
-            onPointerDown={onMove}
-            onPointerLeave={() => setHover(null)}
-            role="img"
-            aria-label={mode === 'prob' ? 'Win probability chart' : 'Score margin chart'}
-          >
-            <defs>
-              <linearGradient id="wc-fill" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2={H}>
-                <stop offset="0" stopColor="var(--color-ink)" stopOpacity="0.22" />
-                <stop offset="0.5" stopColor="var(--color-ink)" stopOpacity="0" />
-                <stop offset="1" stopColor="var(--color-ink)" stopOpacity="0.22" />
-              </linearGradient>
-            </defs>
-            {marks.slice(1).map((m) => (
-              <line key={m.i} x1={x(m.i)} x2={x(m.i)} y1={0} y2={H} stroke="var(--color-line-strong)" vectorEffect="non-scaling-stroke" />
-            ))}
-            <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="var(--color-ink-faint)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
-            <path d={area} fill="url(#wc-fill)" />
-            <path d={line} fill="none" stroke="var(--color-ink)" strokeWidth={1.75} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            {hover != null && <line x1={x(hover)} x2={x(hover)} y1={0} y2={H} stroke="var(--color-ink-muted)" vectorEffect="non-scaling-stroke" />}
-          </svg>
-        </div>
-        <div className="relative mt-1.5 h-4 font-mono text-[10px] text-ink-muted">
-          {marks.map((m) => (
-            <span key={m.i} className="absolute" style={{ left: `${(m.i / (series.length - 1)) * 100}%` }}>
-              {periodLabel(game.league, m.p)}
-            </span>
+        <svg role="img" aria-label={summary(game, list[last], chance)} width={width} height={height} className="absolute inset-0 overflow-visible">
+          <path d={line} fill="none" stroke="var(--color-ink)" strokeWidth={2} strokeLinejoin="round" />
+          {pins.map((p) => (
+            <g key={`${p.text} ${p.x}`} fill="var(--color-ink)">
+              <rect x={p.x - 4.5} y={p.y - 4.5} width={9} height={9} />
+              {p.label && (
+                <text x={p.label.x} y={p.label.y} textAnchor="middle" dominantBaseline="central" className="display text-period lg:text-[20px]">
+                  {p.text}
+                </text>
+              )}
+            </g>
           ))}
-        </div>
-        <p className="mt-3 min-h-10 text-[13px] leading-snug text-ink-soft">
-          {cur.play ? (
-            <>
-              <span className="mr-2 font-mono text-[12px] text-ink">
-                {cur.play.awayScore}-{cur.play.homeScore}
-              </span>
-              {cur.play.text}
-            </>
-          ) : null}
-        </p>
+          {hover !== undefined && <path d={`M${x(Math.min(hover, last))} 0V${height}`} stroke="var(--color-mute)" />}
+        </svg>
       </div>
-    </Card>
+      <div className="relative mt-3 h-[30px] text-small text-mute lg:mt-5">
+        {at?.play ? (
+          <p className="truncate">
+            <b className="display mr-2 text-period text-ink">
+              {at.play.awayScore}–{at.play.homeScore}
+            </b>
+            <span className="text-ink">{chance ? chanceText(game, at) : ''}</span> {periodLabel(at.play.period)} {at.play.clock}, {at.play.text}
+          </p>
+        ) : (
+          periods.map((p, n) => {
+            // Overtimes can be a few plays long; a later one hides the label it would cover.
+            const next = periods[n + 1]
+            if (next && x(next.i) - x(p.i) < AXIS_LABEL) return null
+            return (
+              <span key={p.period} className="absolute" style={{ left: Math.min(x(p.i), width - AXIS_LABEL) }}>
+                {periodLabel(p.period)}
+              </span>
+            )
+          })
+        )}
+      </div>
+    </section>
   )
 }
 
-function Stat({ side, value, right }: { side: Side; value: string; right?: boolean }) {
-  return (
-    <div className={right ? 'text-right' : ''}>
-      <div className="font-mono text-[22px] leading-none font-medium tracking-[-0.03em]">{value || '\u00a0'}</div>
-      <div className="mt-1 text-[12px] text-ink-soft">{side.abbr}</div>
-    </div>
-  )
+const chanceText = (game: Game, m: Moment) => (m.home > 0.5 ? `${game.home.name} ${Math.round(m.home * 100)}%` : `${game.away.name} ${Math.round((1 - m.home) * 100)}%`)
+
+const summary = (game: Game, m: Moment, chance: boolean) => (chance ? `Win chance over the game, now ${chanceText(game, m)}` : 'Score margin over the game')
+
+interface Pin {
+  x: number
+  y: number
+  text: string
+}
+
+const LABEL = { width: 46, height: 20 }
+const AXIS_LABEL = 30
+
+/** Puts each score by its square where it covers the least line. The latest goes first; one with no room left gets no label. */
+function placeLabels(pins: Pin[], line: { x: number; y: number }[], width: number, height: number) {
+  const placed: { x: number; y: number }[] = []
+  // Points along the line close enough together that a label can't slip between two of them.
+  const path = line.flatMap((p, i) => {
+    const next = line[i + 1] ?? p
+    const steps = Math.ceil(Math.hypot(next.x - p.x, next.y - p.y) / 6) || 1
+    return Array.from({ length: steps }, (_, k) => ({ x: p.x + ((next.x - p.x) * k) / steps, y: p.y + ((next.y - p.y) * k) / steps }))
+  })
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }, w: number, h: number) => Math.abs(a.x - b.x) < w && Math.abs(a.y - b.y) < h
+  return pins.toReversed().map((pin) => {
+    const spots = [22, 40, 58].flatMap((dy) => [0, -26, 26, -48, 48].flatMap((dx) => [-dy, dy].map((d) => ({ x: pin.x + dx, y: pin.y + d, far: Math.abs(dx) / 8 + dy / 6 }))))
+    spots.push(...[-38, 38].map((dx) => ({ x: pin.x + dx, y: pin.y, far: 5 })))
+    const cost = (s: (typeof spots)[number]) => {
+      const outside = s.x < LABEL.width / 2 || s.x > width - LABEL.width / 2 || s.y < 0 || s.y > height + 14
+      const covered = path.filter((p) => near(p, s, LABEL.width / 2 + 2, LABEL.height / 2 + 2)).length
+      const taken = placed.filter((p) => near(p, s, LABEL.width, LABEL.height)).length + pins.filter((p) => near(p, s, LABEL.width / 2 + 5, LABEL.height / 2 + 5)).length
+      return s.far + covered * 4 + taken * 100 + (outside ? 1000 : 0)
+    }
+    const best = spots.reduce((a, b) => (cost(b) < cost(a) ? b : a))
+    if (placed.some((p) => near(p, best, LABEL.width, LABEL.height))) return { ...pin, label: undefined }
+    placed.push(best)
+    return { ...pin, label: { x: best.x, y: best.y } }
+  })
 }

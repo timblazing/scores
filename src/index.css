@@ -1,88 +1,85 @@
 @import 'tailwindcss';
 
-/* Variable fonts, Latin subset. */
+/* Latin and extended Latin (player names). */
 @font-face {
-  font-family: 'Geist';
-  font-weight: 100 900;
+  font-family: 'Instrument Sans';
+  font-weight: 400 700;
   font-display: swap;
-  src: url('./assets/fonts/geist-var.woff2') format('woff2');
+  src: url('./assets/fonts/instrument-sans.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Geist Mono';
-  font-weight: 100 900;
+  font-family: 'Instrument Sans';
+  font-weight: 400 700;
   font-display: swap;
-  src: url('./assets/fonts/geist-mono-var.woff2') format('woff2');
+  src: url('./assets/fonts/instrument-sans-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF;
+}
+@font-face {
+  font-family: 'Sofia Sans Extra Condensed';
+  font-weight: 900;
+  font-display: swap;
+  src: url('./assets/fonts/sofia-sans-extra-condensed-900.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Sofia Sans Extra Condensed';
+  font-weight: 900;
+  font-display: swap;
+  src: url('./assets/fonts/sofia-sans-extra-condensed-900-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF;
 }
 
-/* Tokens from the Scores design system canvas (https://doop.design/c/QxslUxzSDu), names kept
-   identical so a token export maps 1:1. Black ground, flat panels outlined by a 1px line, white
-   ink in four steps, one blue accent that also marks live games. No drop shadows on cards. */
+/* The Sky tokens (DESIGN.md, https://doop.design/c/DSaFvbemQ0). Names match the canvas. */
 @theme {
-  --color-ground: #000000;
-  --color-panel: #111111;
-  --color-raised: #171717;
-  --color-control: rgb(255 255 255 / 0.1);
-  --color-selected: #242424;
-  --color-hover: rgb(255 255 255 / 0.04);
-  --color-line: rgb(255 255 255 / 0.07);
-  --color-line-strong: rgb(255 255 255 / 0.14);
+  --color-ground: #0a0a0c;
   --color-ink: #ffffff;
-  --color-ink-soft: rgb(255 255 255 / 0.6);
-  --color-ink-muted: #999999;
-  --color-ink-faint: #666666;
-  --color-on-ink: #000000;
-  --color-accent: #0099ff;
-  --color-accent-hover: #33adff;
-  --color-accent-soft: rgb(0 153 255 / 0.12);
-  --color-live: var(--color-accent);
-  --color-good: #00bb88;
-  --color-good-soft: rgb(0 187 136 / 0.12);
-  --color-warn: #f7b95c;
-  --color-bad: #ff5a4f;
+  --color-mute: #9b9ba3;
+  --color-line: rgb(255 255 255 / 0.11);
+  --color-fill: rgb(255 255 255 / 0.12);
+  --color-quiet: #3d3d45;
+  --color-below: #6a6a72;
+  --color-good: #4cc38a;
+  --color-warn: #f0b429;
+  --color-bad: #ff6b61;
 
-  --font-display: 'Geist', system-ui, sans-serif;
-  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-display: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif;
+  --font-text: 'Instrument Sans', system-ui, sans-serif;
 
-  /* Type scale. Product pages stop at title (24); heading and display are for marketing only. */
+  --text-micro: 10px;
   --text-caption: 12px;
-  --text-label: 13px;
-  --text-ui: 14px;
+  --text-small: 14px;
   --text-body: 15px;
-  --text-body--line-height: 22px;
-  --text-lead: 18px;
-  --text-section: 20px;
-  --text-score: 20px;
-  --text-title: 24px;
-  --text-heading: 44px;
-  --text-display: 54px;
-  --leading-tight: 1;
-  --leading-heading: 1.1;
-  --leading-ui: 1.4;
-  --tracking-display: -0.03em;
-  --tracking-lead: -0.011em;
-  --tracking-ui: -0.007em;
-  --tracking-button: -0.02em;
+  --text-tab: 16px;
+  --text-period: 18px;
+  --text-row: 22px;
+  --text-points: 24px;
+  --text-section: 28px;
+  /* Phone sizes; the larger desktop ones are set below. */
+  --text-clock: 28px;
+  --text-name: 28px;
+  --text-stat: 34px;
+  --text-title: 46px;
+  --text-score: 54px;
 
-  --radius-chip: 6px;
-  --radius-control: 8px;
-  --radius-card: 15px;
-  --radius-frame: 20px;
-  --radius-pill: 100px;
-
-  --container-page: 1200px;
-
-  /* Menus and popovers float above the page; nothing else casts a shadow. */
-  --shadow-pop: 0 12px 32px -4px rgb(0 0 0 / 0.7), 0 0 0 1px var(--color-line-strong);
+  --radius-pill: 99px;
+  --spacing-gutter: 16px;
+  --spacing-column: 48px;
 }
 
-/* The top bar's height. */
-:root {
-  --app-bar: 56px;
-}
-@media (min-width: 1024px) {
-  :root {
-    --app-bar: 64px;
+@layer theme {
+  @media (min-width: 1024px) {
+    :root {
+      --text-clock: 36px;
+      --text-name: 42px;
+      --text-stat: 42px;
+      --text-title: 62px;
+      --text-score: 62px;
+      --spacing-gutter: 40px;
+    }
+  }
+  @media (min-width: 1280px) {
+    :root {
+      --spacing-gutter: 80px;
+    }
   }
 }
 
@@ -90,7 +87,7 @@
   html {
     background: var(--color-ground);
     color: var(--color-ink);
-    font-family: var(--font-sans);
+    font: 500 var(--text-body) / 1.4 var(--font-text);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     color-scheme: dark;
@@ -100,67 +97,40 @@
     overscroll-behavior-y: none;
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
   }
   button {
     cursor: pointer;
   }
+  th {
+    font-weight: 500;
+  }
+}
+
+/* Names, scores, headings and the clock. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.002em;
+  text-transform: uppercase;
 }
 
 @utility tnum {
   font-variant-numeric: tabular-nums;
 }
 
-/* Secondary button: grey control fill, one step lighter on hover, no transition. */
-@utility btn {
-  background: var(--color-control);
-  color: var(--color-ink);
-  &:hover {
-    background: rgb(255 255 255 / 0.14);
-  }
+/* The content column: 1120px at most, inside the page's gutters. */
+@utility page {
+  width: 100%;
+  max-width: calc(1120px + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
 }
 
-/* Primary button: white with black ink. */
-@utility btn-primary {
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-  &:hover {
-    background: rgb(255 255 255 / 0.88);
-  }
-}
-
-/* Scores and other big numbers: Geist 500. Proportional figures: the tabular 1 has a slab foot. */
-@utility score {
-  font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
-/* A live game's card: a blue border with a soft glow that slowly breathes. */
-@utility live-card {
-  position: relative;
-  border-color: color-mix(in srgb, var(--color-live) 70%, transparent);
-  &::after {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    box-shadow: 0 0 16px -2px color-mix(in srgb, var(--color-live) 55%, transparent);
-    pointer-events: none;
-    animation: live-glow 3s ease-in-out infinite alternate;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    &::after {
-      animation: none;
-    }
-  }
-}
-@keyframes live-glow {
-  from {
-    opacity: 0.35;
-  }
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
 }
 
 @utility no-scrollbar {
@@ -170,21 +140,7 @@
   }
 }
 
-@utility thin-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-line-strong) transparent;
-}
-
-@utility pt-safe {
-  padding-top: env(safe-area-inset-top);
-}
-
-/* Sticks just under the top bar. */
-@utility top-bar {
-  top: calc(env(safe-area-inset-top) + var(--app-bar));
-}
-
-/* Lock page scroll behind the search dialog. */
+/* Lock page scroll behind the search page. */
 html:has(dialog[open]) {
   overflow: hidden;
 }
