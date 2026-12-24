@@ -33,8 +33,6 @@ function topTeam(score: MatchupScore | undefined, players?: Map<string, FantasyP
   return top?.game && sideIn(top.game, players?.get(top.id)?.team)
 }
 
-const total = (s: MatchupScore) => s.starters.reduce((sum, x) => sum + x.points, 0)
-
 /** Each side wears its best starter's team and they meet at the win chance: dark before kickoff, the winner's alone at the end. */
 export function matchupSky(a?: MatchupScore, b?: MatchupScore, players?: Map<string, FantasyPlayer>): Sky {
   const mine = topTeam(a, players)
@@ -42,7 +40,7 @@ export function matchupSky(a?: MatchupScore, b?: MatchupScore, players?: Map<str
   if (!a || !mine) return teamsSky([])
   if (!b || !theirs) return { colors: [tune(mine.color)], stops: [], live: false }
   const { away, home } = pair(mine, theirs, 'away')
-  if (isFinal(a, b) && total(a) !== total(b)) return { colors: [total(a) > total(b) ? away : home], stops: [], live: false }
+  if (isFinal(a, b) && a.total !== b.total) return { colors: [a.total > b.total ? away : home], stops: [], live: false }
   const started = [...a.starters, ...b.starters].some((s) => s.game && s.game.state !== 'pre')
   return { colors: started ? [away, home] : [dusk(away), dusk(home)], stops: [(winChance(a, b) ?? 50) / 100], live: started }
 }

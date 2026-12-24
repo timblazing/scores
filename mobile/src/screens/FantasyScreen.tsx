@@ -14,7 +14,7 @@ import { matchupSky } from '@/lib/fantasyMatchup'
 import { setFantasyLeague, setFantasyView, useFantasySelection } from '@/lib/fantasySelection'
 import { useSettings } from '@/lib/settings'
 import { playoffRound, shortLeagueName, type FantasyLeague, type NflState } from '@/lib/sleeper'
-import { scoreMatchup, useFantasyLeague, useFantasyWeek, useMyFantasyLeagues, useNflState } from '@/lib/useFantasy'
+import { useFantasyLeague, useFantasyWeek, useMatchup, useMyFantasyLeagues, useNflState } from '@/lib/useFantasy'
 import { sizes } from '@/theme'
 
 const VIEWS = [
@@ -72,8 +72,7 @@ function LeaguePage({ id, menu }: { id: string; menu: ReactNode }) {
   const error = league.error ?? matchups.error ?? teams.error
 
   const pair = pairs.find(([a]) => a.rosterId === myRoster)
-  const players = data.proj.data?.players ?? new Map()
-  const [scoreA, scoreB] = (pair ?? []).map((m) => m && league.data && scoreMatchup(m, league.data, data.proj.data?.stats, data.games, players))
+  const { players, scoreA, scoreB } = useMatchup(pair, league.data, data)
   const round = league.data && playoffRound(league.data, week)
   const dates = nflWeeks.data?.weeks?.find((w) => w.seasonType === '2' && Number(w.week) === week)?.detail
 
@@ -100,8 +99,8 @@ function LeaguePage({ id, menu }: { id: string; menu: ReactNode }) {
         </LeagueWeek>
       ) : null}
       {league.data && matchups.data && teams.data && view === 'matchup' ? (
-        pair ? (
-          <HeadToHead mine league={league.data} pair={pair} data={data} week={stepper} />
+        pair && scoreA ? (
+          <HeadToHead mine league={league.data} pair={pair} scoreA={scoreA} scoreB={scoreB} players={players} teams={teams.data} week={stepper} />
         ) : (
           <Section title="Starters" note={stepper}>
             <Empty>You don’t have a matchup this week.</Empty>

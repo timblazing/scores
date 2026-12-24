@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Fact, Section, Sections } from '@/components/ui'
 import type { HeadToHeadRecord } from '@/lib/rosteraudit'
 import { slotLabel, starterSlots, teamOf, type FantasyLeague, type FantasyPlayer, type FantasyTeam } from '@/lib/sleeper'
-import { scoreMatchup, useFantasyPlayers, useHeadToHeadHistory, usePlayerValues, type FantasyWeek, type MatchupPair, type Slot } from '@/lib/useFantasy'
+import { useHeadToHeadHistory, usePlayerValues, type MatchupPair, type MatchupScore, type Slot } from '@/lib/useFantasy'
 import { hasTrends, LineupExtrasProvider, LineupRow } from './LineupRow'
 import { RosterAuditCredit } from './RosterAuditCredit'
 
@@ -16,17 +16,21 @@ function sortBench(bench: Slot[], players: Map<string, FantasyPlayer>) {
   return [...bench].sort((x, y) => rank(x) - rank(y))
 }
 
+interface Props {
+  league: FantasyLeague
+  pair: MatchupPair
+  scoreA: MatchupScore
+  scoreB?: MatchupScore
+  players: Map<string, FantasyPlayer>
+  teams?: FantasyTeam[]
+  week: ReactNode
+  mine?: boolean
+}
+
 /** A matchup under its score: starters side by side, both benches, and the managers' history. */
-export function HeadToHead({ league, pair: [a, b], data, week, mine }: { league: FantasyLeague; pair: MatchupPair; data: FantasyWeek; week: ReactNode; mine?: boolean }) {
-  const { proj, games } = data
-  const teams = data.teams.data
-  // Both benches need names, and the week's projections leave some players out.
-  const players = useFantasyPlayers([...a.players, ...(b?.players ?? [])], proj.data?.players, !proj.isPending)
+export function HeadToHead({ league, pair: [a, b], scoreA, scoreB, players, teams, week, mine }: Props) {
   const { data: values } = usePlayerValues(league)
   const { data: series } = useHeadToHeadHistory(league.id, teamOf(teams, a)?.ownerId, teamOf(teams, b)?.ownerId)
-  const score = (m: typeof a) => scoreMatchup(m, league, proj.data?.stats, games, players)
-  const scoreA = score(a)
-  const scoreB = b && score(b)
   const benchA = sortBench(scoreA.bench, players)
   const benchB = sortBench(scoreB?.bench ?? [], players)
   const longer = benchA.length > benchB.length ? benchA : benchB
