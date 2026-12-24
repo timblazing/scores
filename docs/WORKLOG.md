@@ -6,7 +6,7 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 Keep this list current at the end of every session; session notes below are history. Last updated: Session 29, 2026-12-23.
 
-**Session 29, the Sky design is built (issue #62):** The website is live with it (PR #65). The iPhone app has it in version 1.5.0 (build 14): every screen is redrawn, with the same saved teams, leagues and settings. The app's sky stands still and is drawn again only when the game or its win chance changes. **1.5.0 still has to be published after its PR merges** ([Releases](guides/releases.md)), and then the owner taps Update in SideStore.
+**Session 29, the Sky design is built (issue #62):** The website is live with it (PR #65). The iPhone app has it in version 1.5.0 (build 14): every screen is redrawn, with the same saved teams, leagues and settings. The app's sky stands still and is drawn again only when the game or its win chance changes. **1.5.0 is published to SideStore** (PR #66; 5 min 14 s on the Mac), and the owner still has to tap Update.
 
 It was compared with the mockups in a browser only. Nothing has run on an iPhone.
 
@@ -25,7 +25,7 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 
 **Up next, in order:**
 
-1. **Publish 1.5.0**, then the checks above.
+1. **Update to 1.5.0 in SideStore**, then the checks above. When they pass, close #62.
 2. **Design notes from the owner** on the new look.
 3. **Native features still open:** widgets, not yet (owner).
 4. **Parked.**
