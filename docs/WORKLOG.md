@@ -4,7 +4,7 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 29, 2026-12-23.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 30, 2026-12-24.
 
 **Session 29, the Sky design is built (issue #62):** The website is live with it (PR #65). The iPhone app has it in version 1.5.0 (build 14): every screen is redrawn, with the same saved teams, leagues and settings. The app's sky stands still and is drawn again only when the game or its win chance changes. **1.5.0 is published to SideStore** (PR #66; 5 min 14 s on the Mac), and the owner still has to tap Update.
 
@@ -19,7 +19,7 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 - [ ] Parts a browser can't show: the glass tab bar, back and swipe back, Share and Following in the bar, the Fantasy league menu, switches, pull to refresh, long press on a team, and the keyboard in Search.
 - [ ] Fantasy with your own leagues: Power, All time and a player page. The browser check used made-up numbers for these.
 
-**Not proven:** ESPN's win chance on the score feed is confirmed for live college football and the NBA, not yet for the NFL.
+**Session 30, live NFL win chance confirmed (2026-12-24):** Checked during Texans at Eagles, second quarter. ESPN's score feed had the home team's win chance in all 23 samples over 11 minutes, through a touchdown, an official timeout, a kickoff and a fumble. It matched the game summary, which was sometimes one play behind. The website's NFL and game pages put the seam in the right place, on the right side, at 1280 and 393 wide. No code changed. Halftime wasn't seen.
 
 **Simulators need the owner's approval** (`AGENTS.md` → "Simulators"). Verify with typecheck and lint; the owner tests on the phone.
 
