@@ -4,13 +4,24 @@ import { Pressable, Share, View } from 'react-native'
 import { hasLost, hasPossession, LEAGUES, type Game, type Side } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { rowStatus } from '@/lib/gameText'
-import { ruled, sizes } from '@/theme'
+import { colors, ruled, sizes } from '@/theme'
 import { Display, FollowingStar, Logo, Muted, Possession, Text, toggleFollow } from './ui'
 
 /** A college ranking, small and quiet before the name. */
 export const Rank = ({ side }: { side: Side }) => (side.rank ? <Muted size={sizes.caption}>{side.rank}</Muted> : null)
 
-function TeamLine({ side, game }: { side: Side; game: Game }) {
+/** What marks a live game anywhere: its quarter and clock on a white block. */
+export function Live({ children, size = sizes.period }: { children: string; size?: number }) {
+  return (
+    <View style={{ backgroundColor: colors.ink, paddingHorizontal: size * 0.32, paddingTop: size * 0.17, paddingBottom: size * 0.1 }}>
+      <Display numberOfLines={1} size={size} color={colors.ground}>
+        {children}
+      </Display>
+    </View>
+  )
+}
+
+function TeamLine({ side, game, star = true }: { side: Side; game: Game; star?: boolean }) {
   const { isFav } = useFavorites()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', height: 26, gap: 10 }}>
@@ -20,7 +31,7 @@ function TeamLine({ side, game }: { side: Side; game: Game }) {
         <Display numberOfLines={1} style={{ flexShrink: 1 }}>
           {side.name}
         </Display>
-        {isFav(game.league, side.id) ? <FollowingStar /> : null}
+        {star && isFav(game.league, side.id) ? <FollowingStar /> : null}
         {hasPossession(game, side) ? <Possession /> : null}
         <View style={{ flex: 1 }} />
         {game.state !== 'pre' ? <Display size={sizes.points}>{side.score}</Display> : null}
@@ -64,20 +75,24 @@ export function GameLink({ game, children }: { game: Game; children: ReactNode }
   )
 }
 
-/** A game in any list. `dated` adds the day when the list mixes days. */
-export function GameRow({ game, dated }: { game: Game; dated?: boolean }) {
-  const { status, meta } = rowStatus(game, dated)
+/** A game in any list. `dated` adds the day when the list mixes days. `star={false}` where every game is a followed team's. */
+export function GameRow({ game, dated, star }: { game: Game; dated?: boolean; star?: boolean }) {
+  const { status, meta, look } = rowStatus(game, dated)
   return (
     <GameLink game={game}>
       <View style={[{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }, ruled]}>
         <View style={{ flex: 1, gap: 4 }}>
-          <TeamLine side={game.away} game={game} />
-          <TeamLine side={game.home} game={game} />
+          <TeamLine side={game.away} game={game} star={star} />
+          <TeamLine side={game.home} game={game} star={star} />
         </View>
-        <View style={{ width: 96, paddingLeft: 8, alignItems: 'flex-end', gap: 2 }}>
-          <Text strong numberOfLines={1}>
-            {status}
-          </Text>
+        <View style={{ width: 96, paddingLeft: 8, alignItems: 'flex-end', gap: look === 'live' ? 4 : 2 }}>
+          {look === 'live' ? (
+            <Live>{status}</Live>
+          ) : (
+            <Text strong numberOfLines={1} color={look === 'quiet' ? colors.mute : colors.ink}>
+              {status}
+            </Text>
+          )}
           {meta ? (
             <Muted size={sizes.small} numberOfLines={1}>
               {meta}

@@ -29,11 +29,16 @@ typography:
     fontSize: 42px
     fontWeight: 900
     lineHeight: 1
-  section:
+  figure:
     fontFamily: Sofia Sans Extra Condensed
     fontSize: 28px
     fontWeight: 900
     lineHeight: 1
+  heading:
+    fontFamily: Instrument Sans
+    fontSize: 15px
+    fontWeight: 600
+    lineHeight: 1.4
   row:
     fontFamily: Sofia Sans Extra Condensed
     fontSize: 22px
@@ -84,7 +89,7 @@ The website and the iPhone app share the colours, type and layout. The app keeps
 
 ## The sky
 
-- One per page, at the very top: solid behind the header, then dissolving in 4px squares (8×8 Bayer threshold plus a little value noise).
+- At most one per page, at the very top: solid behind the header, then dissolving in 4px squares (8×8 Bayer threshold plus a little value noise).
 - It ends above the first logo, name or number. Never cut a box out of it for text, and never put text on the dissolving part.
 
 | | Solid to | Gone by | Content from |
@@ -100,8 +105,8 @@ The website and the iPhone app share the colours, type and layout. The app keeps
 
 | Page | Whose sky |
 | --- | --- |
-| Home, Game | The game at the top |
-| A sport, all four tabs | That sport's top game |
+| Home, a sport (all four tabs) | The live game in the [top spot](#the-top-spot). Nobody you follow is live: no sky |
+| Game | That game |
 | Team, Player | The team |
 | Fantasy | You left, your opponent right, seam = your win chance. Each side wears the NFL team of its top projected starter |
 | Picks | Green for open legs on track (Active) or picks won (History), `quiet` for the rest |
@@ -109,15 +114,22 @@ The website and the iPhone app share the colours, type and layout. The app keeps
 
 ## The top spot
 
-The game at the top of Home and of each sport, in this order:
+Only a live game with a followed team gets the scoreboard, on Home and on a sport's page. Several at once:
 
-1. A live game with a followed team
-2. A followed team playing later today
-3. The closest live game (win chance nearest 50%)
-4. The next game to start
-5. The latest final
+1. A game where either side has a 90% win chance or better steps aside, unless they all do.
+2. Then the one that ends soonest in real time. A quarter of basketball is shorter than a quarter of football, and halftime counts its break.
+3. Once shown, a game stays until it ends or becomes a blowout, so the top doesn't jump around.
 
-Several followed teams at once: live beats upcoming, then the closest game, then the earliest start. The others go to the top of their sport's list.
+Nobody you follow is playing: no scoreboard and no sky. The page starts with its lists.
+
+## Following
+
+The first list on Home and on a sport's Scores: one game per followed team, in this order: live, today's result, the next game on the schedule.
+
+- A team with nothing scheduled is left out. If that leaves nothing, so is the section.
+- Two followed teams playing each other share one row.
+- The scoreboard game and the games in Following are not repeated anywhere else on the page.
+- In every other list, live games come first.
 
 ## Similar colours
 
@@ -133,22 +145,22 @@ The pair is the same in the sky, the win-chance chart and the drives. Logos neve
 
 - `ink` for text, rules and the selected mark; `mute` for the second line of anything; `line` between rows.
 - `good`, `warn` and `bad` mean won, questionable and lost. They never decorate.
-- `below` is the bar under zero and the smaller side of a comparison.
+- `below` is the bar under zero and the smaller side of a comparison. `quiet` is also a timeout already used.
 - `qb`, `rb`, `wr` and `te` mark fantasy positions, nothing else.
 - Team colour appears in the sky, the win-chance chart and the drives. Nowhere else.
 - No one-off hexes: a new colour becomes a token on the canvas and in both clients.
 
 ## Typography
 
-- Sofia Sans Extra Condensed 900, uppercase, for names, scores, headings and the clock. Instrument Sans 500 and 600 for everything else, in sentence case.
-- 62px is the largest size there is. On the phone: scores 54, page titles 46, names 28. The clock is 36 (28 on the phone) and list scores are 24.
+- Sofia Sans Extra Condensed 900, uppercase, for names, scores, page titles and the clock. Instrument Sans 500 and 600 for everything else, section titles too, in sentence case.
+- 62px is the largest size there is. On the phone: scores 54, page titles 46, names in the scoreboard 22. The clock is 30 (22 on the phone) and list scores are 24.
 - Tables use tabular figures.
-- Dates are short: "Sun, Dec 27".
+- Dates are short: "Sun, Dec 27". Times have AM or PM.
 
 ## Layout
 
 - Content is at most 1120px wide. Three equal columns on Home and a sport's Scores, two on Standings, Team and Player, one on phones.
-- A page starts with its game, team, player or title, then underlined tabs, then sections.
+- A page starts with its game, team, player or title, then underlined tabs, then sections. Home and a sport's Scores without a live game start with the lists, right under the header.
 - Home has no title. In the app, Picks, Search and Settings have none either.
 - Every section starts with a Heading and sits straight on `ground`.
 
@@ -165,9 +177,10 @@ Square, down to the switches on the website. Only buttons and the phone tab bar 
 - **SiteHeader:** no background. Mark and "Scores", then Today, NFL, CFB, NBA, with search and settings on the right, as wide as the content. Phones reach Today through the mark.
 - **TabBar:** the floating pill at the bottom of the app: Scores, Fantasy, Picks, Search, Settings. iOS draws it as its own glass, so `bar` is only for the mockups; the icons, labels and their colours are ours.
 - **PhoneBar:** back, and one action, on the solid part of the sky. On the website, only Team and Player have it.
-- **TopTeam:** two of these around the clock make the game at the top.
-- **GameRow:** two team lines on the left; clock, start time or Final on the right with the quarter or channel under it. Only the loser after a final is dimmed, to 50%.
-- **Heading:** title over a 2px white rule, with an optional note on the right.
+- **Live block:** quarter and clock in `ground` on a square `ink` block: "1st 4:21", "Half", "End 1st", "OT 2:05", "Delay". It's what says live everywhere; nothing else is on white but the main button.
+- **Scoreboard:** two TopTeams around the live block. On the phone, logo and score share a line, with the name, record and timeouts under them, then a hairline with down and spot on the left and the channel on the right. Names are never cut off. Football shows a possession mark by the name and three marks for timeouts left, only when ESPN sends them.
+- **GameRow:** two team lines on the left; live block, start time or Final on the right with the channel under it. Start times are `mute`. No star inside Following. Only the loser after a final is dimmed, to 50%.
+- **Heading:** a 15px `mute` title over a hairline, with "See all" or a note on the right. It stays quieter than the games under it.
 - **Tab:** selected is a 2px white underline, for page sections, conferences and views alike.
 - **Button:** white for the one main action, `fill` for the rest.
 - **Stat, Person, Stepper, Switch:** see the canvas.
@@ -180,5 +193,5 @@ Square, down to the switches on the website. Only buttons and the phone tab bar 
 - Do say less: a name, then the data.
 - Do check each screen against its mockup at 1280 and 393 wide.
 - Don't use dither outside the sky and the win-chance chart.
-- Don't put two skies on one page.
+- Don't put two skies on one page, or a sky on Home or a sport without a live followed game.
 - Don't show ESPN's name or logo, except in an error that says where data failed to load.

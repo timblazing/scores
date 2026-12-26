@@ -296,7 +296,7 @@ function News({ q }: { q: { data?: Any; isPending: boolean; error: unknown; refe
   const news: Any[] = q.data.news ?? []
   if (!news.length) return <Empty>No recent stories.</Empty>
   return (
-    <div className="border-t-2 border-ink">
+    <div className="border-t border-line">
       {news.map((n) => (
         <Story key={n.id ?? n.headline} headline={n.headline} published={n.published ?? n.lastModified} url={n.links?.web?.href} />
       ))}

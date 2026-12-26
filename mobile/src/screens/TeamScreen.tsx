@@ -10,7 +10,7 @@ import { Story } from '@/components/Story'
 import { Display, Empty, ErrorState, injuryTone, Loading, Logo, Muted, PlayerRow, Rule, Section, Sections, TabBar, Tabs, Text, TextButton, toggleFollow, usePullRefresh } from '@/components/ui'
 import { getNews, getRoster, getTeamSchedule, hasLost, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
-import { clockTime, shortDate, ymd } from '@/lib/format'
+import { time, shortDate, ymd } from '@/lib/format'
 import { teamsSky } from '@/lib/teamSky'
 import { colors, ruled, sizes } from '@/theme'
 
@@ -173,7 +173,7 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
             {g.state !== 'pre' && !scored ? (
               <Muted size={sizes.small}>{g.shortDetail}</Muted>
             ) : (
-              <Display>{g.state === 'pre' ? (g.timeTBD ? 'TBD' : clockTime(g.date)) : `${us.score}–${opp.score}`}</Display>
+              <Display color={g.state === 'pre' ? colors.mute : colors.ink}>{g.state === 'pre' ? (g.timeTBD ? 'TBD' : time(g.date)) : `${us.score}–${opp.score}`}</Display>
             )}
           </View>
         </View>

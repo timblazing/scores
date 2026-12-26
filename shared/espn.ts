@@ -121,6 +121,8 @@ export interface Situation {
   possessionId?: string
   isRedZone?: boolean
   lastPlay?: string
+  /** Timeouts left. Football scoreboards only; the game summary has none. */
+  timeouts?: { away: number; home: number }
 }
 
 export interface Game {
@@ -255,6 +257,7 @@ const parseSituation = (s: Any): Situation => ({
   possessionId: s.possession ? String(s.possession) : undefined,
   isRedZone: s.isRedZone,
   lastPlay: s.lastPlay?.text,
+  timeouts: typeof s.awayTimeouts === 'number' && typeof s.homeTimeouts === 'number' ? { away: s.awayTimeouts, home: s.homeTimeouts } : undefined,
 })
 
 function parseEvent(e: Any, league: LeagueId): Game {

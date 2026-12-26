@@ -19,11 +19,11 @@ export function Headshot({ src, className }: { src?: string; className: string }
   return <img src={src} alt="" loading="lazy" decoding="async" className={clsx('shrink-0 object-contain object-bottom', className)} onError={() => setFailed(true)} />
 }
 
-/** Starts every section: a title over a 2px white rule, with an optional note on the right. */
+/** Starts every section: a small grey title over a hairline, with an optional note on the right. */
 export function Heading({ title, note }: { title: ReactNode; note?: ReactNode }) {
   return (
-    <header className="flex items-end justify-between gap-4 border-b-2 border-ink pb-3">
-      <h2 className="display text-section">{title}</h2>
+    <header className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
+      <h2 className="font-semibold text-mute">{title}</h2>
       {note && <span className="text-right text-small leading-tight text-mute">{note}</span>}
     </header>
   )
@@ -126,7 +126,7 @@ export function Loading({ rows = 4 }: { rows?: number }) {
 
 export function ErrorState({ error, retry }: { error: unknown; retry: () => void }) {
   return (
-    <div role="alert" className="border-t-2 border-ink py-5">
+    <div role="alert" className="border-t border-line py-5">
       <p className="font-semibold">Couldn’t load this from ESPN.</p>
       <p className="mt-0.5 text-small text-mute">{error instanceof Error ? error.message : 'Check your connection and try again.'}</p>
       <button type="button" onClick={retry} className={clsx(buttonStyle(), 'mt-4')}>

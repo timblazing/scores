@@ -44,7 +44,7 @@ function LeagueStep({ picked, onToggle }: { picked: LeagueId[]; onToggle: (l: Le
             style={[{ flexDirection: 'row', alignItems: 'center', gap: 16, height: 72, opacity: on ? 1 : 0.62 }, ruled]}
           >
             <LeagueIcon league={l} size={28} color={colors.ink} />
-            <Display size={sizes.section} style={{ flex: 1 }}>
+            <Display size={sizes.figure} style={{ flex: 1 }}>
               {LEAGUE_TITLES[l]}
             </Display>
             {on ? <SymbolView name="checkmark" size={20} tintColor={colors.ink} /> : null}

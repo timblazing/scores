@@ -5,6 +5,7 @@ export const colors = {
   mute: '#9b9ba3',
   line: 'rgba(255,255,255,0.11)',
   fill: 'rgba(255,255,255,0.12)',
+  quiet: '#3d3d45',
   below: '#6a6a72',
   good: '#4cc38a',
   warn: '#f0b429',
@@ -22,7 +23,7 @@ export const fonts = {
   strong: 'InstrumentSans_600SemiBold',
 }
 
-export const sizes = { micro: 10, caption: 12, small: 14, body: 15, tab: 16, period: 18, row: 22, points: 24, section: 28, clock: 28, name: 28, stat: 34, title: 46, score: 54 }
+export const sizes = { micro: 10, caption: 12, small: 14, body: 15, tab: 16, period: 18, row: 22, points: 24, figure: 28, clock: 22, stat: 34, title: 46, score: 54 }
 
 export const GUTTER = 16
 

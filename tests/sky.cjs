@@ -8,7 +8,7 @@ const cache = new Map()
 const { pair, dusk, dist } = load('shared/pair.ts', cache)
 const { gameSky } = load('shared/sky.ts', cache)
 const { awayChance, getScoreboard, getSummary, setEspnFetch } = load('shared/espn.ts', cache)
-const { topGame } = load('shared/scoresFeed.ts', cache)
+const { topGame, minutesLeft } = load('shared/scoresFeed.ts', cache)
 
 const whiteContrast = (hex) => 1.05 / (reference.lum(hex) + 0.05)
 let count = 0
@@ -33,36 +33,37 @@ for (const [league, colors] of Object.entries(teams)) {
 }
 console.log(`Sky: ${count} colour pairings passed`)
 
-const today = '20261103'
 const fav = (id) => ({ league: 'nfl', id, abbr: '', name: '' })
 const game = (id, state, time, away, home, extra) => ({
   id, league: 'nfl', state, date: `2026-11-${time}:00`, detail: state === 'post' ? 'Final' : '',
   away: { id: away, color: '#0076b6', altColor: '#bbbbbb' }, home: { id: home, color: '#da291c', altColor: '#000000' }, ...extra,
 })
-const top = (games, favs = []) => topGame(games, favs.map(fav), today)?.id
+const top = (games, favs = [], shown) => topGame(games, favs.map(fav), shown)?.id
 {
-  const close = game('close', 'in', '03T12:00', '1', '2', { homeWin: 0.52 })
-  const mine = game('mine', 'in', '03T12:00', '3', '4', { homeWin: 0.95 })
-  const mineToo = game('mineToo', 'in', '03T13:00', '5', '6', { homeWin: 0.3 })
-  const unknown = game('unknown', 'in', '03T11:00', '7', '8')
+  const close = game('close', 'in', '03T12:00', '1', '2', { homeWin: 0.52, period: 1, clock: '4:21' })
   const later = game('later', 'pre', '03T20:00', '9', '10')
-  const soon = game('soon', 'pre', '03T18:00', '11', '12')
-  const nextWeek = game('nextWeek', 'pre', '10T18:00', '13', '14')
-  const old = game('old', 'post', '01T18:00', '15', '16')
   const recent = game('recent', 'post', '02T18:00', '17', '18')
-  const postponed = game('postponed', 'post', '03T18:00', '19', '20', { detail: 'Postponed' })
-  const all = [old, recent, postponed, nextWeek, later, soon, unknown, close, mineToo, mine]
-  assert.equal(top(all, ['4', '9']), 'mine', 'a followed live game beats a closer one and a followed game later')
-  assert.equal(top(all, ['4', '5']), 'mineToo', 'two followed teams live: the closer game')
-  assert.equal(top(all, ['7', '4']), 'mine', 'an unknown win chance is not a close game')
-  assert.equal(top(all, ['9']), 'later', 'a followed team later today beats live games')
-  assert.equal(top(all, ['9', '11']), 'soon', 'then the earliest start')
-  assert.equal(top(all, ['13', '17']), 'close', 'a followed team on another day does not jump the queue')
-  assert.equal(top(all), 'close', 'none followed: the closest live game')
-  assert.equal(top([old, nextWeek, recent]), 'nextWeek', 'no games today: the next to start')
-  assert.equal(top([old, postponed, recent]), 'recent', 'only finals: the latest one played')
-  assert.equal(topGame([close], [{ ...fav('1'), league: 'nba' }], today).id, 'close', 'ids are per league')
-  assert.equal(top([]), undefined)
+  const ending = game('ending', 'in', '03T12:00', '3', '4', { homeWin: 0.7, period: 4, clock: '2:00' })
+  const blowout = game('blowout', 'in', '03T11:00', '5', '6', { homeWin: 0.03, period: 4, clock: '1:00' })
+  const unknown = game('unknown', 'in', '03T11:00', '7', '8', { period: 3, clock: '9:00', odds: { awayML: '-2000', homeML: '+1100' } })
+  const all = [recent, later, unknown, close, blowout, ending]
+  assert.equal(top(all), undefined, 'nobody followed: no scoreboard')
+  assert.equal(top(all, ['9', '17']), undefined, 'a followed team that is not live: no scoreboard')
+  assert.equal(top(all, ['1']), 'close')
+  assert.equal(top(all, ['1', '4']), 'ending', 'the one ending soonest')
+  assert.equal(top(all, ['1', '5']), 'close', 'a blowout steps aside')
+  assert.equal(top(all, ['5']), 'blowout', 'unless it is the only one')
+  assert.equal(top(all, ['1', '7']), 'unknown', 'a heavy favourite before kickoff is not a blowout')
+  assert.equal(top(all, ['1', '4'], 'nfl:close'), 'close', 'the game shown keeps its place')
+  assert.equal(top(all, ['1', '5'], 'nfl:blowout'), 'close', 'until it becomes a blowout')
+  assert.equal(top(all, ['1', '17'], 'nfl:recent'), 'close', 'or ends')
+  assert.equal(topGame([close], [{ ...fav('1'), league: 'nba' }]), undefined, 'ids are per league')
+
+  const left = (league, period, clock) => minutesLeft({ league, period, clock })
+  assert.ok(left('nba', 1, '3:22') < left('cfb', 1, '4:21'), 'sports compare in real time, not game clock')
+  assert.ok(left('nfl', 2, '0:00') > left('nfl', 3, '15:00'), 'halftime counts its break')
+  assert.ok(left('nba', 4, '32.4') < left('nba', 4, '1:10'), 'clocks under a minute')
+  assert.ok(left('nfl', 5, '10:00') > left('nfl', 4, '0:30') && left('cfb', 5, '0:00') > 0, 'overtime')
   console.log('Sky: top game passed')
 
   assert.equal(awayChance({ ...close, odds: { awayML: '-500', homeML: '+400' } }), 0.48, 'the live number beats the moneyline')

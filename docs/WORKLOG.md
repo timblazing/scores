@@ -4,7 +4,9 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 30, 2026-12-24.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 31, 2026-12-26.
+
+**Session 31, Scores redesign, part 1 (2026-12-26):** On the website and in the app's code. Home and the sport pages show the big scoreboard and the sky only while a followed team is playing: blowouts step aside, then the game ending soonest. A Following list comes next, one game per team, and nothing is repeated below it. Live games carry a white block with quarter and clock, section titles are small and grey, and the scoreboard is shorter on phones and shows timeouts. The rules are in `DESIGN.md`. **The app version is not bumped**: part 2 (the Game tab: field, current drive, clearer win chart, shot map, tab names) ships both to SideStore.
 
 **Session 29, the Sky design is built (issue #62):** The website is live with it (PR #65). The iPhone app has it in version 1.5.0 (build 14): every screen is redrawn, with the same saved teams, leagues and settings. The app's sky stands still and is drawn again only when the game or its win chance changes. **1.5.0 is published to SideStore** (PR #66; 5 min 14 s on the Mac), and the owner still has to tap Update.
 
@@ -26,7 +28,7 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 **Up next, in order:**
 
 1. **Update to 1.5.0 in SideStore**, then the checks above. When they pass, close #62.
-2. **Design notes from the owner** on the new look.
+2. **Scores redesign, part 2:** the Game tab, then a new app version with both parts.
 3. **Native features still open:** widgets, not yet (owner).
 4. **Parked.**
    - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.

@@ -11,7 +11,7 @@ export function SiteHeader({ pathname }: { pathname: string }) {
   const sport = pathname.split('/')[1]
   return (
     <header className="page flex h-[54px] items-center lg:h-[76px]">
-      <Link to="/" aria-label="Scores, today’s games" className="display flex items-center gap-2 text-section lg:gap-[9px] lg:text-[32px]">
+      <Link to="/" aria-label="Scores, today’s games" className="display flex items-center gap-2 text-figure lg:gap-[9px] lg:text-[32px]">
         <Mark />
         <span className="max-[359px]:hidden">Scores</span>
       </Link>

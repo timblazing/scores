@@ -9,7 +9,7 @@
   <a href="https://scores.blasingame.dev">scores.blasingame.dev</a>
 </p>
 
-![Home page with the top game under a sky in its teams' colours, and lists of college football, NBA and NFL games](docs/screenshots/overview.png)
+![Home page with a followed team's live game under a sky in its teams' colours, then the other followed teams and lists for each sport](docs/screenshots/overview.png)
 
 ![Final game page with the score, the win chance over the game, drives and scoring plays](docs/screenshots/game.png)
 
@@ -25,7 +25,7 @@
 - **One page per sport** with tabs: Scores, Schedule, Standings and Stats.
 - **Game pages** with line scores, win probability, scoring plays, box scores, play-by-play or drives, team stats, leaders, betting lines and the season series.
 - **Team and player pages** with schedules, records, rosters and stats.
-- **Follow teams** to pin their games to the top of the home page. Preferences stay in your browser; there are no accounts.
+- **Follow teams** to list their live, latest or next games first. When one is playing, its game gets the big scoreboard. Preferences stay in your browser; there are no accounts.
 - **Search** for teams and players from anywhere with <kbd>⌘</kbd> <kbd>K</kbd>.
 
 ## Tech

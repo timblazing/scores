@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getScoreboard, type LeagueId, type Scoreboard } from './espn'
 import { useFavorites } from './favorites'
-import { todayYmd } from './format'
-import { topGame } from './scoresFeed'
+import { stickyTopGame } from './scoresFeed'
 
 export const boardRefetchMs = (q: { state: { data?: Scoreboard } }) => (q.state.data?.games.some((g) => g.state === 'in') ? 15_000 : 60_000)
 
@@ -10,9 +9,9 @@ export const boardRefetchMs = (q: { state: { data?: Scoreboard } }) => (q.state.
 export const useCurrentBoard = (league: LeagueId) =>
   useQuery({ queryKey: ['sb', league, 'current'], queryFn: () => getScoreboard(league), refetchInterval: boardRefetchMs })
 
-/** The sport's game at the top of its pages. */
+/** The followed team's live game at the top of the sport's pages, if there is one. */
 export function useTopGame(league: LeagueId) {
-  const { data, isPending } = useCurrentBoard(league)
+  const { data } = useCurrentBoard(league)
   const { favs } = useFavorites()
-  return { game: topGame(data?.games ?? [], favs, todayYmd()), isPending }
+  return stickyTopGame(league, data?.games ?? [], favs)
 }
