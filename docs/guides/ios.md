@@ -18,6 +18,10 @@ npx expo run:ios              # dev build on the simulator
 
 The Fantasy tab's sportsbook lines (PropLine) and full player pages (RosterAudit) need free API keys. Copy `mobile/.env.example` to `mobile/.env.local` (ignored by Git) and fill in `EXPO_PUBLIC_PROPLINE_KEY` and `EXPO_PUBLIC_ROSTERAUDIT_KEY`. Expo inlines them into the JS bundle at build time, so rebuild after changing them. Without a key, the features that need it are hidden; values, league history and power rankings work keyless. Details in [docs/FANTASY_DATA_APIS.md](../FANTASY_DATA_APIS.md).
 
+## Checking layout in a browser
+
+`npm run preview` in `mobile/` shows the app's real screens in a browser, with no simulator. Use it first for anything about layout; `mobile/AGENTS.md` says how, and what it can't show.
+
 ## Testing in the simulator
 
 Agents boot a simulator only with the owner's approval (see `AGENTS.md`); the owner normally tests on the phone with the IPA (see "Ship to the phone" below).

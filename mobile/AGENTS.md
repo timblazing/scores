@@ -23,6 +23,21 @@ Run lint and typecheck before calling a task done. `ios/` is generated: configur
 
 `<Link asChild>` drops a child `Pressable`'s function `style` (`style={({ pressed }) => ...}`). Put the layout on a plain `View` inside the `Pressable`.
 
+## Checking layout without a simulator
+
+Look at a screen this way first; it needs no approval. From `mobile/`, `npm run preview` bundles the app's real screens for the browser once, then serves them at http://localhost:8099 (`npm run preview 8100` for another port). Run it again after a change, and stop it when done. Take screenshots with `ui-check` at 393×852 (ESPN refuses headless Chrome, so set `AGENT_BROWSER_USER_AGENT` to a normal Chrome one); screens have the same paths as in `src/app/` (`/game/nfl/<id>`, `/settings`).
+
+It opens on the first-run screen. To skip that and follow a team, run this in the page and reload:
+
+```js
+localStorage.setItem('scores.settings.v1', JSON.stringify({ onboarded: true }))
+localStorage.setItem('scores.favorites.v1', JSON.stringify([{ league: 'nfl', id: '8', abbr: 'DET', name: 'Lions' }]))
+```
+
+- Good for layout, wrapping, colours and live data. Not for the glass tab bar (a plain one sits at the top), the league menu (it doesn't open), SF Symbols (outlined squares), safe areas, haptics, scrolling feel or iOS text rendering: those need the phone.
+- Picks shows its error screen, because its server doesn't accept requests from a browser.
+- The browser stand-ins for iOS-only modules are in `preview/stand-ins/`. If a new one breaks the preview, add it to `preview/metro.config.js`. The iOS build never uses that folder.
+
 ## Testing on the simulator
 
 Only with the owner's approval in the current conversation (root `AGENTS.md` → "Simulators"). By default, verify with typecheck and lint and let the owner test on the phone.
