@@ -4,7 +4,7 @@ Choose the affected platforms from the changed code and the owner's request. Cha
 
 | Scope | Required delivery |
 | --- | --- |
-| Website only | Merge to `main`: CI's `deploy` job runs `pnpm run deploy` after the checks pass (needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repo secrets). Check the affected production route. To deploy by hand, run `pnpm run deploy` from an up-to-date `main`. `cloudflare.config.ts` runs the ESPN cache Worker only for `/api/*`; everything else is static assets with SPA fallback on scores.blasingame.dev. |
+| Website only | Merge to `main`: CI's `deploy` job runs `pnpm run deploy` after the checks pass (needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repo secrets). Check the affected production route. A merge that can't change the website (documents, tests or `mobile/` only) skips the deploy, as long as the last one succeeded; `.github/scripts/ci-scope.sh` decides, by comparing with the live commit. To deploy by hand, run `pnpm run deploy` from an up-to-date `main`. `cloudflare.config.ts` runs the ESPN cache Worker only for `/api/*`; everything else is static assets with SPA fallback on scores.blasingame.dev. |
 | iOS only | Native checks, bump the version, merge, publish to the SideStore source below. |
 | Both | Complete both deliveries. A website deployment does not update the installed Expo app. |
 
@@ -13,7 +13,7 @@ Choose the affected platforms from the changed code and the owner's request. Cha
 Builds reach the phone through proj's SideStore source, which the owner has added in SideStore; it lists only Scores since proj was taken out on 2026-12-20 ([proj ADR 0102](https://github.com/timblazing/proj/blob/main/docs/decisions/0102-sidestore-source-many-apps.md)). Running proj's own `ios/scripts/publish-ipa.sh` would add proj back. The owner's Mac builds and publishes it. Do not boot a simulator.
 
 1. In the PR, bump `expo.version` in `mobile/app.json` and increment `expo.ios.buildNumber`. SideStore offers an update only when the version (major.minor.patch) goes up; a build number alone doesn't show.
-2. Install with `npm ci` in `mobile/`; run `npm run typecheck` and `npm run lint`, and from the root `pnpm test` (it uses mobile's TypeScript). CI runs the same checks on every PR.
+2. Install with `npm ci` in `mobile/`; run `npm run typecheck` and `npm run lint`, and from the root `pnpm test` (it uses mobile's TypeScript). CI runs the ones the PR can affect.
 3. After merging, publish once on the owner's Mac. From another machine, delegate this step to the Mac:
 
    ```sh

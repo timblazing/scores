@@ -1,4 +1,5 @@
 # Website build and native checks on every PR and push to main; a push to main that passes them deploys the website.
+# Steps a change can't affect are skipped, and so is the deploy (.github/scripts/ci-scope.sh).
 # iOS builds and releases run in ios-release.yml.
 name: CI
 on:
@@ -15,35 +16,58 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      website: ${{ steps.scope.outputs.website }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Every commit but only this one's files, to compare with the PR's base or the live commit.
+          fetch-depth: 0
+          filter: blob:none
+      - name: See what changed
+        id: scope
+        run: .github/scripts/ci-scope.sh "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: pnpm/action-setup@v4
+        if: steps.scope.outputs.checks == 'true'
         with:
           version: 11
       - uses: actions/setup-node@v4
+        if: steps.scope.outputs.checks == 'true'
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.scope.outputs.checks == 'true'
       - name: Website build
+        if: steps.scope.outputs.website == 'true'
         run: pnpm build
         env:
           CF_SKIP_TYPES: '1'
       - name: Native install
+        # The tests use the app's TypeScript.
+        if: steps.scope.outputs.checks == 'true'
         working-directory: mobile
         run: npm ci
       - name: Native typecheck
+        if: steps.scope.outputs.app == 'true'
         working-directory: mobile
         run: npm run typecheck
       - name: Native lint
+        if: steps.scope.outputs.app == 'true'
         working-directory: mobile
         run: npm run lint
       - name: Tests
+        if: steps.scope.outputs.checks == 'true'
         run: pnpm test
 
   deploy:
     needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.checks.outputs.website == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
