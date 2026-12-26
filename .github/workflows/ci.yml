@@ -31,7 +31,7 @@ jobs:
           CF_SKIP_TYPES: '1'
       - name: Native install
         working-directory: mobile
-        run: npm ci
+        run: npm ci --no-audit --no-fund
       - name: Native typecheck
         working-directory: mobile
         run: npm run typecheck
