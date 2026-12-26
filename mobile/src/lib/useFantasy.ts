@@ -1,6 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { getScoreboard, type Game } from './espn'
+import { usePollWhileShown } from './query'
 import { getSlateLines, PROPLINE_KEY } from './propline'
 import { getChampionships, getHeadToHead, getHistoryManagers, getRaPlayerPage, getRecords, getRosterGrades, getValues, isSuperflex, RA_KEY } from './rosteraudit'
 import { useSettings } from './settings'
@@ -39,10 +40,11 @@ export function useMyFantasyLeagues() {
 
 /** ESPN's NFL games for a regular-season week, keyed by team abbreviation (Sleeper's spelling). */
 export function useNflWeekGames(season: string | undefined, week: number) {
+  const poll = usePollWhileShown()
   const q = useQuery({
     queryKey: ['sb', 'nfl', String(week), '2', Number(season)],
     queryFn: () => getScoreboard('nfl', { week: String(week), seasonType: '2', year: Number(season) }),
-    enabled: !!season,
+    enabled: (query) => !!season && poll(query),
     refetchInterval: (query) => (query.state.data?.games.some((g) => g.state === 'in') ? 15_000 : 5 * 60_000),
   })
   const byTeam = useMemo(() => {
@@ -59,7 +61,8 @@ export function useNflWeekGames(season: string | undefined, week: number) {
 const fromEspn = (abbr: string) => (abbr === 'WSH' ? 'WAS' : abbr)
 
 function useFantasyMatchups(id: string, week: number, live: boolean) {
-  return useQuery({ queryKey: ['sleeper', 'matchups', id, week], queryFn: () => getFantasyMatchups(id, week), refetchInterval: live ? 15_000 : 5 * 60_000 })
+  const enabled = usePollWhileShown()
+  return useQuery({ queryKey: ['sleeper', 'matchups', id, week], queryFn: () => getFantasyMatchups(id, week), enabled, refetchInterval: live ? 15_000 : 5 * 60_000 })
 }
 
 export function useProjections(season: string | undefined, week: number) {
