@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { Link } from 'react-router'
 import { headshot, teamLogo, type Game } from '@/lib/espn'
 import { shortDate, ymd } from '@/lib/format'
+import { injuryText } from '@/lib/gameText'
 import { gameHref } from '../GameRow'
 import { Headshot, injuryTone, Logo, PersonText, personRow, Section } from '../ui'
 import { forSide, TeamHeading } from './teams'
@@ -88,7 +89,7 @@ export function Injuries({ raw, game }: { raw: Any; game: Game }) {
               {list.map((i) => (
                 <Link key={i.athlete?.id + i.status} to={`/${game.league}/player/${i.athlete?.id}`} className={personRow}>
                   <Headshot src={headshot(game.league, i.athlete?.id, 80)} className="h-9 w-11" />
-                  <PersonText name={i.athlete?.displayName} meta={[i.athlete?.position?.abbreviation, [i.details?.type, i.details?.detail].filter((d) => d && d !== 'Not Specified').join(', ').toLowerCase()].filter(Boolean).join(', ')} />
+                  <PersonText name={i.athlete?.displayName} meta={[i.athlete?.position?.abbreviation, injuryText(i)].filter(Boolean).join(', ')} />
                   <span className="text-right">
                     <span className={clsx('block font-semibold', injuryTone(i.status))}>{i.status}</span>
                     {i.details?.returnDate && <span className="text-small text-mute">Back {day(i.details.returnDate)}</span>}

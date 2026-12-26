@@ -5,7 +5,7 @@ import { Image } from 'expo-image'
 import { Link, type Href } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useState, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text as RNText, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native'
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text as RNText, useWindowDimensions, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 import { LEAGUE_TITLES, teamLogo, type LeagueId } from '@/lib/espn'
@@ -197,9 +197,11 @@ export function HeaderMenu<T extends string>({ value, onChange, options }: { val
 }
 
 /** One choice in a set: page sections, teams, periods and views alike. Scrolls sideways when it's too wide. */
-export function Tabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: readonly { value: T; label: string }[] }) {
+export function Tabs<T extends string>({ value, onChange, options, long }: { value: T; onChange: (v: T) => void; options: readonly { value: T; label: string }[]; long?: boolean }) {
+  const { width } = useWindowDimensions()
+  const [size, gap] = !long || width >= 390 ? [sizes.tab, 20] : width >= 360 ? [sizes.tab, 14] : [sizes.small, 8]
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 20 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap }}>
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -216,7 +218,7 @@ export function Tabs<T extends string>({ value, onChange, options }: { value: T;
             style={{ paddingVertical: 10 }}
           >
             <View style={{ paddingBottom: 4, borderBottomWidth: 2, borderBottomColor: on ? colors.ink : 'transparent' }}>
-              <Text strong size={sizes.tab} color={on ? colors.ink : colors.mute}>
+              <Text strong size={size} color={on ? colors.ink : colors.mute}>
                 {o.label}
               </Text>
             </View>

@@ -168,7 +168,10 @@ function oddsAt(o: Any, when: 'open' | 'live'): { away: OddsLine; home: OddsLine
   return r.away.spread || r.away.ml || r.away.total ? r : undefined
 }
 
-export const hasPossession = (game: Game, side: Side) => game.state === 'in' && game.situation?.possessionId === side.id
+export const isHalftime = (game: Game) => /half\s?time/i.test(game.shortDetail)
+
+/** Nobody has the ball at halftime, though ESPN can still name the last team that did. */
+export const hasPossession = (game: Game, side: Side) => game.state === 'in' && !isHalftime(game) && game.situation?.possessionId === side.id
 
 /** Whether this side lost a finished game. Neither side of a tie did. */
 export function hasLost(game: Game, side: Side) {

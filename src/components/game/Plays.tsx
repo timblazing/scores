@@ -1,23 +1,16 @@
 import clsx from 'clsx'
 import { useState } from 'react'
 import { teamLogo, type Game } from '@/lib/espn'
-import { sentence, type LiveDrive } from '@/lib/football'
+import { cleanPlay, sentence } from '@/lib/football'
 import { Icon } from '../Icon'
 import { Empty, Logo, Tabs } from '../ui'
-import { Field } from './Field'
 import { periodLabel } from './period'
 
 type Any = any
 
-export function Plays({ raw, game, drive }: { raw: Any; game: Game; drive?: LiveDrive }) {
+export function Plays({ raw, game }: { raw: Any; game: Game }) {
   if (raw.plays?.length) return <PlayList raw={raw} game={game} />
-  if (raw.drives?.previous?.length || raw.drives?.current)
-    return (
-      <>
-        {drive && <Field game={game} drive={drive} />}
-        <DriveList raw={raw} game={game} />
-      </>
-    )
+  if (raw.drives?.previous?.length || raw.drives?.current) return <DriveList raw={raw} game={game} />
   return <Empty>No plays yet.</Empty>
 }
 
@@ -93,7 +86,7 @@ function DriveList({ raw, game }: { raw: Any; game: Game }) {
                     <div className="text-small text-mute">
                       {[p.start?.downDistanceText, `${periodLabel(p.period?.number)} ${p.clock?.displayValue ?? ''}`].filter(Boolean).join(', ')}
                     </div>
-                    <div className={clsx(p.scoringPlay && 'font-semibold')}>{p.text ?? sentence(p.type?.text ?? '')}</div>
+                    <div className={clsx(p.scoringPlay && 'font-semibold')}>{p.text ? cleanPlay(p.text) : sentence(p.type?.text ?? '')}</div>
                   </li>
                 ))}
               </ol>

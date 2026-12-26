@@ -43,12 +43,12 @@ const tabStyle = (on: boolean) =>
 
 const tabRow = 'no-scrollbar -my-1 flex gap-5 overflow-x-auto py-1 lg:gap-[26px]'
 
-/** One choice in a set: page sections, conferences and views alike. */
-export function Tabs<T extends string>({ value, onChange, options, className, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string; label: string }) {
+/** One choice in a set: page sections, conferences and views alike. `small`: long labels shrink on the narrowest phones. */
+export function Tabs<T extends string>({ value, onChange, options, className, label, small }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string; label: string; small?: boolean }) {
   return (
     <div role="tablist" aria-label={label} className={clsx(tabRow, className)}>
       {options.map((o) => (
-        <button key={o.value} type="button" role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)} className={tabStyle(value === o.value)}>
+        <button key={o.value} type="button" role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)} className={clsx(tabStyle(value === o.value), small && 'max-[359px]:text-small')}>
           {o.label}
         </button>
       ))}

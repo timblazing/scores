@@ -11,19 +11,20 @@
 
 ![Home page with a followed team's live game under a sky in its teams' colours, then the other followed teams and lists for each sport](docs/screenshots/overview.png)
 
-![Final game page with the score, the win chance over the game, drives and scoring plays](docs/screenshots/game.png)
+![Live football game page with the current drive on a field, the plays so far, the win chance and the scoring](docs/screenshots/game.png)
 
 <p align="center">
   <img src="docs/screenshots/phone-overview.png" width="300" alt="Home page on a phone" />
   &nbsp;&nbsp;
-  <img src="docs/screenshots/phone-game.png" width="300" alt="Upcoming game with win chance and betting lines on a phone" />
+  <img src="docs/screenshots/phone-game.png" width="300" alt="Live basketball game on a phone with a shot map and the latest plays" />
 </p>
 
 ## Features
 
 - **Live scores** that refresh on their own while games are on, by day (NBA) or by week (football).
 - **One page per sport** with tabs: Scores, Schedule, Standings and Stats.
-- **Game pages** with line scores, win probability, scoring plays, box scores, play-by-play or drives, team stats, leaders, betting lines and the season series.
+- **Live game pages** that lead with what's happening now: the current drive on a football field, or a shot map in basketball, with each play in a few plain words.
+- **Game pages** with line scores, win probability, scoring plays, box scores, play-by-play, team stats, leaders, betting lines and the season series.
 - **Team and player pages** with schedules, records, rosters and stats.
 - **Follow teams** to list their live, latest or next games first. When one is playing, its game gets the big scoreboard. Preferences stay in your browser; there are no accounts.
 - **Search** for teams and players from anywhere with <kbd>⌘</kbd> <kbd>K</kbd>.

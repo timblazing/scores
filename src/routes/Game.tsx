@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { Duel, DuelLoading } from '@/components/Duel'
 import { BoxScore } from '@/components/game/BoxScore'
 import { Leaders, TeamStats } from '@/components/game/Compare'
+import { LatestPlays, ShotMap } from '@/components/game/Court'
+import { Drive } from '@/components/game/Drive'
 import { Drives, Scoring } from '@/components/game/Drives'
 import { GameInfo } from '@/components/game/GameInfo'
 import { Injuries, LastFive, SeasonSeries } from '@/components/game/History'
@@ -12,9 +14,9 @@ import { Plays } from '@/components/game/Plays'
 import { WinChart } from '@/components/game/WinChart'
 import { PageTop } from '@/components/PageTop'
 import { ErrorState, Loading, TabBar, Tabs } from '@/components/ui'
-import { getSummary, type Game, type LeagueId } from '@/lib/espn'
+import { getSummary, isHalftime, type Game, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
-import { liveDrive } from '@/lib/football'
+import { driveView } from '@/lib/football'
 import { QUIET_SKY } from '@/lib/skies'
 import { gameSky } from '../../shared/sky'
 
@@ -23,9 +25,9 @@ type Tab = 'game' | 'box' | 'plays' | 'stats'
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'game', label: 'Game' },
-  { value: 'box', label: 'Box score' },
-  { value: 'plays', label: 'Plays' },
-  { value: 'stats', label: 'Team stats' },
+  { value: 'box', label: 'Box Score' },
+  { value: 'plays', label: 'Play-by-Play' },
+  { value: 'stats', label: 'Team Stats' },
 ]
 
 export function GamePage() {
@@ -45,6 +47,12 @@ function GameView({ league, id }: { league: LeagueId; id: string }) {
   const { favs } = useFavorites()
   const q = useQuery({ queryKey: ['summary', league, id], queryFn: () => getSummary(league, id), refetchInterval: (query) => refetchMs(query.state.data?.game) })
   const [tab, setTab] = useState<Tab>('game')
+  const top = useRef<HTMLDivElement>(null)
+  /** From a link further down the page: the new section starts at its top. */
+  const openTab = (next: Tab) => {
+    setTab(next)
+    top.current?.scrollIntoView()
+  }
 
   if (!q.data)
     return (
@@ -61,17 +69,13 @@ function GameView({ league, id }: { league: LeagueId; id: string }) {
     )
 
   const { game, raw } = q.data
-  const drive = liveDrive(raw, game)
-  // Football's summary keeps the down with the drive.
-  const shown = drive?.downDistance ? { ...game, situation: { ...game.situation, downDistance: drive.downDistance } } : game
-
   return (
     <>
       <PageTop sky={gameSky(game, favs)}>
         <h1 className="sr-only">
           {game.away.name} at {game.home.name}
         </h1>
-        <Duel game={shown} own />
+        <Duel game={game} own />
       </PageTop>
       {game.state === 'pre' ? (
         <div className="mt-8 lg:mt-12">
@@ -79,12 +83,14 @@ function GameView({ league, id }: { league: LeagueId; id: string }) {
         </div>
       ) : (
         <>
-          <TabBar>
-            <Tabs label="Game sections" value={tab} onChange={setTab} options={TABS} />
-          </TabBar>
-          {tab === 'game' && <Gamecast raw={raw} game={game} />}
+          <div ref={top}>
+            <TabBar>
+              <Tabs label="Game sections" value={tab} onChange={setTab} options={TABS} className="max-[359px]:gap-2" small />
+            </TabBar>
+          </div>
+          {tab === 'game' && <Gamecast raw={raw} game={game} onPlays={() => openTab('plays')} />}
           {tab === 'box' && <BoxScore raw={raw} game={game} />}
-          {tab === 'plays' && <Plays raw={raw} game={game} drive={drive} />}
+          {tab === 'plays' && <Plays raw={raw} game={game} />}
           {tab === 'stats' && <TeamStats raw={raw} game={game} />}
         </>
       )}
@@ -120,26 +126,53 @@ function Preview({ raw, game }: { raw: Any; game: Game }) {
   )
 }
 
-function Gamecast({ raw, game }: { raw: Any; game: Game }) {
+/** One column on phones, in the order the blocks are given; two on desktop. */
+function Blocks({ blocks }: { blocks: { column: 'left' | 'right'; block: ReactNode }[] }) {
   return (
-    <div className="space-y-5">
-      <WinChart raw={raw} game={game} />
-      <Columns
-        left={
-          <>
-            {game.league === 'nba' ? <Scoring raw={raw} game={game} /> : <Drives raw={raw} game={game} />}
-            <Leaders raw={raw} game={game} title="Leaders" />
-          </>
-        }
-        right={
-          <>
-            {game.league !== 'nba' && <Scoring raw={raw} game={game} />}
-            <Odds raw={raw} game={game} />
-            <SeasonSeries raw={raw} game={game} />
-            <GameInfo raw={raw} game={game} />
-          </>
-        }
-      />
+    <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-x-14">
+      {(['left', 'right'] as const).map((column) => (
+        <div key={column} className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-8">
+          {blocks.map((b, i) =>
+            b.column === column ? (
+              <div key={i} className="min-w-0 empty:hidden" style={{ order: i }}>
+                {b.block}
+              </div>
+            ) : null,
+          )}
+        </div>
+      ))}
     </div>
+  )
+}
+
+/** Live: what's happening now, then the rest. Otherwise the win chance leads. */
+function Gamecast({ raw, game, onPlays }: { raw: Any; game: Game; onPlays: () => void }) {
+  const drive = driveView(raw, game)
+  const nba = game.league === 'nba'
+  const playing = game.state === 'in' && !isHalftime(game)
+  const lead = drive || (nba && playing)
+  const chance = <WinChart raw={raw} game={game} />
+  const scoring = <Scoring raw={raw} game={game} />
+  const more: { column: 'left' | 'right'; block: ReactNode }[] = [
+    { column: 'left', block: !nba && <Drives raw={raw} game={game} /> },
+    { column: 'right', block: <Leaders raw={raw} game={game} title="Leaders" /> },
+    { column: 'left', block: <Odds raw={raw} game={game} /> },
+    { column: 'right', block: <SeasonSeries raw={raw} game={game} /> },
+    { column: 'right', block: <GameInfo raw={raw} game={game} /> },
+  ]
+  return (
+    <Blocks
+      blocks={
+        lead
+          ? [
+              { column: 'left', block: drive ? <Drive game={game} drive={drive} /> : <ShotMap raw={raw} game={game} /> },
+              { column: 'left', block: nba && <LatestPlays raw={raw} game={game} onAll={onPlays} /> },
+              { column: 'right', block: chance },
+              { column: 'right', block: scoring },
+              ...more,
+            ]
+          : [{ column: 'left', block: chance }, { column: 'right', block: scoring }, { column: 'left', block: nba && <ShotMap raw={raw} game={game} title="Shots" /> }, ...more]
+      }
+    />
   )
 }

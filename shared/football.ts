@@ -1,7 +1,10 @@
 // Where the ball is in a live football game, from ESPN's drives feed.
 // Field positions are yards from the away team's goal line (0) to the home team's (100), so the away
 // team always attacks to the right, the way ESPN draws its field.
-import type { Game, Side } from './espn'
+import { isHalftime, type Game, type Side } from './espn'
+import { isKickoff, isPlay } from './playText'
+
+export { cleanPlay, isKickoff, isPlay, playText, shortScore, surname } from './playText'
 
 type Any = any
 
@@ -23,51 +26,79 @@ export function spotX(text: string | undefined, game: Game, yardLine?: number): 
 
 export const sideById = (game: Game, id?: string): Side | undefined => (id === game.home.id ? game.home : id === game.away.id ? game.away : undefined)
 
-export interface LiveDrive {
+export interface DriveView {
+  /** `now` is the drive being played. `last` is the one that ended, until the next begins. */
+  kind: 'now' | 'last'
   team: Side
   /** +1 when the team with the ball attacks to the right (away), −1 for the home team. */
   dir: 1 | -1
-  description?: string
-  down?: string
-  spot?: string
-  downDistance?: string
+  /** "2nd & Goal at UNC 4", or how the last drive ended: "Touchdown". */
+  title: string
+  /** "15 plays, 71 yards, 8:52". */
+  summary?: string
+  /** Where the drive began, where it is or ended, and the line to reach for a first down. */
+  start?: number
   ball?: number
   firstDown?: number
-  start?: number
+  /** Where each play ended, between the two. */
+  ticks: number[]
+  /** Newest first, without timeouts. */
   plays: Any[]
-  last?: Any
 }
 
-/** Where the ball is now, from the live drive's last play (ESPN's football summary has no top-level situation). */
-export function liveDrive(raw: Any, game: Game): LiveDrive | undefined {
-  if (game.state !== 'in' || !isFootball(game)) return undefined
-  const cur = raw.drives?.current
-  const plays: Any[] = cur?.plays ?? []
-  const last = plays[plays.length - 1]
-  const possId = game.situation?.possessionId ?? (cur?.team?.id ? String(cur.team.id) : undefined)
-  const team = sideById(game, possId)
+const TOUCHDOWN = /^((rushing|passing) )?touchdown$/i
+
+/** Where a finished drive ended. ESPN puts a touchdown at the spot of the extra point. */
+function driveEnd(d: Any, side: Side, game: Game): number | undefined {
+  if (d.result === 'TD' || TOUCHDOWN.test(d.displayResult ?? '')) return side === game.away ? 100 : 0
+  return spotX(d.end?.possessionText ?? d.end?.text, game, d.end?.yardLine)
+}
+
+/** The drive to show on the field of a live game. None at halftime, before the first kickoff or without drives. */
+export function driveView(raw: Any, game: Game): DriveView | undefined {
+  if (game.state !== 'in' || !isFootball(game) || isHalftime(game)) return undefined
+  const drives: Any[] = [...(raw.drives?.previous ?? []).filter((d: Any) => d.id !== raw.drives?.current?.id), raw.drives?.current].filter((d) => d?.plays?.some(isPlay))
+  const drive = drives.at(-1)
+  if (!drive) return undefined
+  const plays: Any[] = drive.plays.filter(isPlay)
+  const last = plays.at(-1)
+  const spot = (at: Any) => spotX(at?.possessionText, game, at?.possessionText ? at.yardLine : undefined)
+  const ended = !!drive.result || !!last.scoringPlay
+  // A drive that is only its kickoff belongs to the kicking team until the next play.
+  const teamId = !ended && last.end?.team?.id ? last.end.team.id : drive.team?.id
+  const team = sideById(game, String(teamId))
   if (!team) return undefined
   const dir = team === game.away ? 1 : -1
-  if (!last) return { team, dir, plays }
-  const end = last.end ?? {}
-  const sameTeam = !end.team?.id || String(end.team.id) === team.id
-  const ball = spotX(end.possessionText, game, end.yardLine)
-  const down = sameTeam && end.down > 0 ? end.shortDownDistanceText : undefined
-  const goal = /goal/i.test(down ?? '')
-  const fd = ball != null && down && !goal && end.distance > 0 ? ball + dir * end.distance : undefined
-  const sameDrive = String(cur?.team?.id) === team.id
-  return {
+  const snaps = plays.filter((p) => !isKickoff(p))
+  const base = {
     team,
     dir,
-    description: sameDrive ? cur?.description : undefined,
-    down,
-    spot: end.possessionText,
-    downDistance: sameTeam ? end.downDistanceText : undefined,
+    // College clocks can stand still for a whole drive.
+    summary: snaps.length ? drive.description?.replace(/, 0:00$/, '') : undefined,
+    plays: [...plays].reverse(),
+  } as const
+  const start = snaps.length ? (spot(snaps[0].start) ?? spotX(drive.start?.text, game, drive.start?.yardLine)) : undefined
+  // A punt or turnover ends where the other team starts.
+  const theirs = snaps.filter((p) => !p.end?.team?.id || String(p.end.team.id) === team.id)
+  const ticks = (from?: number, to?: number) => [...new Set(theirs.flatMap((p) => spot(p.end) ?? []))].filter((x) => x !== from && x !== to)
+
+  if (ended) {
+    const result = drive.displayResult ?? drive.result
+    const ball = drive.result ? driveEnd(drive, team, game) : last.scoringPlay && TOUCHDOWN.test(last.type?.text ?? '') ? (dir > 0 ? 100 : 0) : spot(last.start)
+    return { ...base, kind: 'last', title: sentence(result ?? last.type?.text ?? 'Score'), start, ball, ticks: ticks(start, ball) }
+  }
+  const end = [...plays].reverse().find((p) => p.end?.possessionText)?.end ?? {}
+  const ball = spot(end)
+  const toGo = /goal/i.test(end.shortDownDistanceText ?? '') || !(end.down > 0) ? undefined : end.distance
+  const firstDown = ball != null && toGo > 0 ? ball + dir * toGo : undefined
+  return {
+    ...base,
+    kind: 'now',
+    title: end.downDistanceText ?? sentence(last.type?.text ?? ''),
+    start: start ?? ball,
     ball,
-    firstDown: fd != null && fd > 0 && fd < 100 ? fd : undefined,
-    start: sameDrive ? spotX(cur?.start?.text, game, cur?.start?.yardLine) : undefined,
-    plays: sameDrive ? plays : [],
-    last,
+    firstDown: firstDown != null && firstDown > 0 && firstDown < 100 ? firstDown : undefined,
+    ticks: ticks(start, ball),
   }
 }
 
@@ -98,10 +129,12 @@ export function driveBars(raw: Any, game: Game): DriveBar[] {
   return drives
     .flatMap((d): DriveBar[] => {
       const side = sideById(game, String(d.team?.id))
-      const end = d === live ? (d.plays?.at(-1)?.end ?? d.start) : d.end
       const from = spotX(d.start?.text, game, d.start?.yardLine)
-      const to = spotX(end?.possessionText ?? end?.text, game, end?.yardLine)
-      if (!side || from == null || to == null) return []
+      // Until its first play, a drive is only a kickoff, under the kicking team's name.
+      if (!side || (d === live && d.plays?.every((p: Any) => isKickoff(p) || !isPlay(p)))) return []
+      const now = d === live ? (d.plays?.findLast((p: Any) => p.end?.possessionText)?.end ?? d.start) : undefined
+      const to = now ? spotX(now.possessionText ?? now.text, game, now.yardLine) : driveEnd(d, side, game)
+      if (from == null || to == null) return []
       return [
         {
           id: String(d.id),
@@ -117,21 +150,4 @@ export function driveBars(raw: Any, game: Game): DriveBar[] {
       ]
     })
     .reverse()
-}
-
-/** "Micah Hudson" → "Hudson", "E.Medders" → "Medders". */
-const surname = (name: string) => name.trim().replace(/^(\S+\s+|([A-Z]\.)+)(?=\S)/, '')
-
-/** A scoring play in a few words: "Hudson 2 yd pass from Castellanos". Finished and live games word them differently. */
-export function shortScore(text: string): string {
-  const play = text.replace(/\s*\(.*$/, '').trim()
-  const pass = play.match(/^(.+?) (\d+) yds?\.? pass from (.+)$/i)
-  if (pass) return `${surname(pass[1])} ${pass[2]} yd pass from ${surname(pass[3])}`
-  const livePass = play.match(/^(.+?) pass (?:complete )?to (.+?) for (\d+) yds?/i)
-  if (livePass) return `${surname(livePass[2])} ${livePass[3]} yd pass from ${surname(livePass[1])}`
-  const liveRun = play.match(/^(.+?) run for (\d+) yds?/i)
-  if (liveRun) return `${surname(liveRun[1])} ${liveRun[2]} yd run`
-  const other = play.match(/^(.+?) (\d+) yds?\.? (.+)$/i)
-  if (other) return `${surname(other[1])} ${other[2]} yd ${other[3].replace(/^FG\b.*/, 'field goal').toLowerCase()}`
-  return play
 }

@@ -2,6 +2,7 @@ import { Link } from 'expo-router'
 import { Pressable, View } from 'react-native'
 import { headshot, teamLogo, type Game } from '@/lib/espn'
 import { shortDate, ymd } from '@/lib/format'
+import { injuryText } from '@/lib/gameText'
 import { colors, ruled, sizes } from '@/theme'
 import { Display, injuryTone, Logo, Muted, PlayerRow, Section, Text } from '../ui'
 import { forSide, TeamHeading } from './teams'
@@ -100,7 +101,7 @@ export function Injuries({ raw, game }: { raw: Any; game: Game }) {
                   href={`/player/${game.league}/${i.athlete?.id}`}
                   photo={headshot(game.league, i.athlete?.id, 80)}
                   name={i.athlete?.displayName}
-                  meta={[i.athlete?.position?.abbreviation, [i.details?.type, i.details?.detail].filter((d) => d && d !== 'Not Specified').join(', ').toLowerCase() || i.type?.description].filter(Boolean).join(', ')}
+                  meta={[i.athlete?.position?.abbreviation, injuryText(i) || i.type?.description].filter(Boolean).join(', ')}
                   right={
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text strong color={injuryTone(i.status)}>

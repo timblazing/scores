@@ -55,11 +55,11 @@ export function Scoring({ raw, game }: { raw: Any; game: Game }) {
       <LineScore game={game} />
       <View style={plays.length ? { borderTopWidth: 1, borderTopColor: colors.line } : undefined}>
         {plays.map((p) => (
-          <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 42 }, ruled]}>
+          <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 42, paddingVertical: 9 }, ruled]}>
             <Display numberOfLines={1} size={23} style={{ width: 56 }}>
               {p.awayScore}–{p.homeScore}
             </Display>
-            <Text numberOfLines={1} style={{ flex: 1 }}>
+            <Text style={{ flex: 1 }}>
               {shortScore(p.text ?? '')}
             </Text>
             <Muted size={sizes.small}>

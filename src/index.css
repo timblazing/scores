@@ -37,6 +37,8 @@
   --color-fill: rgb(255 255 255 / 0.12);
   --color-quiet: #3d3d45;
   --color-below: #6a6a72;
+  --color-field: #1b1b20;
+  --color-band: #222228;
   --color-good: #4cc38a;
   --color-warn: #f0b429;
   --color-bad: #ff6b61;

@@ -8,7 +8,7 @@ for (const name of ['toLocaleDateString', 'toLocaleTimeString']) {
   }
 }
 const { load } = require('./load.cjs')
-const { liveStatus, rowStatus, topStatus } = load('shared/gameText.ts')
+const { injuryText, liveStatus, rowStatus, topStatus } = load('shared/gameText.ts')
 
 const live = (shortDetail) => liveStatus({ shortDetail })
 for (const [espn, ours] of [
@@ -42,4 +42,7 @@ assert.deepEqual([off.status, off.look], ['Postponed', 'plain'])
 const playing = { state: 'in', shortDetail: '4:21 - 1st', broadcast: 'ABC', situation: { downDistance: '2nd & Goal', spot: 'UNC 4' } }
 assert.deepEqual(rowStatus(playing), { status: '1st 4:21', meta: 'ABC', look: 'live' })
 assert.deepEqual(topStatus(playing), { status: '1st 4:21', detail: '2nd & Goal at UNC 4', channel: 'ABC' })
+assert.equal(injuryText({ details: { type: 'Concussion', detail: 'Concussion' } }), 'concussion', 'each word once')
+assert.equal(injuryText({ details: { type: 'Knee', detail: 'Not Specified' } }), 'knee')
+assert.equal(injuryText({}), '')
 console.log('Game text passed')
