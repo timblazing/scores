@@ -2,44 +2,40 @@ import { SymbolView } from 'expo-symbols'
 import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import type { Game } from '@/lib/espn'
-import { sentence, sideById, type LiveDrive } from '@/lib/football'
+import { cleanPlay, sentence, sideById } from '@/lib/football'
 import { colors, ruled, sizes } from '@/theme'
 import { Display, Empty, Logo, Muted, Rule, Tabs, Text } from '../ui'
-import { CurrentDrive } from './CurrentDrive'
 import { allDrives, isKeyPlay, playTitle, uniquePlays, type Drive } from './football'
 import { periodLabel } from './teams'
 
 type Any = any
 
-export function Plays({ raw, game, drive }: { raw: Any; game: Game; drive?: LiveDrive }) {
+export function Plays({ raw, game }: { raw: Any; game: Game }) {
   if (raw.plays?.length) return <BasketballPlays raw={raw} game={game} />
-  if (raw.drives?.previous?.length || raw.drives?.current) return <FootballPlays raw={raw} game={game} drive={drive} />
+  if (raw.drives?.previous?.length || raw.drives?.current) return <FootballPlays raw={raw} game={game} />
   return <Empty>No plays yet.</Empty>
 }
 
 type Filter = 'all' | 'scoring' | 'key'
 
-function FootballPlays({ raw, game, drive }: { raw: Any; game: Game; drive?: LiveDrive }) {
+function FootballPlays({ raw, game }: { raw: Any; game: Game }) {
   const [filter, setFilter] = useState<Filter>('all')
   const drives = useMemo(() => allDrives(raw, game).reverse(), [raw, game])
   return (
-    <View style={{ gap: 24 }}>
-      {drive ? <CurrentDrive raw={raw} game={game} drive={drive} /> : null}
-      <View>
-        <Tabs
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: 'all', label: 'Drives' },
-            { value: 'scoring', label: 'Scores' },
-            { value: 'key', label: 'Key plays' },
-          ]}
-        />
-        <Rule />
-        {filter === 'all' ? <DriveList drives={drives} game={game} /> : null}
-        {filter === 'scoring' ? <ScoringPlays raw={raw} drives={drives} game={game} /> : null}
-        {filter === 'key' ? <KeyPlays drives={drives} game={game} /> : null}
-      </View>
+    <View>
+      <Tabs
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: 'all', label: 'Drives' },
+          { value: 'scoring', label: 'Scores' },
+          { value: 'key', label: 'Key plays' },
+        ]}
+      />
+      <Rule />
+      {filter === 'all' ? <DriveList drives={drives} game={game} /> : null}
+      {filter === 'scoring' ? <ScoringPlays raw={raw} drives={drives} game={game} /> : null}
+      {filter === 'key' ? <KeyPlays drives={drives} game={game} /> : null}
     </View>
   )
 }
@@ -57,7 +53,7 @@ function DriveList({ drives, game }: { drives: Drive[]; game: Game }) {
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={() => setOpen(isOpen ? null : d.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
           <Logo src={sideById(game, d.teamId)?.logo} size={28} />
           <View style={{ flex: 1, gap: 1 }}>
-            <Display numberOfLines={1}>{d.current ? 'Now' : d.title}</Display>
+            <Display numberOfLines={1}>{sentence(d.title)}</Display>
             <Muted size={sizes.small} numberOfLines={1}>
               {[periodLabel(d.period), d.description].filter(Boolean).join(', ')}
             </Muted>
@@ -74,7 +70,7 @@ function DriveList({ drives, game }: { drives: Drive[]; game: Game }) {
             {[...d.plays].reverse().map((p) => (
               <View key={p.id} style={{ gap: 1 }}>
                 <Muted size={sizes.small}>{[p.start?.downDistanceText, clock(p)].filter(Boolean).join(', ')}</Muted>
-                <Text strong={p.scoringPlay}>{p.text ?? sentence(p.type?.text ?? '')}</Text>
+                <Text strong={p.scoringPlay}>{p.text ? cleanPlay(p.text) : sentence(p.type?.text ?? '')}</Text>
               </View>
             ))}
           </View>
@@ -98,7 +94,7 @@ function PlayRow({ p, game, teamId, title, note }: { p: Any; game: Game; teamId?
             {p.awayScore}–{p.homeScore}
           </Display>
         </View>
-        <Text>{p.text}</Text>
+        <Text>{cleanPlay(p.text ?? '')}</Text>
         <Muted size={sizes.small}>{[clock(p), note].filter(Boolean).join(', ')}</Muted>
       </View>
     </View>

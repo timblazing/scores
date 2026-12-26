@@ -1,13 +1,14 @@
 import clsx from 'clsx'
 import { Link } from 'react-router'
-import { headshot, type Game, type LeagueId } from '@/lib/espn'
+import type { Game, LeagueId } from '@/lib/espn'
 import { sentence } from '@/lib/football'
-import { Empty, Headshot, Section } from '../ui'
+import { Empty, Section } from '../ui'
 import { SplitBar } from './SplitBar'
 import { forSide } from './teams'
 
 type Any = any
 
+/** Each team's best in a category, on one row. */
 export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: string }) {
   const away = forSide(raw.leaders, game.away)
   const home = forSide(raw.leaders, game.home)
@@ -20,12 +21,10 @@ export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: str
         const a = pick(away, name)
         const h = pick(home, name)
         return (
-          <div key={name} className="border-b border-line pt-2.5">
-            <div className="text-center text-small text-mute">{sentence((a ?? h)?.displayName ?? '')}</div>
-            <div className="grid grid-cols-2 gap-3">
-              <Leader league={game.league} l={a?.leaders?.[0]} />
-              <Leader league={game.league} l={h?.leaders?.[0]} right />
-            </div>
+          <div key={name} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line py-2 max-[359px]:items-start">
+            <Leader league={game.league} l={a?.leaders?.[0]} />
+            <span className="text-small text-mute">{sentence((a ?? h)?.displayName ?? '')}</span>
+            <Leader league={game.league} l={h?.leaders?.[0]} right />
           </div>
         )
       })}
@@ -33,17 +32,14 @@ export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: str
   )
 }
 
+/** One number and who has it. A long name may run under the stat's. */
 function Leader({ l, right, league }: { l: Any; right?: boolean; league: LeagueId }) {
-  if (!l) return <div />
+  if (!l) return <span />
   const a = l.athlete ?? {}
   return (
-    <Link to={`/${league}/player/${a.id}`} className={clsx('flex min-w-0 items-end gap-3 hover:opacity-85', right && 'flex-row-reverse text-right')}>
-      <Headshot src={headshot(league, a.id, 128)} className="h-16 w-[72px] max-sm:hidden" />
-      <div className="min-w-0 pb-2.5">
-        <b className="display block text-figure">{l.mainStat?.value ?? l.displayValue}</b>
-        <span className="block truncate font-semibold">{a.shortName ?? a.displayName}</span>
-        <span className="block truncate text-small text-mute">{l.summary || l.displayValue}</span>
-      </div>
+    <Link to={`/${league}/player/${a.id}`} className={clsx('flex flex-col hover:opacity-85', right ? 'items-end' : 'items-start')}>
+      <b className="display text-points">{l.mainStat?.value ?? l.displayValue}</b>
+      <span className="text-small whitespace-nowrap">{a.shortName ?? a.displayName}</span>
     </Link>
   )
 }

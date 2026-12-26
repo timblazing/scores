@@ -1,190 +1,124 @@
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg'
-import { cellPaths, CHART_CELL, chanceCells } from '@/lib/dither'
 import type { Game } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
+import { cleanPlay } from '@/lib/football'
 import { gameColors } from '@/lib/sky'
+import { chancePaths, nearest, placeScores, winChance, type Moment } from '@/lib/winChance'
 import { colors, fonts, sizes } from '@/theme'
-import { Display, Muted, Text } from '../ui'
-import { uniquePlays } from './football'
+import { Display, Muted, Section, Text } from '../ui'
 import { periodLabel } from './teams'
 
 type Any = any
 
-interface ChartPlay {
-  id: string
-  period: number
-  clock: string
-  text: string
-  awayScore: number
-  homeScore: number
-}
+const HEIGHT = 120
+/** Room on the right for the two teams' letters. */
+const NAMES = 46
+const SCORE = { width: 32, height: 13 }
 
-/** Every play in order, from basketball's `plays` or football's `drives`. */
-function chartPlays(raw: Any): ChartPlay[] {
-  const { previous = [], current } = raw.drives ?? {}
-  const plays: Any[] = raw.plays?.length ? raw.plays : uniquePlays([...previous, current].flatMap((d) => d?.plays ?? []))
-  return plays.map((p) => ({
-    id: String(p.id),
-    period: p.period?.number ?? 0,
-    clock: p.clock?.displayValue ?? '',
-    text: p.text ?? p.type?.text ?? '',
-    awayScore: Number(p.awayScore ?? 0),
-    homeScore: Number(p.homeScore ?? 0),
-  }))
-}
-
-/** One moment: the home team's chance, 0 to 1, and the play that led there. */
-interface Moment {
-  home: number
-  play?: ChartPlay
-}
-
-const scoreChanged = (p: ChartPlay, before?: ChartPlay) => !before || p.homeScore !== before.homeScore || p.awayScore !== before.awayScore
-
-/** The win chance over the game, or the score margin on the same scale when ESPN has no chances. */
-function moments(raw: Any): { list: Moment[]; chance: boolean } {
-  const plays = chartPlays(raw)
-  const chances: { homeWinPercentage: number; playId: string }[] = raw.winprobability ?? []
-  if (chances.length > 1) {
-    const byId = new Map(plays.map((p) => [p.id, p]))
-    return { list: chances.map((c) => ({ home: c.homeWinPercentage, play: byId.get(String(c.playId)) })), chance: true }
-  }
-  const scores = plays.filter((p, i) => scoreChanged(p, plays[i - 1]))
-  const most = Math.max(10, ...scores.map((p) => Math.abs(p.homeScore - p.awayScore)))
-  return { list: scores.map((p) => ({ home: 0.5 + ((p.homeScore - p.awayScore) / most) * 0.48, play: p })), chance: false }
-}
-
-const HEIGHT = 190
-const MIDLINE = '#66666c'
-
-/** The dots between the line and the middle, one path per colour. Only a new width, colour or play draws it again. */
-function Fill({ list, width, away, home }: { list: Moment[]; width: number; away: string; home: string }) {
-  const cols = Math.floor(width / CHART_CELL)
-  const cells = chanceCells(list.map((m) => m.home), cols, Math.floor(HEIGHT / CHART_CELL))
-  const fills = [away, home, MIDLINE]
-  return cellPaths(cells, cols, CHART_CELL, fills.length).map((d, i) => <Path key={i} d={d} fill={fills[i]} />)
-}
-
-/** Who was winning, all game: away above the middle, home below, each in its sky colour. Drag along it to read a play. */
+/** Who was winning, all game: away above the middle, home below, each in its sky colour. What's still to play stays empty. Drag along it to read a play. */
 export function WinChart({ raw, game }: { raw: Any; game: Game }) {
   const { favs } = useFavorites()
-  const { away, home } = gameColors(game, favs)
-  const [width, setWidth] = useState(0)
+  const team = gameColors(game, favs)
+  const [full, setFull] = useState(0)
   const [touched, setTouched] = useState<number>()
-  const { list, chance } = useMemo(() => moments(raw), [raw])
-  if (list.length < 2) return null
+  const data = useMemo(() => winChance(raw, game), [raw, game])
+  if (!data) return null
 
-  const last = list.length - 1
-  const x = (i: number) => (i / last) * width
-  const points = list.map((m, i) => ({ x: x(i), y: m.home * HEIGHT }))
-  // Each period where it starts. ESPN sometimes lists a play out of order, which mustn't start one twice.
-  const periods: { i: number; period: number }[] = []
-  list.forEach((m, i) => {
-    const period = m.play?.period
-    if (period && period > (periods.at(-1)?.period ?? 0)) periods.push({ i, period })
-  })
-  const scoring = new Set<string>((raw.scoringPlays ?? []).map((p: Any) => String(p.id)))
-  const pins = placeLabels(
-    list.flatMap((m, i) => (m.play && scoring.has(m.play.id) ? [{ ...points[i], text: `${m.play.awayScore}–${m.play.homeScore}` }] : [])),
+  const { list, chance } = data
+  const width = Math.max(0, full - NAMES)
+  const place = (m: Moment) => ({ x: m.at * width, y: m.home * HEIGHT })
+  const points = list.map(place)
+  const paths = chancePaths(points, HEIGHT)
+  const last = list.at(-1)!
+  const now = points.at(-1)!
+  const scores = placeScores(
+    data.scores.map((m) => ({ ...place(m), text: `${m.play!.awayScore}–${m.play!.homeScore}`, id: m.play!.id })),
     points,
-    width,
+    { width, height: HEIGHT },
+    SCORE,
   )
-  const cursor = touched === undefined ? undefined : Math.min(touched, last)
-  const at = cursor === undefined ? undefined : list[cursor]
-  const touch = (locationX: number) => setTouched(Math.max(0, Math.min(last, Math.round((locationX / width) * last))))
+  const at = touched === undefined ? undefined : nearest(list, touched)
+  const home = Math.round((at ?? last).home * 100)
+  const touch = (locationX: number) => setTouched(locationX / (width || 1))
 
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={chance ? `Win chance over the game, now ${chanceText(game, list[last])}` : 'Score margin over the game'}>
-      <View
-        onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
-        onStartShouldSetResponder={() => true}
-        onMoveShouldSetResponder={() => true}
-        onResponderGrant={(e) => touch(e.nativeEvent.locationX)}
-        onResponderMove={(e) => touch(e.nativeEvent.locationX)}
-        onResponderRelease={() => setTouched(undefined)}
-        onResponderTerminate={() => setTouched(undefined)}
-        style={{ height: HEIGHT }}
-      >
-        {width > 0 ? (
-          <Svg width={width} height={HEIGHT} pointerEvents="none" style={{ overflow: 'visible' }}>
-            <Fill list={list} width={width} away={away} home={home} />
-            <Path d={points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('')} fill="none" stroke={colors.ink} strokeWidth={2} strokeLinejoin="round" />
-            {pins.map((p) => (
-              <Rect key={`${p.text} ${p.x}`} x={p.x - 4.5} y={p.y - 4.5} width={9} height={9} fill={colors.ink} />
-            ))}
-            {pins.map((p) =>
-              p.label ? (
-                <SvgText key={`${p.text} ${p.x}`} x={p.label.x} y={p.label.y + 6} textAnchor="middle" fill={colors.ink} fontFamily={fonts.display} fontSize={sizes.period}>
-                  {p.text}
-                </SvgText>
-              ) : null,
-            )}
-            {cursor !== undefined ? <Path d={`M${x(cursor)} 0V${HEIGHT}`} stroke={colors.mute} /> : null}
-          </Svg>
-        ) : null}
-      </View>
-      <View style={{ height: 30, marginTop: 16 }}>
-        {at?.play ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Display size={sizes.period}>
-              {at.play.awayScore}–{at.play.homeScore}
-            </Display>
-            <Muted size={sizes.small} numberOfLines={1} style={{ flex: 1 }}>
-              {chance ? <Text size={sizes.small}>{chanceText(game, at)} </Text> : null}
-              {periodLabel(at.play.period)} {at.play.clock}, {at.play.text}
-            </Muted>
+    <Section title={chance ? 'Win chance' : 'Score margin'}>
+      <View accessible accessibilityRole="image" accessibilityLabel={chance ? `Win chance: ${game.away.name} ${100 - home}%, ${game.home.name} ${home}%` : 'Score margin over the game'}>
+        {chance ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingTop: 12, paddingBottom: 10 }}>
+            <Side name={game.away.name} pct={100 - home} />
+            <Side name={game.home.name} pct={home} right />
           </View>
-        ) : width > 0 ? (
-          periods.map((p, n) => {
-            // Overtimes can be a few plays long; a later one hides the label it would cover.
-            const next = periods[n + 1]
-            if (next && x(next.i) - x(p.i) < AXIS_LABEL) return null
-            return (
-              <Muted key={p.period} size={sizes.small} style={{ position: 'absolute', left: Math.min(x(p.i), width - AXIS_LABEL) }}>
-                {periodLabel(p.period)}
-              </Muted>
-            )
-          })
         ) : null}
+        <View
+          onLayout={(e) => setFull(Math.round(e.nativeEvent.layout.width))}
+          onStartShouldSetResponder={() => true}
+          onMoveShouldSetResponder={() => true}
+          onResponderGrant={(e) => touch(e.nativeEvent.locationX)}
+          onResponderMove={(e) => touch(e.nativeEvent.locationX)}
+          onResponderRelease={() => setTouched(undefined)}
+          onResponderTerminate={() => setTouched(undefined)}
+          style={{ height: HEIGHT }}
+        >
+          {full > 0 ? (
+            <Svg width={full} height={HEIGHT} pointerEvents="none" style={{ overflow: 'visible' }}>
+              <Path d={`M0 0H${width}M0 ${HEIGHT}H${width}${data.periods.slice(1).map((p) => `M${p.at * width} 0V${HEIGHT}`).join('')}`} stroke={colors.line} />
+              <Path d={paths.away} fill={team.away} />
+              <Path d={paths.home} fill={team.home} />
+              <Path d={`M0 ${HEIGHT / 2}H${width}`} stroke={colors.ink} strokeOpacity={0.4} strokeDasharray="4 4" />
+              <Path d={paths.line} fill="none" stroke={colors.ink} strokeWidth={2} strokeLinejoin="round" />
+              {scores.map((s) => (
+                <Rect key={s.id} x={s.x - 3} y={s.y - 3} width={6} height={6} fill={colors.ink} />
+              ))}
+              {scores.map((s) =>
+                s.label ? (
+                  <SvgText key={s.id} x={s.label.x} y={s.label.y + 5} textAnchor="middle" fill={colors.ink} fontFamily={fonts.display} fontSize={sizes.small}>
+                    {s.text}
+                  </SvgText>
+                ) : null,
+              )}
+              {game.state === 'in' ? <Rect x={now.x - 4} y={now.y - 4} width={8} height={8} fill={colors.ink} /> : null}
+              {at ? <Path d={`M${at.at * width} 0V${HEIGHT}`} stroke={colors.mute} /> : null}
+              <SvgText x={full} y={11} textAnchor="end" fill={colors.mute} fontFamily={fonts.text} fontSize={sizes.caption}>
+                {game.away.abbr}
+              </SvgText>
+              <SvgText x={full} y={HEIGHT - 2} textAnchor="end" fill={colors.mute} fontFamily={fonts.text} fontSize={sizes.caption}>
+                {game.home.abbr}
+              </SvgText>
+            </Svg>
+          ) : null}
+        </View>
+        <View style={{ height: 20, marginTop: 6 }}>
+          {at?.play ? (
+            <Muted size={sizes.caption} numberOfLines={1}>
+              <Text strong size={sizes.caption}>
+                {at.play.awayScore}–{at.play.homeScore}
+              </Text>{' '}
+              {periodLabel(at.play.period)} {at.play.clock}, {cleanPlay(at.play.text)}
+            </Muted>
+          ) : full > 0 ? (
+            data.periods.map((p, i) =>
+              // A short overtime has no room for its name.
+              ((data.periods[i + 1]?.at ?? 1) - p.at) * width < 24 ? null : (
+                <Muted key={p.period} size={sizes.caption} style={{ position: 'absolute', left: p.at * width + (i ? 6 : 0) }}>
+                  {periodLabel(p.period)}
+                </Muted>
+              ),
+            )
+          ) : null}
+        </View>
       </View>
-    </View>
+    </Section>
   )
 }
 
-const chanceText = (game: Game, m: Moment) => (m.home > 0.5 ? `${game.home.name} ${Math.round(m.home * 100)}%` : `${game.away.name} ${Math.round((1 - m.home) * 100)}%`)
-
-interface Point {
-  x: number
-  y: number
-}
-
-const LABEL = { width: 46, height: 20 }
-const AXIS_LABEL = 30
-
-/** Puts each score by its square where it covers the least line. The latest goes first; one with no room left gets no label. */
-function placeLabels(pins: (Point & { text: string })[], line: Point[], width: number) {
-  const placed: Point[] = []
-  // Points along the line close enough together that a label can't slip between two of them.
-  const path = line.flatMap((p, i) => {
-    const next = line[i + 1] ?? p
-    const steps = Math.ceil(Math.hypot(next.x - p.x, next.y - p.y) / 6) || 1
-    return Array.from({ length: steps }, (_, k) => ({ x: p.x + ((next.x - p.x) * k) / steps, y: p.y + ((next.y - p.y) * k) / steps }))
-  })
-  const near = (a: Point, b: Point, w: number, h: number) => Math.abs(a.x - b.x) < w && Math.abs(a.y - b.y) < h
-  return [...pins].reverse().map((pin) => {
-    const spots = [22, 40, 58].flatMap((dy) => [0, -26, 26, -48, 48].flatMap((dx) => [-dy, dy].map((d) => ({ x: pin.x + dx, y: pin.y + d, far: Math.abs(dx) / 8 + dy / 6 }))))
-    spots.push(...[-38, 38].map((dx) => ({ x: pin.x + dx, y: pin.y, far: 5 })))
-    const cost = (s: (typeof spots)[number]) => {
-      const outside = s.x < LABEL.width / 2 || s.x > width - LABEL.width / 2 || s.y < 8 || s.y > HEIGHT + 8
-      const covered = path.filter((p) => near(p, s, LABEL.width / 2 + 2, LABEL.height / 2 + 2)).length
-      const taken = placed.filter((p) => near(p, s, LABEL.width, LABEL.height)).length + pins.filter((p) => near(p, s, LABEL.width / 2 + 5, LABEL.height / 2 + 5)).length
-      return s.far + covered * 4 + taken * 100 + (outside ? 1000 : 0)
-    }
-    const best = spots.reduce((a, b) => (cost(b) < cost(a) ? b : a))
-    if (placed.some((p) => near(p, best, LABEL.width, LABEL.height))) return { ...pin, label: undefined }
-    placed.push(best)
-    return { ...pin, label: { x: best.x, y: best.y } }
-  })
-}
+const Side = ({ name, pct, right }: { name: string; pct: number; right?: boolean }) => (
+  <View style={{ flexShrink: 1, flexDirection: right ? 'row-reverse' : 'row', alignItems: 'baseline', gap: 8 }}>
+    <Display size={sizes.figure}>{pct}%</Display>
+    <Muted numberOfLines={1} style={{ flexShrink: 1 }}>
+      {name}
+    </Muted>
+  </View>
+)

@@ -5,10 +5,10 @@ Every screen in the Sky design system ([rules](../../../DESIGN.md), [build issue
 | File | What it is |
 | --- | --- |
 | `pair.js` | The similar-colours rule. Port it as is |
-| `dither.js` | The sky and the win-chance fill. Port the maths |
+| `dither.js` | The sky. Port the maths |
 | `components.js` | Tokens and components, the same markup as the canvas |
 | `screens.js`, `screens.css` | The screens |
-| `data.js` | ESPN data from 2026-12-23 |
+| `data.js` | ESPN data from 2026-12-23; the Game screens carry their own, from 2026-12-26 |
 | `shoot.sh <folder> [ids]` | Screenshots; `SCALE=2` for the size used in `shots/` |
 | `shots/` | A picture of each screen |
 

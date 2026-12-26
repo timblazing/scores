@@ -7,6 +7,9 @@ export const colors = {
   fill: 'rgba(255,255,255,0.12)',
   quiet: '#3d3d45',
   below: '#6a6a72',
+  /** The football field's two shades. The first is the basketball court too. */
+  field: '#1b1b20',
+  band: '#222228',
   good: '#4cc38a',
   warn: '#f0b429',
   bad: '#ff6b61',

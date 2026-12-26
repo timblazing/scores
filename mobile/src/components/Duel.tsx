@@ -11,6 +11,9 @@ import { Display, Logo, Muted, Possession, Text } from './ui'
 export function Duel({ game, own }: { game: Game; own?: boolean }) {
   const { width } = useWindowDimensions()
   const { status, detail, channel } = topStatus(game, own)
+  const live = game.state === 'in'
+  // The line under the scoreboard needs something on its left. A live game's own page says the down by the field.
+  const line = !(live && own) && !!detail
   // An NBA score needs the room a bigger logo would take.
   const narrow = width < 360
   const small = narrow || [game.away, game.home].some((s) => (s.score?.length ?? 0) > 2)
@@ -28,14 +31,21 @@ export function Duel({ game, own }: { game: Game; own?: boolean }) {
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
         {score(game.away)}
-        <View style={{ flexShrink: 1 }}>{game.state === 'in' ? <Live size={sizes.clock}>{status}</Live> : <Display size={sizes.clock}>{status}</Display>}</View>
+        <View style={{ flexShrink: 1, alignItems: 'center', gap: 6 }}>
+          {live ? <Live size={sizes.clock}>{status}</Live> : <Display size={sizes.clock}>{status}</Display>}
+          {live && !own && !line ? (
+            <Muted size={sizes.small} numberOfLines={1}>
+              {channel}
+            </Muted>
+          ) : null}
+        </View>
         {score(game.home, true)}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, marginTop: 10 }}>
         <TeamName side={game.away} game={game} own={own} />
         <TeamName side={game.home} game={game} own={own} home />
       </View>
-      {detail || channel ? (
+      {line ? (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
           <Text strong>{detail}</Text>
           <Muted numberOfLines={1} style={{ flexShrink: 1 }}>

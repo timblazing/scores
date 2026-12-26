@@ -1,4 +1,4 @@
-import type { Game } from './espn'
+import { isHalftime, type Game } from './espn'
 import { addDays, dayDate, fromYmd, time, todayYmd, ymd } from './format'
 
 /** What the white block of a live game says: "1st 4:21", "Half", "End 1st", "OT 2:05" or "Delay". */
@@ -6,7 +6,7 @@ export function liveStatus(g: Game) {
   const text = g.shortDetail
   if (/delay/i.test(text)) return 'Delay'
   if (/suspended/i.test(text)) return 'Paused'
-  if (/half\s?time/i.test(text)) return 'Half'
+  if (isHalftime(g)) return 'Half'
   const [clock, period] = text.split(' - ')
   // College overtime has no clock.
   if (period) return /^0?0:00$/.test(clock) && /OT/i.test(period) ? period : `${period} ${clock}`
@@ -64,3 +64,7 @@ function downAndSpot(g: Game) {
   const { downDistance, spot } = g.situation ?? {}
   return downDistance && spot && !downDistance.includes(' at ') ? `${downDistance} at ${spot}` : downDistance
 }
+
+/** "concussion", "knee, sprain": ESPN's injury in lower case, each word once. */
+export const injuryText = (injury: { details?: { type?: string; detail?: string } }) =>
+  [...new Set([injury.details?.type, injury.details?.detail].filter((d) => d && d !== 'Not Specified').map((d) => d!.toLowerCase()))].join(', ')

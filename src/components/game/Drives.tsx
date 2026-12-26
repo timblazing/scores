@@ -59,7 +59,7 @@ export function Scoring({ raw, game }: { raw: Any; game: Game }) {
             <b className="display text-[23px] whitespace-nowrap">
               {p.awayScore}–{p.homeScore}
             </b>
-            <span className="truncate" title={p.text}>
+            <span title={p.text}>
               {shortScore(p.text ?? '')}
             </span>
             <span className="text-small text-mute">

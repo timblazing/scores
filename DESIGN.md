@@ -11,6 +11,8 @@ colors:
   bar: "rgba(38,38,42,0.82)"
   quiet: "#3d3d45"
   below: "#6a6a72"
+  field: "#1b1b20"
+  band: "#222228"
   good: "#4cc38a"
   warn: "#f0b429"
   bad: "#ff6b61"
@@ -89,7 +91,7 @@ The website and the iPhone app share the colours, type and layout. The app keeps
 
 ## The sky
 
-- At most one per page, at the very top: solid behind the header, then dissolving in 4px squares (8×8 Bayer threshold plus a little value noise).
+- The only dither there is. At most one per page, at the very top: solid behind the header, then dissolving in 4px squares (8×8 Bayer threshold plus a little value noise).
 - It ends above the first logo, name or number. Never cut a box out of it for text, and never put text on the dissolving part.
 
 | | Solid to | Gone by | Content from |
@@ -131,6 +133,23 @@ The first list on Home and on a sport's Scores: one game per followed team, in t
 - The scoreboard game and the games in Following are not repeated anywhere else on the page.
 - In every other list, live games come first.
 
+## The Game tab
+
+A game's tabs are Game, Box Score, Play-by-Play and Team Stats. Game answers "what's happening" from the top:
+
+| | First | Then |
+| --- | --- | --- |
+| Live football | Field, down and spot, drive summary, This drive | Win chance, Scoring, Drives, Leaders, Odds, Season series, Game info |
+| Live basketball | Shot map, Latest plays | Win chance, Scoring, Leaders, and the rest |
+| Halftime, Final | Win chance | Scoring, then the rest |
+| Before the game | Win chance and odds | Leaders, Injuries, Last games |
+
+- Two columns from 1024px (1.5 to 1): what's happening on the left, everything else on the right.
+- Between drives (after a score, a punt or a kickoff) the last drive stays up, called "Last drive", with its result in place of down and spot. Never call it "This drive".
+- Halftime and Final show no field, no "Now" and no possession mark.
+- A block with no data is left out.
+- Plays are a few plain words, "Eisenmenger to Stoffel, first down", with the yards on the right. Wording we can't shorten is shown as ESPN has it. Play-by-Play keeps the full text.
+
 ## Similar colours
 
 `docs/mockups/sky/pair.js` is the reference. Port it, don't redo it.
@@ -139,15 +158,16 @@ The first list on Home and on a sport's Scores: one game per followed team, in t
 2. The followed team keeps its colour. If neither or both are followed, the home team does.
 3. If the other team is closer than 0.15 (OKLab distance), it takes the first of these that is far enough: its alternate colour, a deeper or brighter take on its own, mid grey, dark grey. If none is, the farthest one.
 
-The pair is the same in the sky, the win-chance chart and the drives. Logos never change. Colour is never the only sign: away is always left and above the line, and both names are always written.
+The pair is the same in the sky and everywhere on the Game tab. Logos never change. Colour is never the only sign: away is always left and above the line, and both names are always written.
 
 ## Colors
 
 - `ink` for text, rules and the selected mark; `mute` for the second line of anything; `line` between rows.
 - `good`, `warn` and `bad` mean won, questionable and lost. They never decorate.
-- `below` is the bar under zero and the smaller side of a comparison. `quiet` is also a timeout already used.
+- `field` is the football field and the basketball court; `band` is every other ten yards.
+- `below` is the bar under zero, the smaller side of a comparison, court lines and the 50% line. `quiet` is also a timeout already used.
 - `qb`, `rb`, `wr` and `te` mark fantasy positions, nothing else.
-- Team colour appears in the sky, the win-chance chart and the drives. Nowhere else.
+- Team colour appears in the sky and, on the Game tab, in the field, the shot map, the win-chance chart and the drives. Nowhere else.
 - No one-off hexes: a new colour becomes a token on the canvas and in both clients.
 
 ## Typography
@@ -178,13 +198,17 @@ Square, down to the switches on the website. Only buttons and the phone tab bar 
 - **TabBar:** the floating pill at the bottom of the app: Scores, Fantasy, Picks, Search, Settings. iOS draws it as its own glass, so `bar` is only for the mockups; the icons, labels and their colours are ours.
 - **PhoneBar:** back, and one action, on the solid part of the sky. On the website, only Team and Player have it.
 - **Live block:** quarter and clock in `ground` on a square `ink` block: "1st 4:21", "Half", "End 1st", "OT 2:05", "Delay". It's what says live everywhere; nothing else is on white but the main button.
-- **Scoreboard:** two TopTeams around the live block. On the phone, logo and score share a line, with the name, record and timeouts under them, then a hairline with down and spot on the left and the channel on the right. Names are never cut off. Football shows a possession mark by the name and three marks for timeouts left, only when ESPN sends them.
+- **Scoreboard:** two TopTeams around the live block. On the phone, logo and score share a line, with the name, record and timeouts under them, then a hairline with down and spot on the left and the channel on the right. Names are never cut off. Football shows a possession mark by the name and three marks for timeouts left, only when ESPN sends them. With no down to show, the hairline goes and the channel sits under the clock. A live game's own page has neither: the field says it.
 - **GameRow:** two team lines on the left; live block, start time or Final on the right with the channel under it. Start times are `mute`. No star inside Following. Only the loser after a final is dimmed, to 50%.
 - **Heading:** a 15px `mute` title over a hairline, with "See all" or a note on the right. It stays quieter than the games under it.
 - **Tab:** selected is a 2px white underline, for page sections, conferences and views alike.
 - **Button:** white for the one main action, `fill` for the rest.
 - **Stat, Person, Stepper, Switch:** see the canvas.
-- **Win-chance chart:** white line, dithered fill in the leading team's colour, a white square and the score at each scoring play. No boxes behind labels.
+- **Field:** seen from the sideline, a little narrower at the far side. The away team attacks right. End zones in team colour with the names, the drive as a bar with a gap at every play, a white line and square at the ball, the team's logo in a square above it, a dashed white first-down line, a line in team colour where the drive began, the red zone tinted `bad`. In the app the ball slides to its new spot; with Reduce Motion it jumps.
+- **Play row:** what happened, with down, spot and clock under it and the yards on the right. A loss is `mute`.
+- **Shot map:** the whole court, away shooting left. A filled square went in, an outlined one missed, and the latest is bigger with a white edge. No free throws.
+- **Leaders:** one row per stat, value over name for each side, the stat in the middle. A stat nobody has yet is left out.
+- **Win-chance chart:** both percentages over it, then a white line with a solid fill to the 50% line in the leading team's colour. It's as wide as the whole game by the game clock, so what hasn't been played stays empty; overtime adds its own column. Scores are marked where there's room. No boxes behind labels.
 - **Other charts:** solid bars, white (grey below zero). Drives use the two team colours, with scoring drives at full strength and the rest at 60%.
 - **Standings:** teams that are out are dimmed, and a dashed rule marks the playoff cut.
 
@@ -192,6 +216,6 @@ Square, down to the switches on the website. Only buttons and the phone tab bar 
 
 - Do say less: a name, then the data.
 - Do check each screen against its mockup at 1280 and 393 wide.
-- Don't use dither outside the sky and the win-chance chart.
+- Don't use dither outside the sky.
 - Don't put two skies on one page, or a sky on Home or a sport without a live followed game.
 - Don't show ESPN's name or logo, except in an error that says where data failed to load.

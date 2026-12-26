@@ -16,15 +16,18 @@ const layout = clsx(
 export function Duel({ game, own }: { game: Game; own?: boolean }) {
   const { status, detail, channel } = topStatus(game, own)
   const live = game.state === 'in'
+  // The line under a phone's scoreboard needs something on its left. A live game's own page says the down by the field.
+  const line = !(live && own) && !!detail
   const content = (
     <>
       <Team side={game.away} game={game} own={own} />
       <div className="text-center text-clock [grid-area:st]">
         {live ? <Live>{status}</Live> : <div className="display">{status}</div>}
-        <div className="mt-2 text-body text-mute max-lg:hidden">{live ? (detail ?? channel) : [detail, channel].filter(Boolean).join(', ')}</div>
+        <div className="mt-2 text-body text-mute max-lg:hidden">{live ? (own ? channel : (detail ?? channel)) : [detail, channel].filter(Boolean).join(', ')}</div>
+        {live && !own && !line && <div className="mt-2 truncate text-small text-mute lg:hidden">{channel}</div>}
       </div>
       <Team side={game.home} game={game} own={own} home />
-      {(detail || channel) && (
+      {line && (
         <div className="mt-3.5 flex justify-between gap-4 border-t border-line pt-3 [grid-area:ln] lg:hidden">
           <span className="font-semibold">{detail}</span>
           <span className="text-mute">{channel}</span>

@@ -1,11 +1,10 @@
-// The dithered sky and win-chance fill, as plain numbers both clients can draw. The maths is
+// The dithered sky, as plain numbers both clients can draw. The maths is
 // docs/mockups/sky/dither.js: an 8x8 Bayer threshold with a little value noise. Each grid is a flat
 // array of cells, row by row, holding a colour index or EMPTY. The website paints a grid as pixels;
 // cellPaths turns it into SVG paths.
 
-/** Side of a sky cell and of a chart cell, in points. */
+/** Side of a sky cell, in points. */
 export const SKY_CELL = 4
-export const CHART_CELL = 3
 export const EMPTY = -1
 
 /** Height of the sky band, where it stops being solid and where it is gone, in points. */
@@ -77,31 +76,6 @@ export function skyCells({ cols, rows, solid, end, stops, time = STILL }: SkyGri
       const at = i / cols + (bayer(i + 3, j + 5) - 0.5) * 0.1 - sway
       const color = stops.findIndex((s) => at < s)
       cells[j * cols + i] = color < 0 ? stops.length : color
-    }
-  }
-  return cells
-}
-
-export const CHART_AWAY = 0
-export const CHART_HOME = 1
-export const CHART_MIDLINE = 2
-
-/**
- * The fill between the win-chance line and the middle: CHART_AWAY above it, CHART_HOME below, and a dashed
- * CHART_MIDLINE. `home` is the home team's chance over the game, 0 to 1.
- */
-export function chanceCells(home: number[], cols: number, rows: number): Int8Array {
-  const cells = new Int8Array(cols * rows).fill(EMPTY)
-  const middle = Math.round(rows / 2)
-  for (let i = 0; i < cols; i++) {
-    const away = 1 - home[Math.min(home.length - 1, Math.floor((i / cols) * (home.length - 1)))]
-    if (i % 4 < 2) cells[middle * cols + i] = CHART_MIDLINE
-    for (let j = 0; j < rows; j++) {
-      if (j === middle) continue
-      const k = 1 - j / rows
-      const strength =
-        away > 0.5 && k > 0.5 && k < away ? 0.12 + ((k - 0.5) / (away - 0.5)) * 0.62 : away < 0.5 && k < 0.5 && k > away ? 0.12 + ((0.5 - k) / (0.5 - away)) * 0.62 : 0
-      if (strength > bayer(i, j)) cells[j * cols + i] = k > 0.5 ? CHART_AWAY : CHART_HOME
     }
   }
   return cells

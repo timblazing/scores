@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, interpolate, Extrapolation } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -30,7 +30,7 @@ type ScrollProps = Pick<ComponentProps<typeof Animated.ScrollView>, 'refreshCont
  * `bar` buttons) readable over what passes behind. `title` shows in the bar once the page's own top is gone; `lead` is always there.
  * Without a sky the page starts right under the status bar.
  */
-export function Page({ sky, bar, title, lead, children, bottom = TAB_BAR, ...scroll }: ScrollProps & { sky?: SkyColors; bar?: boolean; title?: ReactNode; lead?: ReactNode; children: ReactNode; bottom?: number }) {
+export function Page({ sky, bar, title, lead, children, bottom = TAB_BAR, scroller, ...scroll }: ScrollProps & { scroller?: Ref<Animated.ScrollView>; sky?: SkyColors; bar?: boolean; title?: ReactNode; lead?: ReactNode; children: ReactNode; bottom?: number }) {
   const insets = useSafeAreaInsets()
   const y = useSharedValue(0)
   const onScroll = useAnimatedScrollHandler((e) => y.set(e.contentOffset.y))
@@ -45,6 +45,7 @@ export function Page({ sky, bar, title, lead, children, bottom = TAB_BAR, ...scr
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       {sky ? <SkyBeyond sky={sky} /> : null}
       <Animated.ScrollView
+        ref={scroller}
         {...scroll}
         onScroll={onScroll}
         scrollEventThrottle={16}
