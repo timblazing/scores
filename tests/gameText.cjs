@@ -1,5 +1,12 @@
 // What lists and the scoreboard say about a game (shared/gameText.ts). Run: node tests/gameText.cjs
 const assert = require('node:assert/strict')
+// The app writes dates and times in the reader's own style; these checks read the American one.
+for (const name of ['toLocaleDateString', 'toLocaleTimeString']) {
+  const original = Date.prototype[name]
+  Date.prototype[name] = function (locale, options) {
+    return original.call(this, locale ?? 'en-US', options)
+  }
+}
 const { load } = require('./load.cjs')
 const { liveStatus, rowStatus, topStatus } = load('shared/gameText.ts')
 
