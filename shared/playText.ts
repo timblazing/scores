@@ -42,11 +42,19 @@ export function playText(p: Any): { text: string; yards?: number } {
   const raw = cleanPlay(String(p.text ?? ''))
   const type = String(p.type?.text ?? '')
   const touchdown = /\bTOUCHDOWN\b/.test(raw) || /for a TD/i.test(raw)
-  const add = (text: string, ...more: (string | false | undefined)[]) => [text, ...more.filter(Boolean)].join(', ')
 
   if (PENALTY.test(raw) && (NO_PLAY.test(raw) || type === 'Penalty')) return penalty(p, raw)
-  // Whatever a flag adds after the play isn't the play.
-  const play = raw.split(/\s*PENALTY/)[0]
+  const [play, ...flags] = raw.split(/\s*(?=PENALTY)/)
+  const said = describe(p, play, type, touchdown)
+  // An accepted foul moved the ball too, so it follows the play.
+  const foul = flags.find((f) => !/declined|offsetting/i.test(f))
+  return foul ? { ...said, text: add(said.text, penalty(p, foul).text.replace(/^./, (c) => c.toLowerCase())) } : said
+}
+
+const add = (text: string, ...more: (string | false | undefined)[]) => [text, ...more.filter(Boolean)].join(', ')
+
+/** The play itself, without any flag. */
+function describe(p: Any, play: string, type: string, touchdown: boolean): { text: string; yards?: number } {
   const yards = typeof p.statYardage === 'number' ? p.statYardage : undefined
 
   if (isKickoff(p)) return { text: kickoff(play, touchdown) }
@@ -54,7 +62,7 @@ export function playText(p: Any): { text: string; yards?: number } {
   if (/field goal/i.test(play)) {
     const kicker = find(play, '^')
     const distance = play.match(/(\d+) (?:yard|yd)/i)?.[1] ?? play.match(/from (\d+)/)?.[1]
-    if (kicker && distance) return { text: add(`${surname(kicker)} ${distance} yd field goal`, /blocked/i.test(play) ? 'blocked' : /no good/i.test(play) && 'missed') }
+    if (kicker && distance) return { text: add(`${surname(kicker)} ${distance} yd field goal`, /blocked/i.test(`${play} ${type}`) ? 'blocked' : /no good|missed/i.test(`${play} ${type}`) && 'missed') }
   }
   const picked = play.match(new RegExp(`${NAME} pass.*?intercepted by ${NAME}`, 'i'))
   if (picked) return { text: add(`${surname(picked[1])} intercepted by ${surname(picked[2])}`, touchdown && 'touchdown') }

@@ -34,6 +34,14 @@ assert.ok(w.list[2].at < w.list[3].at && w.list[3].at < w.list[4].at, 'college o
 
 w = winChance({ plays: raw([[1, '12:00'], [2, '6:00']], 'plays').plays.map((p, i) => ({ ...p, awayScore: i * 2, homeScore: 3 })) }, game({ league: 'nba', period: 2, clock: '6:00' }))
 assert.equal(w.chance, false, 'the margin when ESPN has no chances')
+assert.deepEqual(w.list.map((m) => +(m.at * 2880).toFixed(1)), [0, 1080, 1080], 'a score stays at its own time')
+w = winChance({ plays: raw([[1, '12:00'], [2, '6:00']], 'plays').plays.map((p, i) => ({ ...p, awayScore: i * 2, homeScore: 3 })) }, game({ league: 'nba', state: 'post', period: 4, clock: '0:00', shortDetail: 'Final' }))
+assert.deepEqual(w.list.map((m) => +(m.at * 2880).toFixed(1)), [0, 1080, 2880], 'the last margin runs on to the end')
+assert.equal(w.list[2].home, w.list[1].home)
+const overtime = raw([[1, '15:00'], [5, '12:00'], [5, '8:00']])
+const inOvertime = game({ period: 5, clock: '8:00', shortDetail: '8:00 - OT' })
+near(winChance({ ...overtime, header: { season: { type: 3 } } }, inOvertime).list[1].at, 3780 / 4500, 'playoff overtime is 15 minutes')
+near(winChance({ ...overtime, header: { season: { type: 2 } } }, inOvertime).periods.length, 5, 'regular overtime')
 assert.equal(winChance({}, game()), undefined)
 assert.equal(nearest([{ at: 0, home: 0.5 }, { at: 0.5, home: 0.6 }], 0.4).home, 0.6)
 

@@ -35,6 +35,10 @@ for (const [type, text, yards, plain, more] of [
   ['Kickoff', 'E.McPherson kicks 61 yards from CIN 35 to IND 4. A.Gould pushed ob at IND 29 for 25 yards (R.Yeast).', 25, ['Kickoff, Gould 25 yd return', undefined]],
   ['Field Goal Missed', 'J.Sanders 48 yard field goal is No Good, Wide Right, Center-T.Hennessy, Holder-A.McNamara.', 0, ['Sanders 48 yd field goal, missed', undefined]],
   ['Pass Incompletion', '(No Huddle) J.Herbert spiked the ball to stop the clock.', 0, ['Herbert spike', 0]],
+  ['Field Goal Missed', '#90 A.Smith field goal attempt from 45 yards MISSED', 0, ['Smith 45 yd field goal, missed', undefined]],
+  // An accepted foul moved the ball too; a declined one didn't.
+  ['Rush', 'T.Brown up the middle to BUF 40 for 5 yards (J.Jones). PENALTY on BUF-J.Jones, Unnecessary Roughness, 15 yards, enforced at BUF 40.', 5, ['Brown run, unnecessary roughness on Jones', 5]],
+  ['Rush', 'T.Brown up the middle to BUF 40 for 5 yards (J.Jones). PENALTY on BUF-J.Jones, Defensive Offside, declined.', 5, ['Brown run', 5]],
   // Wording nobody planned for stays readable.
   ['Rush', 'T. Brown run for 0 yds', 0, ['T. Brown run for 0 yds', 0]],
   ['Coin Flip', undefined, undefined, ['Coin Flip', undefined]],

@@ -47,8 +47,12 @@ function chartPlays(raw: Any): ChartPlay[] {
   return [...byId.values()]
 }
 
-/** Seconds in a period. College overtime has no clock; it gets the room of a third of a quarter. */
-const periodLength = (game: Game, period: number) => (game.league === 'nba' ? (period > 4 ? 300 : 720) : period > 4 ? (game.league === 'nfl' ? 600 : 300) : 900)
+/** Seconds in a period. NFL overtime is longer in the playoffs. College overtime has no clock; it gets the room of a third of a quarter. */
+function periodLength(game: Game, period: number, playoffs: boolean) {
+  if (game.league === 'nba') return period > 4 ? 300 : 720
+  if (period <= 4) return 900
+  return game.league === 'nfl' ? (playoffs ? 900 : 600) : 300
+}
 
 const seconds = (clock: string) => {
   const m = clock.match(/^(\d+):(\d+)/)
@@ -112,16 +116,19 @@ export function winChance(raw: Any, game: Game): WinChance | undefined {
     list = scores.map((p) => ({ home: 0.5 + ((p.homeScore - p.awayScore) / most) * 0.48, play: p }))
   }
   if (list.length < 2) return undefined
+  // Between scores the margin stands, so the line runs on from the last one to now.
+  if (!chance) list.push({ home: list.at(-1)!.home })
 
+  const playoffs = raw.header?.season?.type === 3
   const last = Math.max(4, game.period, ...list.map((m) => m.play?.period ?? 0))
   const starts: number[] = [0]
-  for (let p = 1; p <= last; p++) starts[p] = starts[p - 1] + periodLength(game, p)
+  for (let p = 1; p <= last; p++) starts[p] = starts[p - 1] + periodLength(game, p, playoffs)
   const total = starts[last]
   const timed = (period: number, clock: string) => {
     // Without a clock, overtime plays only know their period.
     if (period > 4 && game.league === 'cfb') return undefined
     const left = seconds(clock)
-    return period && left !== undefined && left <= periodLength(game, period) ? starts[period] - left : undefined
+    return period && left !== undefined && left <= periodLength(game, period, playoffs) ? starts[period] - left : undefined
   }
   const period = Math.max(1, game.period)
   const now = game.state === 'post' ? total : isHalftime(game) ? starts[2] : (timed(period, game.clock) ?? (starts[period - 1] + starts[period]) / 2)
