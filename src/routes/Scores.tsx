@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useParams, useSearchParams } from 'react-router'
-import { GameLists, gameKey, withGames, type GameList } from '@/components/GameLists'
+import { GameLists, withGames, type GameList } from '@/components/GameLists'
 import { DayNav, useWeek, useWeekChoice, WeekNav } from '@/components/periods'
 import { SportPage } from '@/components/SportPage'
 import { Empty, ErrorState, Loading } from '@/components/ui'
 import { getScoreboard, isLeague, LEAGUES, type Game, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { dayDate, fromYmd, shortDate, todayYmd, ymd } from '@/lib/format'
-import { byState, dayRefetchMs, dayStaleMs, follows } from '@/lib/scoresFeed'
+import { byState, dayRefetchMs, dayStaleMs, follows, gameKey } from '@/lib/scoresFeed'
 import { useTopGame } from '@/lib/topGame'
 import { HomePage } from './Home'
 
@@ -34,10 +34,10 @@ function useDay() {
   return [params.get('d') || todayYmd(), setDay] as const
 }
 
-/** The games to list: all but the one at the top of the page, followed teams' first. */
+/** The games to list, all but the one at the top of the page: followed teams' and the rest. */
 function useListed(league: LeagueId, games: Game[] | undefined) {
   const { favs } = useFavorites()
-  const { game: top } = useTopGame(league)
+  const top = useTopGame(league)
   const others = (games ?? []).filter((g) => g.id !== top?.id)
   const followed = (g: Game) => follows(g, g.home, favs) || follows(g, g.away, favs)
   return { following: others.filter(followed), rest: others.filter((g) => !followed(g)), onlyTop: !!games?.length && !others.length }
@@ -53,7 +53,7 @@ function DayScores({ league }: { league: LeagueId }) {
     refetchInterval: (query) => dayRefetchMs(day, today, query.state.data?.games),
   })
   const { following, rest, onlyTop } = useListed(league, q.data?.games.toSorted(byState))
-  const lists = withGames([{ title: dayDate(fromYmd(day)), games: [...following, ...rest] }])
+  const lists = withGames([{ title: 'Following', games: following, followed: true }, { title: dayDate(fromYmd(day)), games: rest }])
   return (
     <SportPage league={league} section="scores" control={<DayNav value={day} onChange={setDay} />}>
       <Results q={q} lists={lists} empty={onlyTop ? 'No other games.' : `No ${LEAGUES[league].name} games ${day === today ? 'today' : `on ${shortDate(day)}`}.`} />
@@ -65,7 +65,7 @@ function WeekScores({ league }: { league: LeagueId }) {
   const [choice, setChoice] = useWeekChoice()
   const q = useWeek(league, choice)
   const { following, rest, onlyTop } = useListed(league, q.data?.games)
-  const lists = withGames([{ title: 'Following', games: following.sort(byState), dated: true }, ...weekLists(rest, league)])
+  const lists = withGames([{ title: 'Following', games: following.sort(byState), dated: true, followed: true }, ...weekLists(rest, league)])
   return (
     <SportPage league={league} section="scores" control={<WeekNav league={league} {...choice} onChange={setChoice} />}>
       <Results q={q} lists={lists} empty={onlyTop ? 'No other games.' : 'No games this week.'} />

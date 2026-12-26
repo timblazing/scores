@@ -40,7 +40,7 @@ function Leader({ l, right, league }: { l: Any; right?: boolean; league: LeagueI
     <Link to={`/${league}/player/${a.id}`} className={clsx('flex min-w-0 items-end gap-3 hover:opacity-85', right && 'flex-row-reverse text-right')}>
       <Headshot src={headshot(league, a.id, 128)} className="h-16 w-[72px] max-sm:hidden" />
       <div className="min-w-0 pb-2.5">
-        <b className="display block text-section">{l.mainStat?.value ?? l.displayValue}</b>
+        <b className="display block text-figure">{l.mainStat?.value ?? l.displayValue}</b>
         <span className="block truncate font-semibold">{a.shortName ?? a.displayName}</span>
         <span className="block truncate text-small text-mute">{l.summary || l.displayValue}</span>
       </div>
@@ -62,9 +62,9 @@ export function TeamStats({ raw, game }: { raw: Any; game: Game }) {
   const stats = [...byLabel.values()].filter((s) => !/technical|flagrant|team turnovers/i.test(s.label))
   return (
     <section>
-      <div className="flex justify-between border-b-2 border-ink pb-3">
+      <div className="flex justify-between border-b border-line pb-2">
         {[game.away, game.home].map((side) => (
-          <h2 key={side.id} className="display text-section">
+          <h2 key={side.id} className="display text-row">
             {side.name}
           </h2>
         ))}

@@ -6,35 +6,33 @@ import { AppState, View } from 'react-native'
 import { Duel } from '@/components/Duel'
 import { GameLink, GameRow } from '@/components/GameRow'
 import { Page } from '@/components/Page'
-import { QUIET_SKY } from '@/components/Sky'
 import { Empty, ErrorState, Loading, Muted, Section, Sections, TextButton, usePullRefresh } from '@/components/ui'
 import { getScoreboard, getTeamSchedule, LEAGUE_TITLES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { addDays, todayYmd, ymd } from '@/lib/format'
-import { buildScoresFeed, dayRefetchMs, dayStaleMs, follows, topGame } from '@/lib/scoresFeed'
+import { buildScoresFeed, dayRefetchMs, dayStaleMs, gameKey, stickyTopGame } from '@/lib/scoresFeed'
 import { useSettings } from '@/lib/settings'
 import { gameSky } from '@/lib/sky'
 import { colors, sizes } from '@/theme'
 
-/** Games shown before "See more", besides those of followed teams. */
+/** Games shown before "See all". */
 const FIRST_GAMES = 4
 
-function LeagueGames({ title, games, followed }: { title: string; games: Game[]; followed: number }) {
+function LeagueGames({ title, games }: { title: string; games: Game[] }) {
   const [expanded, setExpanded] = useState(false)
-  const first = Math.max(FIRST_GAMES, followed)
-  const more = games.length > first
+  const more = games.length > FIRST_GAMES
   return (
     <Section
       title={title}
       note={
         more ? (
-          <TextButton onPress={() => setExpanded(!expanded)} expanded={expanded} label={`${expanded ? 'See less' : 'See more'} ${title} games`}>
-            {expanded ? 'See less' : 'See more'}
+          <TextButton onPress={() => setExpanded(!expanded)} expanded={expanded} label={`${expanded ? 'See less' : 'See all'} ${title} games`}>
+            {expanded ? 'See less' : 'See all'}
           </TextButton>
         ) : undefined
       }
     >
-      {(expanded ? games : games.slice(0, first)).map((g) => (
+      {(expanded ? games : games.slice(0, FIRST_GAMES)).map((g) => (
         <GameRow key={g.id} game={g} dated />
       ))}
     </Section>
@@ -71,7 +69,7 @@ function useScoreTaps(games: Game[]) {
   }, [key])
 }
 
-/** The top game, then a list for each sport with followed teams' games first. */
+/** A followed team's live game, the other teams you follow, then a list for each sport. */
 export default function ScoresScreen() {
   const { leagues } = useSettings()
   const { favs } = useFavorites()
@@ -99,34 +97,25 @@ export default function ScoresScreen() {
   })
   const queries = [...near, ...ahead, ...schedules]
   const refresh = usePullRefresh(() => Promise.all(queries.map((r) => r.refetch())))
-  const { following, groups, unscheduled } = buildScoresFeed(
+  const { following, groups } = buildScoresFeed(
     [...near, ...ahead].flatMap((r) => r.data?.games ?? []),
     schedules.flatMap((r) => r.data?.games ?? []),
     favs, leagues, today,
   )
   useScoreTaps(following)
 
-  const all = [...following, ...groups.flatMap((g) => g.games)]
-  // Until the week ahead loads, a finished game would hold the top spot for a moment.
-  const settled = nearSettled && schedules.every((r) => !r.isPending) && (all.some((g) => g.state !== 'post') || ahead.every((r) => !r.isPending))
-  const top = settled ? topGame(all, favs, today) : undefined
-  const lists = feedLeagues
-    .map((league) => {
-      const games = [...following.filter((g) => g.league === league), ...(groups.find((g) => g.league === league)?.games ?? [])]
-      const rest = [...new Map(games.map((g) => [g.id, g])).values()].filter((g) => g.league !== top?.league || g.id !== top.id)
-      const isFollowed = (g: Game) => follows(g, g.away, favs) || follows(g, g.home, favs)
-      const mine = rest.filter(isFollowed)
-      return { league, games: [...mine, ...rest.filter((g) => !isFollowed(g))], followed: mine.length }
-    })
-    .filter((l) => l.games.length)
-    // The sport whose games come soonest leads, as in the feed.
-    .sort((a, b) => order(groups, a.league) - order(groups, b.league))
+  // Following and the scoreboard need the teams' schedules and today's games; the rest of the week fills in later.
+  const loaded = nearSettled && schedules.every((r) => !r.isPending)
+  const top = loaded ? stickyTopGame('home', following, favs) : undefined
+  const mine = following.filter((g) => g !== top)
+  const empty = !following.length && !groups.length
+  const settled = loaded && (!empty || ahead.every((r) => !r.isPending))
 
   const failed = queries.filter((r) => r.isError)
   const retry = () => failed.forEach((r) => r.refetch())
 
   return (
-    <Page sky={top ? gameSky(top, favs) : QUIET_SKY} refreshControl={refresh}>
+    <Page sky={top ? gameSky(top, favs) : undefined} refreshControl={refresh}>
       <Stack.Screen options={{ headerShown: false }} />
       {top ? (
         <GameLink game={top}>
@@ -136,18 +125,24 @@ export default function ScoresScreen() {
       <View style={{ height: top ? 26 : 0 }} />
       {settled ? (
         <Sections>
-          {lists.map((l) => (
-            <LeagueGames key={l.league} title={LEAGUE_TITLES[l.league]} games={l.games} followed={l.followed} />
+          {mine.length ? (
+            <Section title="Following">
+              {mine.map((g) => (
+                <GameRow key={gameKey(g)} game={g} dated star={false} />
+              ))}
+            </Section>
+          ) : null}
+          {groups.map((g) => (
+            <LeagueGames key={g.league} title={LEAGUE_TITLES[g.league]} games={g.games} />
           ))}
         </Sections>
       ) : (
         <Loading />
       )}
-      {settled && !top ? failed.length ? <ErrorState error={failed[0].error} retry={retry} /> : <Empty>No games this week.</Empty> : null}
+      {settled && empty ? failed.length ? <ErrorState error={failed[0].error} retry={retry} /> : <Empty>No games this week.</Empty> : null}
       <View style={{ marginTop: 24, gap: 12 }}>
-        {unscheduled.length > 0 && !schedules.some((r) => r.isPending || r.isError) ? <Muted size={sizes.small}>No game scheduled yet: {unscheduled.map((f) => f.name).join(', ')}.</Muted> : null}
-        {!favs.length && settled && top ? <Muted size={sizes.small}>Follow a team and its game takes the top spot.</Muted> : null}
-        {failed.length > 0 && top ? (
+        {!favs.length && settled && !empty ? <Muted size={sizes.small}>Follow a team to keep its games at the top.</Muted> : null}
+        {failed.length > 0 && !empty ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 }}>
             <Muted size={sizes.small}>Some games couldn’t load from ESPN.</Muted>
             <TextButton color={colors.ink} onPress={retry}>
@@ -158,9 +153,4 @@ export default function ScoresScreen() {
       </View>
     </Page>
   )
-}
-
-function order(groups: { league: LeagueId }[], league: LeagueId) {
-  const at = groups.findIndex((g) => g.league === league)
-  return at < 0 ? groups.length : at
 }

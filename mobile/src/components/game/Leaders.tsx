@@ -44,7 +44,7 @@ function Leader({ l, right, league }: { l: Any; right?: boolean; league: LeagueI
       <Link href={`/player/${league}/${a.id}`} asChild>
         <Pressable>
           <View style={{ alignItems: right ? 'flex-end' : 'flex-start', gap: 2 }}>
-            <Display size={sizes.section}>{l.mainStat?.value ?? l.displayValue}</Display>
+            <Display size={sizes.figure}>{l.mainStat?.value ?? l.displayValue}</Display>
             <Text strong numberOfLines={1}>
               {a.shortName ?? a.displayName}
             </Text>

@@ -3,21 +3,33 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { hasLost, hasPossession, type Game, type Side } from '@/lib/espn'
 import { topStatus } from '@/lib/gameText'
-import { gameHref, Rank } from './GameRow'
+import { gameHref, Live, Rank } from './GameRow'
 import { Logo, Possession } from './ui'
 
-/** The game at the top of a page. On its own page the teams link to theirs; elsewhere it opens the game. */
+/** Scores beside the logos with the names under them on phones; one line on desktop. */
+const layout = clsx(
+  'grid grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-x-3 [grid-template-areas:"al_as_st_st_hs_hl"_"an_an_an_hn_hn_hn"_"ln_ln_ln_ln_ln_ln"] max-[359px]:gap-x-1.5',
+  'lg:grid-cols-[auto_minmax(0,1fr)_auto_190px_auto_minmax(0,1fr)_auto] lg:gap-x-4 lg:[grid-template-areas:"al_an_as_st_hs_hn_hl"] xl:grid-cols-[auto_minmax(0,1fr)_auto_230px_auto_minmax(0,1fr)_auto] xl:gap-x-5',
+)
+
+/** The scoreboard: the game at the top of a page. On its own page the teams link to theirs; elsewhere it opens the game. */
 export function Duel({ game, own }: { game: Game; own?: boolean }) {
-  const { status, meta } = topStatus(game, own)
-  const layout = 'grid grid-cols-2 items-start gap-y-3 lg:grid-cols-[minmax(0,1fr)_230px_minmax(0,1fr)] lg:items-center xl:grid-cols-[minmax(0,1fr)_270px_minmax(0,1fr)]'
+  const { status, detail, channel } = topStatus(game, own)
+  const live = game.state === 'in'
   const content = (
     <>
-      <TopTeam side={game.away} game={game} own={own} />
-      <div className="order-last col-span-2 flex items-baseline justify-center gap-2.5 text-center lg:order-none lg:col-span-1 lg:block">
-        <div className="display shrink-0 text-clock">{status}</div>
-        {meta && <div className="text-mute">{meta}</div>}
+      <Team side={game.away} game={game} own={own} />
+      <div className="text-center text-clock [grid-area:st]">
+        {live ? <Live>{status}</Live> : <div className="display">{status}</div>}
+        <div className="mt-2 text-body text-mute max-lg:hidden">{live ? (detail ?? channel) : [detail, channel].filter(Boolean).join(', ')}</div>
       </div>
-      <TopTeam side={game.home} game={game} own={own} home />
+      <Team side={game.home} game={game} own={own} home />
+      {(detail || channel) && (
+        <div className="mt-3.5 flex justify-between gap-4 border-t border-line pt-3 [grid-area:ln] lg:hidden">
+          <span className="font-semibold">{detail}</span>
+          <span className="text-mute">{channel}</span>
+        </div>
+      )}
     </>
   )
   return own ? (
@@ -29,48 +41,63 @@ export function Duel({ game, own }: { game: Game; own?: boolean }) {
   )
 }
 
-function TopTeam({ side, game, own, home }: { side: Side; game: Game; own?: boolean; home?: boolean }) {
+function Team({ side, game, own, home }: { side: Side; game: Game; own?: boolean; home?: boolean }) {
   const dim = hasLost(game, side) && 'opacity-50'
-  const team = (children: ReactNode, className: string) =>
+  const scored = game.state !== 'pre' && side.score != null
+  // An NBA score needs the room a bigger logo would take on a phone.
+  const small = [game.away, game.home].some((s) => (s.score?.length ?? 0) > 2)
+  const timeouts = game.situation?.timeouts?.[home ? 'home' : 'away']
+  const name = (children: ReactNode) =>
     own ? (
-      <Link to={`/${game.league}/team/${side.id}`} className={clsx(className, 'hover:opacity-85')}>
+      <Link to={`/${game.league}/team/${side.id}`} className="hover:opacity-85">
         {children}
       </Link>
     ) : (
-      <span className={className}>{children}</span>
+      children
     )
   return (
-    <div className={clsx('flex min-w-0 flex-col items-center gap-[5px] text-center lg:gap-4 xl:gap-5', home ? 'lg:flex-row-reverse lg:text-right' : 'lg:flex-row lg:text-left')}>
-      <Logo src={side.logo} size={92} className="size-[76px] xl:size-[92px]" />
-      <div className="max-w-full min-w-0">
-        {team(
-          <>
-            <Rank side={side} />
-            <span className="display truncate text-name">{side.name}</span>
-          </>,
-          clsx('flex min-w-0 items-baseline gap-1.5 max-lg:justify-center', home && 'lg:justify-end', dim),
-        )}
-        {side.record && <div className="text-mute max-lg:hidden">{side.record}</div>}
-      </div>
-      {game.state !== 'pre' && (
-        <b className={clsx('display relative text-score', home ? 'lg:mr-auto' : 'lg:ml-auto', dim)}>
-          {side.score}
-          {hasPossession(game, side) && (
-            <Possession point={home ? 'right' : 'left'} className={clsx('absolute top-1/2 h-3 w-[9px] -translate-y-1/2', home ? 'right-full mr-2.5' : 'left-full ml-2.5')} />
+    <>
+      <Logo src={side.logo} size={84} className={clsx('lg:size-[76px] xl:size-[84px]', small ? 'size-11 max-[359px]:size-10' : 'size-14 max-[359px]:size-11', home ? '[grid-area:hl]' : '[grid-area:al]')} />
+      {scored && <b className={clsx('display', small ? 'text-title' : 'text-score max-[359px]:text-title', home ? '[grid-area:hs]' : '[grid-area:as]', dim)}>{side.score}</b>}
+      <div className={clsx('min-w-0 max-lg:mt-2.5 max-lg:self-start', home ? 'text-right [grid-area:hn]' : '[grid-area:an]')}>
+        <div className={clsx('flex items-center gap-2', home && 'flex-row-reverse', dim)}>
+          {name(
+            <span className="display block text-name">
+              {side.rank && (
+                <>
+                  <Rank side={side} />{' '}
+                </>
+              )}
+              {side.name}
+            </span>,
           )}
-        </b>
-      )}
-    </div>
+          {hasPossession(game, side) && <Possession point={home ? 'right' : 'left'} className="h-[9px] w-[7px] lg:h-3.5 lg:w-[11px]" />}
+        </div>
+        <div className={clsx('mt-1 flex items-center gap-2.5 text-small text-mute lg:mt-1.5 lg:text-body', home && 'flex-row-reverse')}>
+          {side.record && <span>{side.record}</span>}
+          {timeouts != null && game.state === 'in' && game.period <= 4 && <Timeouts left={timeouts} />}
+        </div>
+      </div>
+    </>
   )
 }
 
+/** Three marks, white for each timeout a football team still has. */
+const Timeouts = ({ left }: { left: number }) => (
+  <span role="img" aria-label={`${left} timeouts left`} className="flex gap-[3px]">
+    {[1, 2, 3].map((n) => (
+      <span key={n} className={clsx('h-[3px] w-3', n <= left ? 'bg-ink' : 'bg-quiet')} />
+    ))}
+  </span>
+)
+
 /** The space a game takes while it loads. */
 export const DuelLoading = () => (
-  <div aria-busy="true" aria-label="Loading" className="flex h-[211px] items-start justify-between lg:h-[92px]">
+  <div aria-busy="true" aria-label="Loading" className="flex h-[152px] items-start justify-between lg:h-[84px]">
     {[0, 1].map((i) => (
-      <div key={i} className="flex w-1/2 flex-col items-center gap-4 lg:w-auto lg:flex-row">
-        <div className="size-[76px] animate-pulse bg-line xl:size-[92px]" />
-        <div className="h-7 w-28 animate-pulse bg-line" />
+      <div key={i} className={clsx('flex flex-col gap-3 lg:flex-row lg:items-center', i && 'items-end lg:flex-row-reverse')}>
+        <div className="size-14 animate-pulse bg-line lg:size-[76px] xl:size-[84px]" />
+        <div className="h-5 w-28 animate-pulse bg-line" />
       </div>
     ))}
   </div>

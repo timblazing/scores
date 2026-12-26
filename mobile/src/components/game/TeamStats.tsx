@@ -87,9 +87,9 @@ export function TeamStats({ raw, game }: { raw: Any; game: Game }) {
     : ts.all.filter((s) => !/technical|flagrant|team turnovers/i.test(s.label)).map((s): StatRow => ({ key: s.name, label: s.label, a: s.displayValue, h: ts.home(s.name) ?? '–' }))
   return (
     <View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 12, borderBottomWidth: 2, borderBottomColor: colors.ink }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
         {[game.away, game.home].map((side) => (
-          <Display key={side.id} accessibilityRole="header" size={sizes.section}>
+          <Display key={side.id} accessibilityRole="header">
             {side.name}
           </Display>
         ))}

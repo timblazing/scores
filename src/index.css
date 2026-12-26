@@ -52,10 +52,10 @@
   --text-period: 18px;
   --text-row: 22px;
   --text-points: 24px;
-  --text-section: 28px;
+  --text-figure: 28px;
   /* Phone sizes; the larger desktop ones are set below. */
-  --text-clock: 28px;
-  --text-name: 28px;
+  --text-clock: 22px;
+  --text-name: 22px;
   --text-stat: 34px;
   --text-title: 46px;
   --text-score: 54px;
@@ -68,8 +68,8 @@
 @layer theme {
   @media (min-width: 1024px) {
     :root {
-      --text-clock: 36px;
-      --text-name: 42px;
+      --text-clock: 30px;
+      --text-name: 32px;
       --text-stat: 42px;
       --text-title: 62px;
       --text-score: 62px;
@@ -78,6 +78,7 @@
   }
   @media (min-width: 1280px) {
     :root {
+      --text-name: 42px;
       --spacing-gutter: 80px;
     }
   }

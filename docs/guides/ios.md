@@ -4,7 +4,7 @@ The native app in `mobile/`: how to develop, test and ship it. Release rules: [R
 
 ## Develop
 
-Expo SDK 58, Expo Router native tabs (Scores, Fantasy, Picks, Search, Settings), SwiftUI controls from `@expo/ui`. Scores is one page: the top game under its sky, then today's and upcoming games for the leagues you follow, four per league until you tap See more. All five labeled tabs share one native Liquid Glass bar, and Picks shows Tim’s active tickets and settled history; the first launch shows onboarding (leagues, teams to follow, Sleeper username). `mobile/ios/` is generated (Continuous Native Generation) and ignored by Git; configure native settings in `mobile/app.json`.
+Expo SDK 58, Expo Router native tabs (Scores, Fantasy, Picks, Search, Settings), SwiftUI controls from `@expo/ui`. Scores is one page: a followed team's live game under its sky (nothing when none is live), then Following with one game per team, then today's and upcoming games for each league, four per league until you tap See all. All five labeled tabs share one native Liquid Glass bar, and Picks shows Tim’s active tickets and settled history; the first launch shows onboarding (leagues, teams to follow, Sleeper username). `mobile/ios/` is generated (Continuous Native Generation) and ignored by Git; configure native settings in `mobile/app.json`.
 
 ```sh
 cd mobile

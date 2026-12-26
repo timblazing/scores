@@ -1,64 +1,92 @@
 import { Link } from 'expo-router'
-import { Pressable, View } from 'react-native'
+import type { ReactNode } from 'react'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 import { hasLost, hasPossession, type Game, type Side } from '@/lib/espn'
 import { topStatus } from '@/lib/gameText'
-import { sizes } from '@/theme'
-import { Rank } from './GameRow'
-import { Display, Logo, Muted, Possession } from './ui'
+import { colors, sizes } from '@/theme'
+import { Live, Rank } from './GameRow'
+import { Display, Logo, Muted, Possession, Text } from './ui'
 
-/** The game at the top of a page. On its own page the teams link to theirs; elsewhere the page makes it a link to the game. */
+/** The scoreboard: the game at the top of a page. On its own page the teams link to theirs; elsewhere the page makes it a link to the game. */
 export function Duel({ game, own }: { game: Game; own?: boolean }) {
-  const { status, meta } = topStatus(game, own)
-  return (
-    <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row' }}>
-        <TopTeam side={game.away} game={game} own={own} />
-        <TopTeam side={game.home} game={game} own={own} home />
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', gap: 10 }}>
-        <Display size={sizes.clock}>{status}</Display>
-        {meta ? (
-          <Muted numberOfLines={1} style={{ flexShrink: 1 }}>
-            {meta}
-          </Muted>
-        ) : null}
-      </View>
-    </View>
-  )
-}
-
-function TopTeam({ side, game, own, home }: { side: Side; game: Game; own?: boolean; home?: boolean }) {
-  const dim = { opacity: hasLost(game, side) ? 0.5 : 1 }
-  const team = (
-    <View style={{ alignItems: 'center', gap: 8 }}>
-      <Logo src={side.logo} size={76} />
-      <View style={[{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }, dim]}>
-        <Rank side={side} />
-        <Display numberOfLines={1} size={sizes.name} style={{ flexShrink: 1 }}>
-          {side.name}
+  const { width } = useWindowDimensions()
+  const { status, detail, channel } = topStatus(game, own)
+  // An NBA score needs the room a bigger logo would take.
+  const narrow = width < 360
+  const small = narrow || [game.away, game.home].some((s) => (s.score?.length ?? 0) > 2)
+  const score = (side: Side, home?: boolean) => (
+    <View style={{ flexDirection: home ? 'row-reverse' : 'row', alignItems: 'center', gap: narrow ? 6 : small ? 9 : 14 }}>
+      <Logo src={side.logo} size={narrow ? 36 : small ? 44 : 56} />
+      {game.state !== 'pre' && side.score != null ? (
+        <Display size={small ? sizes.title : sizes.score} style={{ opacity: hasLost(game, side) ? 0.5 : 1 }}>
+          {side.score}
         </Display>
-      </View>
+      ) : null}
     </View>
   )
-  const ball = hasPossession(game, side) ? <Possession point={home ? 'right' : 'left'} height={12} /> : null
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4, gap: 5 }}>
-      {own ? (
-        <Link href={`/team/${game.league}/${side.id}`} asChild>
-          <Pressable>{team}</Pressable>
-        </Link>
-      ) : (
-        team
-      )}
-      {game.state !== 'pre' ? (
-        <View style={dim}>
-          <Display size={sizes.score}>{side.score}</Display>
-          <View style={[{ position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' }, home ? { right: '100%', marginRight: 10 } : { left: '100%', marginLeft: 10 }]}>{ball}</View>
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+        {score(game.away)}
+        <View style={{ flexShrink: 1 }}>{game.state === 'in' ? <Live size={sizes.clock}>{status}</Live> : <Display size={sizes.clock}>{status}</Display>}</View>
+        {score(game.home, true)}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, marginTop: 10 }}>
+        <TeamName side={game.away} game={game} own={own} />
+        <TeamName side={game.home} game={game} own={own} home />
+      </View>
+      {detail || channel ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
+          <Text strong>{detail}</Text>
+          <Muted numberOfLines={1} style={{ flexShrink: 1 }}>
+            {channel}
+          </Muted>
         </View>
       ) : null}
     </View>
   )
 }
+
+function TeamName({ side, game, own, home }: { side: Side; game: Game; own?: boolean; home?: boolean }) {
+  const row = home ? 'row-reverse' : 'row'
+  const timeouts = game.situation?.timeouts?.[home ? 'home' : 'away']
+  const link = (children: ReactNode) =>
+    own ? (
+      <Link href={`/team/${game.league}/${side.id}`} asChild>
+        <Pressable hitSlop={8} style={{ flexShrink: 1 }}>
+          {children}
+        </Pressable>
+      </Link>
+    ) : (
+      children
+    )
+  return (
+    <View style={{ flexShrink: 1, gap: 5 }}>
+      <View style={{ flexDirection: row, alignItems: 'center', gap: 7 }}>
+        {link(
+          <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'baseline', gap: 6, opacity: hasLost(game, side) ? 0.5 : 1 }}>
+            <Rank side={side} />
+            <Display style={{ flexShrink: 1, textAlign: home ? 'right' : 'left' }}>{side.name}</Display>
+          </View>,
+        )}
+        {hasPossession(game, side) ? <Possession point={home ? 'right' : 'left'} height={9} /> : null}
+      </View>
+      <View style={{ flexDirection: row, alignItems: 'center', gap: 9 }}>
+        {side.record ? <Muted size={sizes.small}>{side.record}</Muted> : null}
+        {timeouts != null && game.state === 'in' && game.period <= 4 ? <Timeouts left={timeouts} /> : null}
+      </View>
+    </View>
+  )
+}
+
+/** Three marks, white for each timeout a football team still has. */
+const Timeouts = ({ left }: { left: number }) => (
+  <View accessible accessibilityLabel={`${left} timeouts left`} style={{ flexDirection: 'row', gap: 3 }}>
+    {[1, 2, 3].map((n) => (
+      <View key={n} style={{ width: 12, height: 3, backgroundColor: n <= left ? colors.ink : colors.quiet }} />
+    ))}
+  </View>
+)
 
 /** The score in the bar of a game page, once the big one has scrolled away. */
 export function SmallDuel({ game }: { game: Game }) {
@@ -72,9 +100,7 @@ export function SmallDuel({ game }: { game: Game }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       {side(game.away)}
-      <Muted size={sizes.small} style={{ marginHorizontal: 4 }}>
-        {status}
-      </Muted>
+      <View style={{ marginHorizontal: 4 }}>{game.state === 'in' ? <Live>{status}</Live> : <Muted size={sizes.small}>{status}</Muted>}</View>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>{side(game.home)}</View>
     </View>
   )

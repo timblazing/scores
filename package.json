@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
-    "test": "node tests/scoresFeed.cjs && node tests/playerOverview.cjs && node tests/picks.cjs && node tests/fantasy.cjs && node tests/football.cjs && node tests/sky.cjs && node tests/dither.cjs",
+    "test": "node tests/scoresFeed.cjs && node tests/gameText.cjs && node tests/playerOverview.cjs && node tests/picks.cjs && node tests/fantasy.cjs && node tests/football.cjs && node tests/sky.cjs && node tests/dither.cjs",
     "preview": "vite preview",
     "deploy": "tsc -b && cf deploy"
   },

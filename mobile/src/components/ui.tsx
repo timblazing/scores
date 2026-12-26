@@ -57,13 +57,13 @@ export function Avatar({ src, size = 26 }: { src?: string; size?: number }) {
   return <Image source={src} style={{ width: size, height: size }} contentFit="cover" cachePolicy="memory-disk" recyclingKey={src} />
 }
 
-/** Starts every section: a title over a 2px white rule, with an optional note on the right. */
+/** Starts every section: a small grey title over a hairline, with an optional note on the right. */
 export function Heading({ title, note }: { title: string; note?: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, paddingBottom: 12, borderBottomWidth: 2, borderBottomColor: colors.ink }}>
-      <Display accessibilityRole="header" size={sizes.section} style={{ flexShrink: 1 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+      <Text strong accessibilityRole="header" color={colors.mute} style={{ flexShrink: 1 }}>
         {title}
-      </Display>
+      </Text>
       {typeof note === 'string' ? (
         <Muted size={sizes.small} numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
           {note}
@@ -88,9 +88,9 @@ export function Section({ title, note, children }: { title: string; note?: React
 export const Sections = ({ children }: { children: ReactNode }) => <View style={{ gap: SECTION_GAP }}>{children}</View>
 
 /** The rule over a list that has no heading of its own. */
-export const Rule = () => <View style={{ height: 2, backgroundColor: colors.ink }} />
+export const Rule = () => <View style={{ height: 1, backgroundColor: colors.line }} />
 
-/** Quiet text that does something: "Unfollow", "Clear", "See more". */
+/** Quiet text that does something: "Unfollow", "Clear", "See all". */
 export function TextButton({ children, onPress, label, color = colors.mute, expanded }: { children: string; onPress: () => void; label?: string; color?: string; expanded?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} hitSlop={14} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
@@ -130,7 +130,7 @@ export function Loading() {
 
 export function ErrorState({ error, retry, from = 'ESPN' }: { error: unknown; retry: () => void; from?: string }) {
   return (
-    <View style={{ borderTopWidth: 2, borderTopColor: colors.ink, paddingVertical: 20 }}>
+    <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 20 }}>
       <Text strong>Couldn’t load this from {from}.</Text>
       <Muted size={sizes.small} style={{ marginTop: 2, marginBottom: 16 }}>
         {error instanceof Error ? error.message : 'Check your connection and try again.'}
@@ -172,7 +172,7 @@ export function HeaderMenu<T extends string>({ value, onChange, options }: { val
         label={
           <HStack spacing={8} modifiers={[padding({ vertical: 4 })]}>
             {/* SwiftUI finds a font by the name inside its file. */}
-            <SUIText modifiers={[font({ family: 'SofiaSansExtraCondensed-Black', size: sizes.section })]}>{(current?.short ?? current?.label ?? '').toUpperCase()}</SUIText>
+            <SUIText modifiers={[font({ family: 'SofiaSansExtraCondensed-Black', size: sizes.figure })]}>{(current?.short ?? current?.label ?? '').toUpperCase()}</SUIText>
             <SUIImage systemName="chevron.down" size={13} color={colors.ink} />
           </HStack>
         }

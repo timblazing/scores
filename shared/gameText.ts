@@ -1,8 +1,17 @@
 import type { Game } from './espn'
-import { addDays, clockTime, dayDate, fromYmd, todayYmd, ymd } from './format'
+import { addDays, dayDate, fromYmd, time, todayYmd, ymd } from './format'
 
-/** Live: "6:50 - 2nd" split in two. "Halftime" and "End of 1st" have no clock, so they stand alone. */
-const liveParts = (g: Game) => g.shortDetail.split(' - ') as [string, string?]
+/** What the white block of a live game says: "1st 4:21", "Half", "End 1st", "OT 2:05" or "Delay". */
+export function liveStatus(g: Game) {
+  const text = g.shortDetail
+  if (/delay/i.test(text)) return 'Delay'
+  if (/suspended/i.test(text)) return 'Paused'
+  if (/half\s?time/i.test(text)) return 'Half'
+  const [clock, period] = text.split(' - ')
+  // College overtime has no clock.
+  if (period) return /^0?0:00$/.test(clock) && /OT/i.test(period) ? period : `${period} ${clock}`
+  return text.replace(/^end of (the )?/i, 'End ')
+}
 
 /** A game's first listed channel. */
 const channel = (g: Game) => g.broadcast?.split(',')[0]
@@ -12,42 +21,43 @@ const offSchedule = (g: Game) => /postponed|cancell?ed|delayed|suspended/i.test(
 /** Start time before a game, or why there isn't one. */
 function startTime(g: Game) {
   if (offSchedule(g)) return g.shortDetail
-  return g.timeTBD ? 'TBD' : clockTime(g.date)
+  return g.timeTBD ? 'TBD' : time(g.date)
 }
 
 /** "Mon", or "Mon, Jan 4" once a weekday alone would be unclear. */
 function dayName(g: Game, long?: boolean) {
   const date = new Date(g.date)
-  if (ymd(date) === todayYmd()) return 'Today'
-  return long || ymd(date) > ymd(addDays(fromYmd(todayYmd()), 6)) ? dayDate(date) : date.toLocaleDateString(undefined, { weekday: 'short' })
+  const today = fromYmd(todayYmd())
+  if (ymd(date) === ymd(today)) return 'Today'
+  if (ymd(date) === ymd(addDays(today, 1))) return 'Tomorrow'
+  return long || ymd(date) > ymd(addDays(today, 6)) ? dayDate(date) : date.toLocaleDateString(undefined, { weekday: 'short' })
 }
 
-const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(', ')
+export interface RowStatus {
+  status: string
+  meta?: string
+  /** How the status looks: a white block, white text, or grey for a game still to come. */
+  look: 'live' | 'plain' | 'quiet'
+}
 
 /**
- * What a list says about a game: the clock, start time or "Final", then the quarter or channel.
- * `dated` puts the day before a start time that isn't today's.
+ * What a list says about a game: live clock, start time or "Final", with the channel under it.
+ * `dated` puts the day over a start time that isn't today's.
  */
-export function rowStatus(g: Game, dated?: boolean): { status: string; meta?: string } {
-  if (g.state === 'in') {
-    const [clock, period] = liveParts(g)
-    return { status: clock, meta: period ?? channel(g) }
-  }
-  if (g.state === 'post') return { status: g.shortDetail, meta: channel(g) }
+export function rowStatus(g: Game, dated?: boolean): RowStatus {
+  if (g.state === 'in') return { status: liveStatus(g), meta: channel(g), look: 'live' }
+  if (g.state === 'post') return { status: g.shortDetail, meta: channel(g), look: 'plain' }
+  if (offSchedule(g)) return { status: startTime(g), meta: channel(g), look: 'plain' }
   const day = dayName(g)
-  if (!dated || day === 'Today' || offSchedule(g)) return { status: startTime(g), meta: channel(g) }
-  // "Mon, Jan 4" and a time don't fit on one line.
-  return day.includes(',') ? { status: day.split(', ')[1], meta: startTime(g) } : { status: `${day} ${startTime(g)}`, meta: channel(g) }
+  if (!dated || day === 'Today') return { status: startTime(g), meta: channel(g), look: 'quiet' }
+  return { status: day, meta: startTime(g), look: 'quiet' }
 }
 
-/** What the top of a page says about its game. */
-export function topStatus(g: Game, long?: boolean): { status: string; meta?: string } {
-  if (g.state === 'in') {
-    const [clock, period] = liveParts(g)
-    return { status: clock, meta: joined(period, downAndSpot(g)) || channel(g) }
-  }
-  if (g.state === 'post') return { status: g.shortDetail, meta: joined(dayName(g, true), channel(g)) }
-  return { status: startTime(g), meta: joined(dayName(g, long), channel(g)) }
+/** What the scoreboard says about its game: the status, then the down or the day, and the channel. */
+export function topStatus(g: Game, long?: boolean): { status: string; detail?: string; channel?: string } {
+  if (g.state === 'in') return { status: liveStatus(g), detail: downAndSpot(g), channel: channel(g) }
+  if (g.state === 'post') return { status: g.shortDetail, detail: dayName(g, true), channel: channel(g) }
+  return { status: startTime(g), detail: dayName(g, long), channel: channel(g) }
 }
 
 function downAndSpot(g: Game) {

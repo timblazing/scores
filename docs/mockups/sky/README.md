@@ -12,4 +12,4 @@ Every screen in the Sky design system ([rules](../../../DESIGN.md), [build issue
 | `shoot.sh <folder> [ids]` | Screenshots; `SCALE=2` for the size used in `shots/` |
 | `shots/` | A picture of each screen |
 
-Real: teams, schedules, standings, leaders, player stats, and Texas Tech at Miami, frozen with 14 seconds left. Invented: the fantasy league and its numbers, the picks, the betting lines, and which teams are followed.
+Real: teams, schedules, standings, leaders, player stats, and Texas Tech at Miami, frozen with 14 seconds left. Invented: the fantasy league and its numbers, the picks, the betting lines, and which teams are followed (Texas Tech, the Spurs and the Lions).

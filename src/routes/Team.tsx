@@ -8,7 +8,7 @@ import { PageTop } from '@/components/PageTop'
 import { buttonStyle, Empty, ErrorState, Heading, Headshot, injuryTone, Loading, Logo, PageTitle, PersonText, personRow, Section, Stats, Story, TabBar, Tabs, useFollow } from '@/components/ui'
 import { getNews, getRoster, getTeamSchedule, hasLost, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
 import type { Favorite } from '@/lib/favorites'
-import { clockTime, shortDate, ymd } from '@/lib/format'
+import { time, shortDate, ymd } from '@/lib/format'
 import { QUIET_SKY } from '@/lib/skies'
 import { useIsDesktop } from '@/lib/useMedia'
 import { teamsSky } from '../../shared/teamSky'
@@ -84,7 +84,7 @@ function Team({ league, id }: { league: LeagueId; id: string }) {
           <Section title="Schedule">{schedule}</Section>
           <div className="min-w-0">
             <div className="mb-8 empty:hidden">{margins}</div>
-            <div className="border-b-2 border-ink pb-1">{tabs}</div>
+            <div className="border-b border-line pb-1">{tabs}</div>
             {panel}
           </div>
         </div>
@@ -94,10 +94,10 @@ function Team({ league, id }: { league: LeagueId; id: string }) {
           {tab === 'schedule' && (
             <>
               {margins}
-              <div className="mt-3.5 border-t-2 border-ink">{schedule}</div>
+              <div className="mt-3.5 border-t border-line">{schedule}</div>
             </>
           )}
-          {tab !== 'schedule' && <div className="border-t-2 border-ink">{panel}</div>}
+          {tab !== 'schedule' && <div className="border-t border-line">{panel}</div>}
         </>
       )}
     </>
@@ -198,7 +198,7 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
   const scored = us.score != null && opp.score != null
   const tied = us.score === opp.score
   return (
-    <Link to={gameHref(g)} className="grid h-11 grid-cols-[52px_26px_minmax(0,1fr)_20px_66px] items-center gap-3 border-b border-line hover:border-ink">
+    <Link to={gameHref(g)} className="grid h-11 grid-cols-[52px_26px_minmax(0,1fr)_16px_74px] items-center gap-3 border-b border-line hover:border-ink">
       <span className={clsx('text-small', live ? 'font-semibold' : 'text-mute')}>{live ? 'Now' : shortDate(ymd(new Date(g.date)))}</span>
       <Logo src={opp.logo} size={26} />
       <span className="display truncate text-row">
@@ -206,8 +206,8 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
         {opp.name}
       </span>
       <b className={clsx('display text-right text-row', !tied && (won ? 'text-good' : 'text-bad'))}>{g.state === 'post' && scored && (tied ? 'T' : won ? 'W' : 'L')}</b>
-      <b className="display text-right text-row whitespace-nowrap">
-        {g.state === 'pre' ? (g.timeTBD ? 'TBD' : clockTime(g.date)) : scored ? `${us.score}–${opp.score}` : <span className="font-text text-small font-medium normal-case text-mute">{g.shortDetail}</span>}
+      <b className={clsx('display text-right text-row whitespace-nowrap', g.state === 'pre' && 'text-mute')}>
+        {g.state === 'pre' ? (g.timeTBD ? 'TBD' : time(g.date)) : scored ? `${us.score}–${opp.score}` : <span className="font-text text-small font-medium normal-case text-mute">{g.shortDetail}</span>}
       </b>
     </Link>
   )

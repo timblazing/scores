@@ -14,6 +14,7 @@ export const BAR = 44
 /** From the status bar to a page's first line. */
 const TOP = 78
 const TOP_WITH_BAR = 116
+const TOP_WITHOUT_SKY = 16
 
 /** The tab bar floats over the page, so every page ends above it. */
 const TAB_BAR = 96
@@ -27,29 +28,31 @@ type ScrollProps = Pick<ComponentProps<typeof Animated.ScrollView>, 'refreshCont
 /**
  * A page under its sky. The sky scrolls away with the page, then a dark veil keeps the status bar (and the
  * `bar` buttons) readable over what passes behind. `title` shows in the bar once the page's own top is gone; `lead` is always there.
+ * Without a sky the page starts right under the status bar.
  */
-export function Page({ sky, bar, title, lead, children, bottom = TAB_BAR, ...scroll }: ScrollProps & { sky: SkyColors; bar?: boolean; title?: ReactNode; lead?: ReactNode; children: ReactNode; bottom?: number }) {
+export function Page({ sky, bar, title, lead, children, bottom = TAB_BAR, ...scroll }: ScrollProps & { sky?: SkyColors; bar?: boolean; title?: ReactNode; lead?: ReactNode; children: ReactNode; bottom?: number }) {
   const insets = useSafeAreaInsets()
   const y = useSharedValue(0)
   const onScroll = useAnimatedScrollHandler((e) => y.set(e.contentOffset.y))
-  const start = bar ? TOP_WITH_BAR - BAR : TOP
-  const veil = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [start - VEIL_FADE, start], [0, 1], Extrapolation.CLAMP) }))
+  const top = bar ? TOP_WITH_BAR : sky ? TOP : TOP_WITHOUT_SKY
+  const start = bar ? TOP_WITH_BAR - BAR : top
+  const veil = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [Math.max(0, start - VEIL_FADE), start], [0, 1], Extrapolation.CLAMP) }))
   // The top of the page is a team's logo and score; this far down they are behind the veil.
   const heading = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [190, 220], [0, 1], Extrapolation.CLAMP) }))
   const height = insets.top + (bar ? BAR : 0)
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <SkyBeyond sky={sky} />
+      {sky ? <SkyBeyond sky={sky} /> : null}
       <Animated.ScrollView
         {...scroll}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, backgroundColor: colors.ground, paddingTop: insets.top + (bar ? TOP_WITH_BAR : TOP), paddingHorizontal: GUTTER, paddingBottom: insets.bottom + bottom }}
+        contentContainerStyle={{ flexGrow: 1, backgroundColor: colors.ground, paddingTop: insets.top + top, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + bottom }}
       >
-        <Sky sky={sky} back={bar} />
+        {sky ? <Sky sky={sky} back={bar} /> : null}
         {children}
       </Animated.ScrollView>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: height + VEIL_EDGE }, veil]}>

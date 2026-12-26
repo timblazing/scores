@@ -31,7 +31,7 @@ function PlayList({ raw, game }: { raw: Any; game: Game }) {
 
   return (
     <>
-      <div className="flex justify-between gap-6 border-b-2 border-ink pb-2">
+      <div className="flex justify-between gap-6 border-b border-line pb-2">
         <Tabs label="Period" className="min-w-0" value={period} onChange={setPeriod} options={periods.map((p) => ({ value: String(p), label: periodLabel(p) }))} />
         <Tabs
           label="Show"
@@ -71,7 +71,7 @@ function DriveList({ raw, game }: { raw: Any; game: Game }) {
   const [open, setOpen] = useState<string | null>(drives[0]?.id ?? null)
 
   return (
-    <ul className="border-t-2 border-ink">
+    <ul className="border-t border-line">
       {drives.map((d) => {
         const isOpen = open === d.id
         const last = d.plays?.at(-1)
