@@ -4,7 +4,7 @@ Choose the affected platforms from the changed code and the owner's request. Cha
 
 | Scope | Required delivery |
 | --- | --- |
-| Website only | Merge to `main`: CI's `deploy` job runs `pnpm run deploy` after the checks pass (needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repo secrets). Check the affected production route. To deploy by hand, run `pnpm run deploy` from an up-to-date `main`. `cloudflare.config.ts` runs the ESPN cache Worker only for `/api/*`; everything else is static assets with SPA fallback on scores.blasingame.dev. |
+| Website only | Merge to `main`: CI's `deploy` job runs `pnpm run deploy` after the checks pass (needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repo secrets). Check the affected production route. A merge that can't change the website (documents, tests or `mobile/` only) skips the deploy, as long as the last one succeeded; `.github/scripts/ci-scope.sh` decides, by comparing with the live commit. To deploy by hand, run `pnpm run deploy` from an up-to-date `main`. `cloudflare.config.ts` runs the ESPN cache Worker only for `/api/*`; everything else is static assets with SPA fallback on scores.blasingame.dev. |
 | iOS only | Native checks, bump the version, merge, publish to the SideStore source below. |
 | Both | Complete both deliveries. A website deployment does not update the installed Expo app. |
 
