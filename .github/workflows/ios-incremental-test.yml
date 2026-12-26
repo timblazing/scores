@@ -1,0 +1,55 @@
+# Throwaway: compares a repeat `archive` with a repeat `build`. Publishes nothing, uses no secrets.
+name: iOS incremental test
+on:
+  push:
+    branches: [test/ios-incremental]
+permissions:
+  contents: read
+jobs:
+  time:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [archive, build]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - working-directory: mobile
+        run: npm ci
+      - name: Time two releases, with a JS change between them
+        working-directory: mobile
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          out=$PWD/ios/build
+          round() {
+            local a=$SECONDS
+            npx expo prebuild -p ios >/dev/null
+            local b=$SECONDS
+            rm -rf "$out/Scores.xcarchive"
+            local common=(-workspace ios/Scores.xcworkspace -scheme Scores -configuration Release -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO)
+            if [[ $MODE == archive ]]; then
+              xcodebuild "${common[@]}" -archivePath "$out/Scores.xcarchive" archive > "log-$1.txt" 2>&1 || { tail -40 "log-$1.txt"; exit 1; }
+              app="$out/Scores.xcarchive/Products/Applications/Scores.app"
+            else
+              xcodebuild "${common[@]}" -derivedDataPath ios/build/dd build > "log-$1.txt" 2>&1 || { tail -40 "log-$1.txt"; exit 1; }
+              app=ios/build/dd/Build/Products/Release-iphoneos/Scores.app
+            fi
+            echo "RESULT $MODE $1: prebuild+pods $((b-a))s, xcodebuild $((SECONDS-b))s, compile steps $(grep -cE '^(CompileC|SwiftCompile|SwiftEmitModule) ' "log-$1.txt"), app $(du -sk "$app" | cut -f1)KB, binary $(stat -f%z "$app/Scores"), bundle $(shasum "$app/main.jsbundle" | cut -c1-12)"
+          }
+          round cold
+          echo "// changed" >> src/theme.ts
+          sed -i '' 's/Fantasy/Fantasyy/' src/app/_layout.tsx src/screens/FantasyScreen.tsx
+          round js-change
+          round no-change
+          ls -la "$app" "$app/Frameworks"
+          codesign -dv "$app" 2>&1 || true
+          nm "$app/Scores" | wc -l
+          grep -cE '^(PhaseScriptExecution)' log-js-change.txt
