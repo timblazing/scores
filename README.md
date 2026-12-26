@@ -36,14 +36,14 @@
 
 ## Getting started
 
-Requires Node.js 22+ and [pnpm](https://pnpm.io).
+Requires Node.js 22.18+ and [pnpm](https://pnpm.io).
 
 ```sh
 pnpm install
 pnpm dev      # http://localhost:5173
 pnpm build    # production build into .cloudflare/output
 pnpm typecheck
-pnpm test     # needs `npm ci` in mobile/ first
+pnpm test
 ```
 
 ## Project layout
