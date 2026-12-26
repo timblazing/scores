@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [archive, build]
+        mode: [archive-nopods, build-nopods, archive-ccache]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,35 +21,35 @@ jobs:
         with:
           node-version: 24
       - working-directory: mobile
-        run: npm ci
-      - name: Time two releases, with a JS change between them
+        run: npm ci --no-audit --no-fund
+      - if: matrix.mode == 'archive-ccache'
+        run: brew install ccache
+      - name: Time two releases, with a version bump and a JS change between them
         working-directory: mobile
         env:
           MODE: ${{ matrix.mode }}
         run: |
           set -euo pipefail
           out=$PWD/ios/build
+          if [[ $MODE == *ccache ]]; then export USE_CCACHE=1; fi
           round() {
             local a=$SECONDS
-            npx expo prebuild -p ios >/dev/null
-            local b=$SECONDS
+            if [[ $1 != cold && $MODE == *nopods ]]; then npx expo prebuild -p ios --no-install >/dev/null; else npx expo prebuild -p ios >/dev/null; fi
+            local b=$SECONDS log="log-$1.txt"
             rm -rf "$out/Scores.xcarchive"
             local common=(-workspace ios/Scores.xcworkspace -scheme Scores -configuration Release -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO)
-            if [[ $MODE == archive ]]; then
-              xcodebuild "${common[@]}" -archivePath "$out/Scores.xcarchive" archive > "log-$1.txt" 2>&1 || { tail -40 "log-$1.txt"; exit 1; }
+            if [[ $MODE == archive* ]]; then
+              xcodebuild "${common[@]}" -archivePath "$out/Scores.xcarchive" archive > "$log" 2>&1 || { tail -40 "$log"; exit 1; }
               app="$out/Scores.xcarchive/Products/Applications/Scores.app"
             else
-              xcodebuild "${common[@]}" -derivedDataPath ios/build/dd build > "log-$1.txt" 2>&1 || { tail -40 "log-$1.txt"; exit 1; }
-              app=ios/build/dd/Build/Products/Release-iphoneos/Scores.app
+              xcodebuild "${common[@]}" -derivedDataPath dd build > "$log" 2>&1 || { tail -40 "$log"; exit 1; }
+              app=dd/Build/Products/Release-iphoneos/Scores.app
             fi
-            echo "RESULT $MODE $1: prebuild+pods $((b-a))s, xcodebuild $((SECONDS-b))s, compile steps $(grep -cE '^(CompileC|SwiftCompile|SwiftEmitModule) ' "log-$1.txt"), app $(du -sk "$app" | cut -f1)KB, binary $(stat -f%z "$app/Scores"), bundle $(shasum "$app/main.jsbundle" | cut -c1-12)"
+            echo "RESULT $MODE $1: prebuild $((b-a))s, xcodebuild $((SECONDS-b))s, C $(grep -c '^CompileC ' "$log" || true), Swift $(grep -cE '^Swift(Compile|EmitModule) ' "$log" || true), version $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist"), app $(du -sk "$app" | cut -f1)KB, binary $(stat -f%z "$app/Scores"), bundle $(shasum "$app/main.jsbundle" | cut -c1-12)"
+            if [[ $MODE == *ccache ]]; then ccache -s | head -8; fi
           }
           round cold
-          echo "// changed" >> src/theme.ts
-          sed -i '' 's/Fantasy/Fantasyy/' src/app/_layout.tsx src/screens/FantasyScreen.tsx
-          round js-change
-          round no-change
-          ls -la "$app" "$app/Frameworks"
-          codesign -dv "$app" 2>&1 || true
-          nm "$app/Scores" | wc -l
-          grep -cE '^(PhaseScriptExecution)' log-js-change.txt
+          sed -i '' 's/"version": "[0-9.]*"/"version": "9.9.9"/' app.json
+          sed -i '' 's/Fantasy</Fantasyy</' 'src/app/_layout.tsx'
+          round release
+          git status --short
