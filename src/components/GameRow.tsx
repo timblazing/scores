@@ -53,7 +53,7 @@ function TeamLine({ side, game, star }: { side: Side; game: Game; star?: boolean
 export function GameRow({ game, dated, star }: { game: Game; dated?: boolean; star?: boolean }) {
   const status = rowStatus(game, dated)
   return (
-    <Link to={gameHref(game)} className="grid break-inside-avoid grid-cols-[minmax(0,1fr)_96px] items-center border-b border-line py-2.5">
+    <Link to={gameHref(game)} className="grid break-inside-avoid grid-cols-[minmax(0,1fr)_96px] items-center py-2.5">
       <div className="grid grid-cols-1 gap-1">
         <TeamLine side={game.away} game={game} star={star} />
         <TeamLine side={game.home} game={game} star={star} />
@@ -70,7 +70,7 @@ export function GameRow({ game, dated, star }: { game: Game; dated?: boolean; st
 export function ScheduleRow({ game }: { game: Game }) {
   const status = rowStatus(game)
   return (
-    <Link to={gameHref(game)} className="grid h-[47px] break-inside-avoid grid-cols-[82px_minmax(0,1fr)_minmax(0,1fr)_78px] items-center gap-2 border-b border-line">
+    <Link to={gameHref(game)} className="grid h-[47px] break-inside-avoid grid-cols-[82px_minmax(0,1fr)_minmax(0,1fr)_78px] items-center gap-2">
       <Status {...status} />
       {[game.away, game.home].map((side) => (
         <span key={side.id} className={clsx('flex min-w-0 items-center gap-2 pr-2', hasLost(game, side) && 'opacity-50')}>

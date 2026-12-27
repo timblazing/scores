@@ -21,6 +21,7 @@ const FIRST_GAMES = 4
 function LeagueGames({ title, games }: { title: string; games: Game[] }) {
   const [expanded, setExpanded] = useState(false)
   const more = games.length > FIRST_GAMES
+  const shown = expanded ? games : games.slice(0, FIRST_GAMES)
   return (
     <Section
       title={title}
@@ -32,8 +33,8 @@ function LeagueGames({ title, games }: { title: string; games: Game[] }) {
         ) : undefined
       }
     >
-      {(expanded ? games : games.slice(0, FIRST_GAMES)).map((g) => (
-        <GameRow key={g.id} game={g} dated />
+      {shown.map((g, i) => (
+        <GameRow key={g.id} game={g} dated last={i === shown.length - 1} />
       ))}
     </Section>
   )
@@ -127,8 +128,8 @@ export default function ScoresScreen() {
         <Sections>
           {mine.length ? (
             <Section title="Following">
-              {mine.map((g) => (
-                <GameRow key={gameKey(g)} game={g} dated star={false} />
+              {mine.map((g, i) => (
+                <GameRow key={gameKey(g)} game={g} dated star={false} last={i === mine.length - 1} />
               ))}
             </Section>
           ) : null}

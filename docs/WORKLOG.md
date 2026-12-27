@@ -4,7 +4,9 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 34, 2026-12-26.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 35, 2026-12-26.
+
+**Session 35, game and matchup dividers (2026-12-26):** Hairlines in game and matchup sections now sit only between stacked rows — never after the last game in a section, and never under a single-row desktop Following strip. Updated the Sky Doop canvas (`GameRow`, `Home · desktop`, guidelines), `DESIGN.md`, `docs/mockups/sky/` (and refreshed the affected mockup shots), website lists and schedule, and iPhone app `GameRow` and Fantasy `MatchupRow` (ships with the next iOS release).
 
 **Session 34, Home's section order and titles (2026-12-26):** Home lists NFL, NBA, then CFB, whatever is live. "College football" is "CFB" there. Section titles have no line under them, and a game's line stays the same on hover. On the website; the app has the same code changes, which go out when 1.6.0 is published. If 1.6.0 is already out, they need a version bump. Pictures in `docs/mockups/sky/shots/` other than Home still show the old line.
 

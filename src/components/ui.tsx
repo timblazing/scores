@@ -113,9 +113,9 @@ export function Possession({ point = 'left', className }: { point?: 'left' | 'ri
 
 export function Loading({ rows = 4 }: { rows?: number }) {
   return (
-    <div aria-busy="true" aria-label="Loading">
+    <div aria-busy="true" aria-label="Loading" className="divide-y divide-line">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex h-[77px] flex-col justify-center gap-3 border-b border-line">
+        <div key={i} className="flex h-[77px] flex-col justify-center gap-3">
           <div className="h-4 w-2/5 animate-pulse bg-line" />
           <div className="h-4 w-1/3 animate-pulse bg-line" />
         </div>

@@ -76,11 +76,11 @@ export function GameLink({ game, children }: { game: Game; children: ReactNode }
 }
 
 /** A game in any list. `dated` adds the day when the list mixes days. `star={false}` where every game is a followed team's. */
-export function GameRow({ game, dated, star }: { game: Game; dated?: boolean; star?: boolean }) {
+export function GameRow({ game, dated, star, last }: { game: Game; dated?: boolean; star?: boolean; last?: boolean }) {
   const { status, meta, look } = rowStatus(game, dated)
   return (
     <GameLink game={game}>
-      <View style={[{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }, ruled]}>
+      <View style={[{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }, !last && ruled]}>
         <View style={{ flex: 1, gap: 4 }}>
           <TeamLine side={game.away} game={game} star={star} />
           <TeamLine side={game.home} game={game} star={star} />

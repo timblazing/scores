@@ -78,9 +78,11 @@ function Days({ games }: { games: Game[] }) {
       {[...days].map(([day, list]) => (
         <section key={day} className="break-inside-avoid pb-8">
           <Heading title={dayDate(fromYmd(day))} />
-          {list.map((g) => (
-            <Row key={g.id} game={g} />
-          ))}
+          <div className="divide-y divide-line">
+            {list.map((g) => (
+              <Row key={g.id} game={g} />
+            ))}
+          </div>
         </section>
       ))}
     </div>
