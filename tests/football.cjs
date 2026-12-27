@@ -1,7 +1,7 @@
 // Ball position for the live football field (shared/football.ts).
 const assert = require('node:assert/strict')
 const { load } = require('./load.cjs')
-const { driveBars, driveView, shortScore } = load('shared/football.ts')
+const { driveBars, driveView, shortDown, shortScore } = load('shared/football.ts')
 
 const away = { id: '1', abbr: 'KC' }
 const home = { id: '2', abbr: 'BUF' }
@@ -20,6 +20,7 @@ let drive = driveView(live('1', [run, pass]), game)
 assert.equal(drive.kind, 'now')
 assert.equal(drive.team, away)
 assert.deepEqual([drive.start, drive.ball, drive.firstDown, drive.title, drive.ticks], [25, 65, 72, '2nd & 7 at BUF 35', [30]], 'the away team moves right')
+assert.equal(shortDown(drive), '2nd & 7, BUF 35')
 assert.equal(drive.summary, '2 plays, 40 yards', 'no time when the clock stood still')
 assert.deepEqual(drive.plays.map((p) => p.id), ['p2', 'p1'], 'newest first')
 
@@ -38,6 +39,8 @@ assert.deepEqual([drive.team, drive.kind, drive.start, drive.ball, drive.summary
 const touchdown = live('1', [run, play('p2', 'Rushing Touchdown', at('1', 'KC 30', 2, 5), {}, { scoringPlay: true })], { result: 'TD', displayResult: 'Touchdown', end: { text: 'BUF 3' } })
 drive = driveView(touchdown, game)
 assert.deepEqual([drive.kind, drive.title, drive.start, drive.ball, drive.firstDown], ['last', 'Touchdown', 25, 100, undefined], 'a finished drive is the last drive, and a touchdown reaches the goal line')
+assert.equal(shortDown(drive), undefined, 'no down between drives')
+assert.equal(shortDown(undefined), undefined)
 const punt = play('p2', 'Punt', at('1', 'KC 30', 4, 5), at('2', 'BUF 20', 1, 10))
 drive = driveView(live('1', [run, punt], { result: 'PUNT', displayResult: 'Punt', end: { text: 'KC 30' } }), game)
 assert.deepEqual([drive.team, drive.title, drive.ball, drive.ticks], [away, 'Punt', 30, []], 'the punt itself is not part of the drive')
