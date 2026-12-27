@@ -75,7 +75,7 @@ export function LatestPlays({ raw, game, onAll }: { raw: Any; game: Game; onAll:
               .map((p, i) => {
                 const side = [game.away, game.home].find((s) => s.id === String(p.team?.id))
                 return (
-                  <li key={p.id} className={clsx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line py-[9px]', i >= 4 && 'max-lg:hidden')}>
+                  <li key={p.id} className={clsx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-line py-[9px] not-first:border-t', i >= 4 && 'max-lg:hidden')}>
                     <div>
                       <div>{courtText(p)}</div>
                       <div className="text-small text-mute tnum">{[side?.name, `${periodLabel(p.period?.number)} ${p.clock?.displayValue ?? ''}`].filter(Boolean).join(', ')}</div>

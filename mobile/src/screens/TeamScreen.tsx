@@ -137,8 +137,8 @@ function Schedule({ games, teamId }: { games: Game[]; teamId: string }) {
   const shown = full || !long ? [...live, ...next, ...past] : [...live, ...next.slice(0, SOON), ...past.slice(0, RECENT)]
   return (
     <>
-      {shown.map((g) => (
-        <ScheduleRow key={g.id} g={g} teamId={teamId} />
+      {shown.map((g, i) => (
+        <ScheduleRow key={g.id} g={g} teamId={teamId} last={i === shown.length - 1} />
       ))}
       {long ? (
         <View style={{ paddingVertical: 14 }}>
@@ -151,7 +151,7 @@ function Schedule({ games, teamId }: { games: Game[]; teamId: string }) {
   )
 }
 
-function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
+function ScheduleRow({ g, teamId, last }: { g: Game; teamId: string; last: boolean }) {
   const { home, us, opp, won } = ours(g, teamId)
   const live = g.state === 'in'
   const scored = us.score != null && opp.score != null
@@ -159,7 +159,7 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
   return (
     <Link href={`/game/${g.league}/${g.id}`} asChild>
       <Pressable>
-        <View style={[{ flexDirection: 'row', alignItems: 'center', height: 44, gap: 12 }, ruled]}>
+        <View style={[{ flexDirection: 'row', alignItems: 'center', height: 44, gap: 12 }, !last && ruled]}>
           <Text strong={live} size={sizes.small} color={live ? colors.ink : colors.mute} style={{ width: 52 }}>
             {live ? 'Now' : shortDate(ymd(new Date(g.date)))}
           </Text>

@@ -54,8 +54,8 @@ export function Scoring({ raw, game }: { raw: Any; game: Game }) {
     <Section title="Scoring">
       <LineScore game={game} />
       <View style={plays.length ? { borderTopWidth: 1, borderTopColor: colors.line } : undefined}>
-        {plays.map((p) => (
-          <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 42, paddingVertical: 9 }, ruled]}>
+        {plays.map((p, i) => (
+          <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 42, paddingVertical: 9 }, i < plays.length - 1 && ruled]}>
             <Display numberOfLines={1} size={23} style={{ width: 56 }}>
               {p.awayScore}–{p.homeScore}
             </Display>

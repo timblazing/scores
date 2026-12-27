@@ -47,11 +47,11 @@ function DrivePlays({ title, plays, count = 'plays' }: { title: string; plays: A
   )
 }
 
-/** A play in a few words, where it began, and what it gained. */
+/** A play in a few words, where it began, and what it gained. Its line is above it, because the rows after it can be hidden. */
 function PlayRow({ play, className }: { play: Any; className?: string }) {
   const { text, yards } = playText(play)
   return (
-    <li className={clsx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line py-[9px]', className)}>
+    <li className={clsx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-line py-[9px] not-first:border-t', className)}>
       <div>
         <div>{text}</div>
         <div className="text-small text-mute tnum">{[play.start?.downDistanceText, play.clock?.displayValue].filter(Boolean).join(', ')}</div>
