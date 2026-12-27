@@ -50,15 +50,16 @@ export function TeamPicker({ leagues, query }: { leagues: LeagueId[]; query: str
       {failed.length ? <ErrorState error={failed[0].error} retry={() => failed.forEach((r) => r.refetch())} /> : null}
       {all.length && !teams.length ? <Empty>No teams match “{query.trim()}”.</Empty> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {teams.map((t) => (
-          <Team key={t.league + t.id} team={t} />
+        {teams.map((t, i) => (
+          <Team key={t.league + t.id} team={t} last={i >= teams.length - (teams.length % 3 || 3)} />
         ))}
       </View>
     </View>
   )
 }
 
-function Team({ team }: { team: TeamLite }) {
+/** `last` is every team in the grid's last row, which has no line under it. */
+function Team({ team, last }: { team: TeamLite; last: boolean }) {
   const { isFav } = useFavorites()
   const on = isFav(team.league, team.id)
   return (
@@ -72,7 +73,7 @@ function Team({ team }: { team: TeamLite }) {
       }}
       style={{ width: '33.33%' }}
     >
-      <View style={[{ alignItems: 'center', gap: 8, paddingTop: 16, paddingBottom: 10, opacity: on ? 1 : 0.62 }, ruled]}>
+      <View style={[{ alignItems: 'center', gap: 8, paddingTop: 16, paddingBottom: 10, opacity: on ? 1 : 0.62 }, !last && ruled]}>
         <Logo src={team.logo} size={60} />
         <View style={{ paddingBottom: 2, borderBottomWidth: 2, borderBottomColor: on ? colors.ink : 'transparent' }}>
           <Text strong size={sizes.small} numberOfLines={1}>

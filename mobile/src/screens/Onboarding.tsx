@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Page } from '@/components/Page'
 import { SleeperLookup } from '@/components/SleeperLookup'
 import { TeamPicker } from '@/components/TeamPicker'
-import { Button, Display, Empty, Fact, LeagueIcon, Loading, Muted, Rule, Text } from '@/components/ui'
+import { Button, Display, Empty, Fact, LeagueIcon, Loading, Muted, Rows, Rule, Text } from '@/components/ui'
 import { LEAGUE_IDS, LEAGUE_TITLES, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { setLeagues, setOnboarded, useSettings } from '@/lib/settings'
 import { useFollowingSky } from '@/lib/skies'
 import { useMyFantasyLeagues } from '@/lib/useFantasy'
-import { colors, fonts, GUTTER, ruled, sizes } from '@/theme'
+import { colors, fonts, GUTTER, sizes } from '@/theme'
 
 function Step({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
@@ -30,27 +30,29 @@ function LeagueStep({ picked, onToggle }: { picked: LeagueId[]; onToggle: (l: Le
   return (
     <Step title="Pick your leagues" sub="You can change this later in Settings.">
       <Rule />
-      {LEAGUE_IDS.map((l) => {
-        const on = picked.includes(l)
-        return (
-          <Pressable
-            key={l}
-            onPress={() => {
-              Haptics.selectionAsync()
-              onToggle(l)
-            }}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: on }}
-            style={[{ flexDirection: 'row', alignItems: 'center', gap: 16, height: 72, opacity: on ? 1 : 0.62 }, ruled]}
-          >
-            <LeagueIcon league={l} size={28} color={colors.ink} />
-            <Display size={sizes.figure} style={{ flex: 1 }}>
-              {LEAGUE_TITLES[l]}
-            </Display>
-            {on ? <SymbolView name="checkmark" size={20} tintColor={colors.ink} /> : null}
-          </Pressable>
-        )
-      })}
+      <Rows>
+        {LEAGUE_IDS.map((l) => {
+          const on = picked.includes(l)
+          return (
+            <Pressable
+              key={l}
+              onPress={() => {
+                Haptics.selectionAsync()
+                onToggle(l)
+              }}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 16, height: 72, opacity: on ? 1 : 0.62 }}
+            >
+              <LeagueIcon league={l} size={28} color={colors.ink} />
+              <Display size={sizes.figure} style={{ flex: 1 }}>
+                {LEAGUE_TITLES[l]}
+              </Display>
+              {on ? <SymbolView name="checkmark" size={20} tintColor={colors.ink} /> : null}
+            </Pressable>
+          )
+        })}
+      </Rows>
     </Step>
   )
 }
@@ -85,14 +87,16 @@ function SleeperStep() {
       <SleeperLookup initial={sleeper?.username} cta="Find" />
       {sleeper ? (
         <>
-          <Fact label="Sleeper account">{sleeper.displayName ?? sleeper.username}</Fact>
+          <Rows>
+            <Fact label="Sleeper account">{sleeper.displayName ?? sleeper.username}</Fact>
+            {mine.all?.map((l) => (
+              <Text key={l.id} strong numberOfLines={1} style={{ paddingVertical: 16 }}>
+                {l.name}
+              </Text>
+            ))}
+          </Rows>
           {mine.isPending ? <Loading /> : null}
           {mine.all?.length === 0 ? <Empty>No Sleeper leagues this season.</Empty> : null}
-          {mine.all?.map((l) => (
-            <Text key={l.id} strong numberOfLines={1} style={[{ paddingVertical: 16 }, ruled]}>
-              {l.name}
-            </Text>
-          ))}
         </>
       ) : null}
     </Step>

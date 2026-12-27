@@ -184,7 +184,7 @@ The pair is the same in the sky and everywhere on the Game tab. Logos never chan
 - A page starts with its game, team, player or title, then underlined tabs, then sections. Home and a sport's Scores without a live game start with the lists, right under the header.
 - Home has no title. In the app, Picks, Search and Settings have none either.
 - Every section starts with a Heading and sits straight on `ground`.
-- In lists of games, matchups and plays, a team's schedule, the last five games and the season series, hairlines sit only between rows: none after the last one showing, with or without a button under it.
+- In every list, hairlines sit only between rows: none after the last one showing, with or without a button or a total under it. On the website, hovering the last row still lights a line under it, like the others.
 
 ## Elevation & Depth
 

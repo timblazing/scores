@@ -1,8 +1,8 @@
 import { View } from 'react-native'
 import type { Game } from '@/lib/espn'
 import { isFootball, sentence } from '@/lib/football'
-import { colors, ruled, sizes } from '@/theme'
-import { Display, Empty, Muted } from '../ui'
+import { colors, sizes } from '@/theme'
+import { Display, Empty, Muted, Rows } from '../ui'
 import { SplitBar } from './SplitBar'
 import { forSide } from './teams'
 
@@ -94,9 +94,11 @@ export function TeamStats({ raw, game }: { raw: Any; game: Game }) {
           </Display>
         ))}
       </View>
-      {rows.map((r) => (
-        <StatBar key={r.key} row={r} />
-      ))}
+      <Rows>
+        {rows.map((r) => (
+          <StatBar key={r.key} row={r} />
+        ))}
+      </Rows>
     </View>
   )
 }
@@ -112,7 +114,7 @@ function StatBar({ row: { key, label, a, h, sub } }: { row: StatRow }) {
     </Display>
   )
   return (
-    <View style={[{ paddingTop: 10, paddingBottom: sub ? 10 : 12, gap: 8 }, ruled]}>
+    <View style={{ paddingTop: 10, paddingBottom: sub ? 10 : 12, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         {value(a, better >= 0)}
         <Muted size={sizes.small}>{sentence(label)}</Muted>

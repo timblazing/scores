@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { StatTable, type TableRow } from '@/components/StatTable'
-import { Avatar, Display, ErrorState, Fact, Heading, Loading, Muted, Section, Sections, Tabs, Text } from '@/components/ui'
+import { Avatar, Display, ErrorState, Fact, Heading, Loading, Muted, Rows, Section, Sections, Tabs, Text } from '@/components/ui'
 import type { RosterGrade } from '@/lib/rosteraudit'
 import { useSettings } from '@/lib/settings'
 import type { FantasyLeague, FantasyTeam } from '@/lib/sleeper'
 import { useFantasyTeams, useLeagueHistory, useRosterGrades } from '@/lib/useFantasy'
-import { colors, ruled, sizes } from '@/theme'
+import { colors, sizes } from '@/theme'
 import { RosterAuditCredit } from './RosterAuditCredit'
 
 const byRecord = (a: FantasyTeam, b: FantasyTeam) => b.wins + b.ties / 2 - (a.wins + a.ties / 2) || b.pointsFor - a.pointsFor
@@ -110,11 +110,13 @@ function PowerRankings({ grades, teams, userId }: { grades: RosterGrade[]; teams
       </View>
       {weak.length ? (
         <Section title="Weak spots">
-          {weak.map((g) => (
-            <Fact key={g.rosterId} label={team(g)?.name ?? 'Team'}>
-              {g.weakness}
-            </Fact>
-          ))}
+          <Rows>
+            {weak.map((g) => (
+              <Fact key={g.rosterId} label={team(g)?.name ?? 'Team'}>
+                {g.weakness}
+              </Fact>
+            ))}
+          </Rows>
         </Section>
       ) : null}
     </Sections>
@@ -141,17 +143,21 @@ function LeagueHistory({ history, userId }: { history: ReturnType<typeof useLeag
       {titles.length ? (
         <View>
           <Heading title="Champions" />
-          {titles.map((t) => (
-            <Row key={t.season} name={t.champion} meta={t.runnerUp && `beat ${t.runnerUp}`} value={String(t.season)} />
-          ))}
+          <Rows>
+            {titles.map((t) => (
+              <Row key={t.season} name={t.champion} meta={t.runnerUp && `beat ${t.runnerUp}`} value={String(t.season)} />
+            ))}
+          </Rows>
         </View>
       ) : null}
       {records.length ? (
         <View>
           <Heading title="Record book" />
-          {records.map((r) => (
-            <Row key={r.label} name={r.label} meta={[r.holder, r.when].filter(Boolean).join(', ')} value={String(r.value)} />
-          ))}
+          <Rows>
+            {records.map((r) => (
+              <Row key={r.label} name={r.label} meta={[r.holder, r.when].filter(Boolean).join(', ')} value={String(r.value)} />
+            ))}
+          </Rows>
         </View>
       ) : null}
     </Sections>
@@ -159,7 +165,7 @@ function LeagueHistory({ history, userId }: { history: ReturnType<typeof useLeag
 }
 
 const Row = ({ name, meta, value }: { name: string; meta?: string; value: string }) => (
-  <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 11 }, ruled]}>
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 11 }}>
     <View style={{ flex: 1 }}>
       <Text strong numberOfLines={1}>
         {name}

@@ -3,8 +3,8 @@ import { Pressable, View } from 'react-native'
 import type { Game, LeagueId } from '@/lib/espn'
 import { sentence } from '@/lib/football'
 import { leaderText } from '@/lib/gameText'
-import { ruled, sizes } from '@/theme'
-import { Display, Muted, Section, Text } from '../ui'
+import { sizes } from '@/theme'
+import { Display, Muted, Rows, Section, Text } from '../ui'
 import { forSide } from './teams'
 
 type Any = any
@@ -18,19 +18,21 @@ export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: str
   const category = (t: Any, name: string) => t?.leaders?.find((c: Any) => c.name === name)
   return (
     <Section title={title}>
-      {cats.slice(0, 5).map((name) => {
-        const a = category(away, name)
-        const h = category(home, name)
-        return (
-          <View key={name} style={[{ flexDirection: 'row', gap: 12, paddingVertical: 8 }, ruled]}>
-            <Leader league={game.league} l={a?.leaders?.[0]} />
-            <View pointerEvents="none" style={{ position: 'absolute', top: 8, left: 0, right: 0, height: sizes.points, alignItems: 'center', justifyContent: 'center' }}>
-              <Muted size={sizes.small}>{sentence((a ?? h)?.displayName ?? '')}</Muted>
+      <Rows>
+        {cats.slice(0, 5).map((name) => {
+          const a = category(away, name)
+          const h = category(home, name)
+          return (
+            <View key={name} style={{ flexDirection: 'row', gap: 12, paddingVertical: 8 }}>
+              <Leader league={game.league} l={a?.leaders?.[0]} />
+              <View pointerEvents="none" style={{ position: 'absolute', top: 8, left: 0, right: 0, height: sizes.points, alignItems: 'center', justifyContent: 'center' }}>
+                <Muted size={sizes.small}>{sentence((a ?? h)?.displayName ?? '')}</Muted>
+              </View>
+              <Leader league={game.league} l={h?.leaders?.[0]} right />
             </View>
-            <Leader league={game.league} l={h?.leaders?.[0]} right />
-          </View>
-        )
-      })}
+          )
+        })}
+      </Rows>
     </Section>
   )
 }

@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 import type { Game, OddsLine } from '@/lib/espn'
 import { ruled, sizes } from '@/theme'
-import { Display, Muted, Section, Text } from '../ui'
+import { Display, Muted, Rows, Section, Text } from '../ui'
 import { SplitBar } from './SplitBar'
 
 type Any = any
@@ -30,7 +30,7 @@ export function Odds({ raw, game }: { raw: Any; game: Game }) {
   return (
     <Section title={chance ? 'Win chance' : live ? 'Live odds' : 'Odds'} note={!chance ? o?.provider : undefined}>
       {chance > 0 ? (
-        <View style={[{ paddingTop: 14, paddingBottom: 16, gap: 10 }, ruled]}>
+        <View style={[{ paddingTop: 14, paddingBottom: 16, gap: 10 }, lines.length > 0 && ruled]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             {[
               { side: game.away, pct: 100 - chance },
@@ -57,29 +57,31 @@ export function Odds({ raw, game }: { raw: Any; game: Game }) {
               </Muted>
             ))}
           </View>
-          {lines.map((m) => (
-            <View key={m.label} style={[{ flexDirection: 'row', paddingVertical: 9 }, ruled]}>
-              <Muted style={{ flex: 1 }}>{m.label}</Muted>
-              {(['away', 'home'] as const).map((s) => {
-                const was = before && m.value(before[s])
-                const is = m.value(now[s])
-                const price = m.price(now[s])
-                return (
-                  <View key={s} style={{ flex: 1, alignItems: 'flex-end', gap: 1 }}>
-                    <Text strong tnum numberOfLines={1}>
-                      {is ?? '–'}
-                      {price ? <Muted size={sizes.small}> {price}</Muted> : null}
-                    </Text>
-                    {was && was !== is ? (
-                      <Muted tnum size={sizes.caption}>
-                        {live ? 'Closed' : 'Opened'} {was}
-                      </Muted>
-                    ) : null}
-                  </View>
-                )
-              })}
-            </View>
-          ))}
+          <Rows>
+            {lines.map((m) => (
+              <View key={m.label} style={{ flexDirection: 'row', paddingVertical: 9 }}>
+                <Muted style={{ flex: 1 }}>{m.label}</Muted>
+                {(['away', 'home'] as const).map((s) => {
+                  const was = before && m.value(before[s])
+                  const is = m.value(now[s])
+                  const price = m.price(now[s])
+                  return (
+                    <View key={s} style={{ flex: 1, alignItems: 'flex-end', gap: 1 }}>
+                      <Text strong tnum numberOfLines={1}>
+                        {is ?? '–'}
+                        {price ? <Muted size={sizes.small}> {price}</Muted> : null}
+                      </Text>
+                      {was && was !== is ? (
+                        <Muted tnum size={sizes.caption}>
+                          {live ? 'Closed' : 'Opened'} {was}
+                        </Muted>
+                      ) : null}
+                    </View>
+                  )
+                })}
+              </View>
+            ))}
+          </Rows>
         </>
       ) : null}
     </Section>

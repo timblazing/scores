@@ -170,7 +170,7 @@ export function SearchPage() {
       aria-selected={idx === active}
       onMouseMove={() => setActive(idx)}
       onClick={() => go(i)}
-      className={clsx(personRow, 'cursor-pointer', idx === active && 'border-ink')}
+      className={clsx(personRow, 'cursor-pointer aria-selected:border-ink')}
     >
       {i.kind === 'team' ? <Logo src={i.image} size={36} className="mx-auto" /> : <Headshot src={i.image} className="h-9 w-11" />}
       <PersonText name={i.name} meta={i.meta} />

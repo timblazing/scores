@@ -7,7 +7,7 @@ import { sideIn } from '@/lib/fantasyMatchup'
 import type { PlayerValue } from '@/lib/rosteraudit'
 import { isDefense, type FantasyPlayer } from '@/lib/sleeper'
 import type { Slot } from '@/lib/useFantasy'
-import { colors, positions, ruled, sizes } from '@/theme'
+import { colors, positions, sizes } from '@/theme'
 
 const shortName = (p?: FantasyPlayer) => {
   if (!p) return ''
@@ -107,7 +107,7 @@ export function LineupRow({ label, a, b, players }: { label: string; a?: Slot; b
   const decided = (pa != null || pb != null) && pa !== pb
   const aTrails = decided && (pa ?? 0) < (pb ?? 0)
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', height: 58 }, ruled]}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 58 }}>
       <PlayerCell slot={a} player={a && players.get(a.id)} trailing={pa != null && aTrails} />
       <Display size={sizes.period} color={positions[label] ?? colors.ink} style={{ width: 34, textAlign: 'center' }}>
         {label}

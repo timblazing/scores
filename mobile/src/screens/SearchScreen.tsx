@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Keyboard, View, type TextInputInstance } from 'react-native'
 import { Page } from '@/components/Page'
 import { SearchField } from '@/components/SearchField'
-import { Empty, Loading, PlayerRow, Section, Sections, TeamRow, TextButton, usePullRefresh } from '@/components/ui'
+import { Empty, Loading, PlayerRow, Rows, Section, Sections, TeamRow, TextButton, usePullRefresh } from '@/components/ui'
 import { getTeams, headshot, LEAGUE_IDS, searchPlayers, type PlayerHit, type TeamLite } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { nicknames } from '@/lib/nicknames'
@@ -79,7 +79,13 @@ export default function SearchScreen() {
         .map(({ t }): Recent => ({ kind: 'team', league: t.league, id: t.id, abbr: t.abbr, name: t.displayName }))
   const playerHits = term.length >= 2 && players.data ? players.data.slice(0, 10).map(asPlayer) : []
   const searching = term.length >= 2 && (debounced !== term || players.isFetching)
-  const rows = (list: Recent[]) => list.map((r) => <RecentRow key={r.kind + r.league + r.id} r={r} />)
+  const rows = (list: Recent[]) => (
+    <Rows>
+      {list.map((r) => (
+        <RecentRow key={r.kind + r.league + r.id} r={r} />
+      ))}
+    </Rows>
+  )
 
   return (
     <Page sky={sky} refreshControl={refresh} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
@@ -102,9 +108,11 @@ export default function SearchScreen() {
         {playerHits.length ? <Section title="Players">{rows(playerHits)}</Section> : null}
         {!term && favs.length ? (
           <Section title="Following">
-            {favs.map((f) => (
-              <TeamRow key={f.league + f.id} {...f} />
-            ))}
+            <Rows>
+              {favs.map((f) => (
+                <TeamRow key={f.league + f.id} {...f} />
+              ))}
+            </Rows>
           </Section>
         ) : null}
         {!term && recents.length ? (

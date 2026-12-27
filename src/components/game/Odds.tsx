@@ -1,5 +1,5 @@
 import type { Game } from '@/lib/espn'
-import { Section } from '../ui'
+import { rowLine, Section } from '../ui'
 import { SplitBar } from './SplitBar'
 
 type Any = any
@@ -18,7 +18,7 @@ export function Odds({ raw, game }: { raw: Any; game: Game }) {
   return (
     <Section title={chance ? 'Win chance' : 'Odds'} note={!chance && o?.provider}>
       {chance > 0 && (
-        <div className="border-b border-line pt-3.5 pb-4">
+        <div className={`pt-3.5 pb-4 ${rowLine}`}>
           <div className="mb-2.5 flex justify-between">
             {[
               { side: game.away, pct: 100 - chance },

@@ -8,7 +8,7 @@ import { BarTitle, PageTop } from '@/components/PageTop'
 import { QUIET_SKY } from '@/components/Sky'
 import { StatTable } from '@/components/StatTable'
 import { Story } from '@/components/Story'
-import { Empty, ErrorState, Fact, Headshot, injuryTone, Loading, Muted, Rule, Section, Sections, TabBar, Tabs, Text, usePullRefresh } from '@/components/ui'
+import { Empty, ErrorState, Fact, Headshot, injuryTone, Loading, Muted, Rows, Rule, Section, Sections, TabBar, Tabs, Text, usePullRefresh } from '@/components/ui'
 import { getAthlete, getAthleteGamelog, getAthleteOverview, headshot, type LeagueId } from '@/lib/espn'
 import { sentence } from '@/lib/football'
 import { shortDate, ymd } from '@/lib/format'
@@ -124,11 +124,13 @@ function Profile({ a }: { a: Any }) {
   if (!facts.length) return null
   return (
     <Section title="Profile">
-      {facts.map(([k, v]) => (
-        <Fact key={k} label={k}>
-          {v}
-        </Fact>
-      ))}
+      <Rows>
+        {facts.map(([k, v]) => (
+          <Fact key={k} label={k}>
+            {v}
+          </Fact>
+        ))}
+      </Rows>
     </Section>
   )
 }
@@ -232,9 +234,11 @@ function News({ q }: { q: { data?: Any; isPending: boolean; error: unknown; refe
   return (
     <>
       <Rule />
-      {news.map((n) => (
-        <Story key={n.id ?? n.headline} headline={n.headline} published={n.published ?? n.lastModified} url={n.links?.web?.href} />
-      ))}
+      <Rows>
+        {news.map((n) => (
+          <Story key={n.id ?? n.headline} headline={n.headline} published={n.published ?? n.lastModified} url={n.links?.web?.href} />
+        ))}
+      </Rows>
     </>
   )
 }
