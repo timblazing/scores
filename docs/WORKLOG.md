@@ -4,7 +4,9 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 32, 2026-12-26.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 33, 2026-12-26.
+
+**Session 33, compute & CI follow-ups (2026-12-26):** Merged the five compute-savings PRs (#70, #71, #72, #73, #75) and the CI follow-up (#78). CI now skips npm's audit, skips checks and deploys a change can't affect, and skips installing the iPhone app's packages when app checks aren't needed. `pnpm test` runs without `mobile/node_modules`, `mobile/` has `npm run preview` for checking app screens in a browser, and Picks and Fantasy stop refreshing while another tab is open (ships with the next iOS version bump). Still left in #77: testing faster repeat iOS builds on `test/ios-incremental`, confirming a website change still deploys after #72, and checking Picks/Fantasy catch-up on the phone after the next iOS release.
 
 **Session 32, Scores redesign, part 2 (2026-12-26):** The Game tab on both the website and the app, version 1.6.0 (build 15), which also carries part 1 to the phone. Tabs are Game, Box Score, Play-by-Play and Team Stats. Live football opens with the drive on a field, down and spot, and the plays in a few plain words; between drives it says "Last drive". Live basketball opens with a shot map. The win chance chart is a solid fill as wide as the whole game. Fixed: repeated and empty leaders, "concussion, concussion", a "current drive" at halftime, long scoring text cut off, and the near-empty strip under the phone scoreboard. The old field's pass arc and its list of the last play's players are gone. It was compared with the mockups in a browser and watched through a Bengals drive at Colts; nothing has run on an iPhone.
 
