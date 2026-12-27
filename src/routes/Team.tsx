@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router'
 import { BarChart } from '@/components/BarChart'
 import { gameHref } from '@/components/GameRow'
 import { PageTop } from '@/components/PageTop'
-import { buttonStyle, Empty, ErrorState, Heading, Headshot, injuryTone, Loading, Logo, PageTitle, PersonText, personRow, Section, Stats, Story, TabBar, Tabs, useFollow } from '@/components/ui'
+import { buttonStyle, Empty, ErrorState, FitName, Heading, Headshot, injuryTone, Loading, Logo, PageTitle, PersonText, personRow, Section, Stats, Story, TabBar, Tabs, useFollow } from '@/components/ui'
 import { getNews, getRoster, getTeamSchedule, hasLost, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
 import type { Favorite } from '@/lib/favorites'
 import { time, shortDate, ymd } from '@/lib/format'
@@ -203,10 +203,7 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
     <Link to={gameHref(g)} className="grid h-11 grid-cols-[52px_26px_minmax(0,1fr)_16px_74px] items-center gap-3">
       <span className={clsx('text-small', live ? 'font-semibold' : 'text-mute')}>{live ? 'Now' : shortDate(ymd(new Date(g.date)))}</span>
       <Logo src={opp.logo} size={26} />
-      <span className="display truncate text-row">
-        {!home && 'at '}
-        {opp.name}
-      </span>
+      <FitName league={g.league} name={opp.name} abbr={opp.abbr} prefix={home ? '' : 'at '} />
       <b className={clsx('display text-right text-row', !tied && (won ? 'text-good' : 'text-bad'))}>{g.state === 'post' && scored && (tied ? 'T' : won ? 'W' : 'L')}</b>
       <b className={clsx('display text-right text-row whitespace-nowrap', g.state === 'pre' && 'text-mute')}>
         {g.state === 'pre' ? (g.timeTBD ? 'TBD' : time(g.date)) : scored ? `${us.score}–${opp.score}` : <span className="font-text text-small font-medium normal-case text-mute">{g.shortDetail}</span>}

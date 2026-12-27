@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import type { LeagueId } from '@/lib/espn'
 import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
 import { ago } from '@/lib/format'
 import { Icon } from './Icon'
@@ -9,6 +10,22 @@ import { Icon } from './Icon'
 export function Logo({ src, alt = '', size = 24, className }: { src?: string; alt?: string; size?: number; className?: string }) {
   if (!src) return <span style={{ width: size, height: size }} className={clsx('block shrink-0', className)} />
   return <img src={src} alt={alt} width={size} height={size} loading="lazy" decoding="async" className={clsx('shrink-0 object-contain', className)} />
+}
+
+/**
+ * A team's name in a list. A college whose name doesn't fit goes by its abbreviation: the box is one line high, so a
+ * name that is too long wraps out of sight and uncovers the abbreviation, which takes no width of its own.
+ */
+export function FitName({ league, name, abbr, prefix = '', className }: { league: LeagueId; name: string; abbr?: string; prefix?: string; className?: string }) {
+  if (league !== 'cfb' || !abbr) return <span className={clsx('display truncate text-row', className)}>{prefix + name}</span>
+  return (
+    <span className={clsx('display flex h-[1em] min-w-0 flex-wrap overflow-hidden text-row whitespace-pre', className)}>
+      <span aria-hidden className="w-0">
+        {prefix + abbr}
+      </span>
+      <span className="relative shrink-0 bg-ground">{prefix + name}</span>
+    </span>
+  )
 }
 
 /** A player's photo standing on the line below it. A missing one keeps its space. */

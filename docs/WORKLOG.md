@@ -10,6 +10,15 @@ Keep this list current at the end of every session; session notes below are hist
 
 - **Timeouts show on live football game pages.** ESPN's game summary has none, so `getSummary` also asks for that one game's scoreboard (about 10 KB) and takes only the timeouts. If that fails or takes over a second, the page goes on without them. On the website when merged; the app gets it with the next iOS version.
 - **The shot map's sides are right, nothing to flip.** ESPN's x above 25 is the shooter's right, facing the hoop. Four corner shots agree: Fred VanVleet and Jerami Grant (right) and Saddiq Bey (left) from this season's recaps, and Kawhi Leonard's Game 7 winner on 2019-05-12 (right). Compared with written accounts, not video.
+- **No line under the last row** of a team's schedule, the last five games, the season series and the play lists (#87).
+- **Long college names** turn into ESPN's abbreviation where they don't fit ("Mississippi St" → "MSST") in game lists, a team's schedule and the standings, instead of being cut off. The one-line schedule at tablet and small desktop widths cut the most. NFL and NBA names are as before; a few are still cut on a 320-wide phone's team schedule.
+- **1.6.2 (build 17) carries all three to the phone. Not published yet.**
+
+**Owner checks on the phone (1.6.2):**
+
+- [ ] A live football game's page shows the timeout marks.
+- [ ] No line under the last row of a team's schedule or a game's lists.
+- [ ] A college name that doesn't fit shows as its abbreviation, without flickering. The iPhone may be too wide to need it.
 
 **Session 37, iOS 1.6.1 (build 16, 2026-12-26):** 1.6.0 turned out to be published already, from b1bfdf6 (#74), before #75, #80 and #81 merged. 1.6.1 carries those three to the phone and is the first release through the new publish script, which did one full build (5 min 28 s on the Mac, publishing included). **1.6.1 is published to SideStore** (PR #83); the next JS-only release should skip the full build, which hasn't been seen on the Mac yet.
 
@@ -56,7 +65,7 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 
 **Up next, in order:**
 
-1. **Next JS-only iOS release:** confirm on the Mac that it skips the full build (37 s on GitHub's Macs; not yet seen on the owner's).
+1. **Publish iOS 1.6.2.** Only JavaScript changed, so confirm on the Mac that it skips the full build (37 s on GitHub's Macs; not yet seen on the owner's).
 2. **Native features still open:** widgets, not yet (owner).
 3. **Parked.**
    - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.
