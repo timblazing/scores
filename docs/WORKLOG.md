@@ -4,13 +4,20 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 36, 2026-12-26.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 37, 2026-12-26.
+
+**Session 37, iOS 1.6.1 (build 16, 2026-12-26):** 1.6.0 turned out to be published already, from b1bfdf6 (#74), before #75, #80 and #81 merged. 1.6.1 carries those three to the phone and is the first release through the new publish script, so it does one full build; later JS-only releases should be fast.
+
+**Owner checks on the phone (1.6.1):**
+
+- [ ] Leave Picks or Fantasy for another tab for a minute, come back, and it catches up (#77).
+- [ ] Home lists NFL, NBA, then CFB, with lines only between stacked games.
 
 **Session 36, faster repeat iOS builds (#77, 2026-12-26):** Tested skipping `expo prebuild` on GitHub's Macs (`test/ios-incremental`, now deleted): `xcodebuild archive` still recompiled all 588 C/Swift files (494 s), while a stripped `xcodebuild build` with persistent `DerivedData` and direct `Info.plist` version updates finished in **37 s** (down from 141 s prebuild + 929 s cold build) with 0 C/Swift compiles, identical stripped binary size, and updated `Info.plist` and `app.config` versions. Updated `mobile/scripts/publish-ipa.sh` to fingerprint native inputs (forcing a clean prebuild whenever dependencies, native `app.json` fields, assets, plugins, or Xcode change, and asserting the built version/build number before zipping) and updated `docs/guides/releases.md`. Still left in #77: checking Picks/Fantasy catch-up on the phone after the next iOS release (and confirming a website change deploys after #72, which #80/#81 already exercised on `main`).
 
 **Session 35, game and matchup dividers (2026-12-26):** Hairlines in game and matchup sections now sit only between stacked rows — never after the last game in a section, and never under a single-row desktop Following strip. Updated the Sky Doop canvas (`GameRow`, `Home · desktop`, guidelines), `DESIGN.md`, `docs/mockups/sky/` (and refreshed the affected mockup shots), website lists and schedule, and iPhone app `GameRow` and Fantasy `MatchupRow` (ships with the next iOS release).
 
-**Session 34, Home's section order and titles (2026-12-26):** Home lists NFL, NBA, then CFB, whatever is live. "College football" is "CFB" there. Section titles have no line under them, and a game's line stays the same on hover. On the website; the app has the same code changes, which go out when 1.6.0 is published. If 1.6.0 is already out, they need a version bump. Pictures in `docs/mockups/sky/shots/` other than Home still show the old line.
+**Session 34, Home's section order and titles (2026-12-26):** Home lists NFL, NBA, then CFB, whatever is live. "College football" is "CFB" there. Section titles have no line under them, and a game's line stays the same on hover. On the website; the app has the same code changes, which go out in 1.6.1. Pictures in `docs/mockups/sky/shots/` other than Home still show the old line.
 
 **Session 33, compute & CI follow-ups (2026-12-26):** Merged the five compute-savings PRs (#70, #71, #72, #73, #75) and the CI follow-up (#78). CI now skips npm's audit, skips checks and deploys a change can't affect, and skips installing the iPhone app's packages when app checks aren't needed. `pnpm test` runs without `mobile/node_modules`, `mobile/` has `npm run preview` for checking app screens in a browser, and Picks and Fantasy stop refreshing while another tab is open (ships with the next iOS version bump). Still left in #77: testing faster repeat iOS builds on `test/ios-incremental`, confirming a website change still deploys after #72, and checking Picks/Fantasy catch-up on the phone after the next iOS release.
 
@@ -44,7 +51,7 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 
 **Up next, in order:**
 
-1. **Publish 1.6.0** after the merge, then the owner updates in SideStore and does the checks above and the 1.5.0 ones. When they pass, close #62.
+1. **Publish 1.6.1** right after its PR merges, then the owner updates in SideStore and does the 1.6.1, 1.6.0 and 1.5.0 checks above. When they pass, close #62 and #77.
 2. **Native features still open:** widgets, not yet (owner).
 3. **Parked.**
    - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.
