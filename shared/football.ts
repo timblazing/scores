@@ -102,6 +102,11 @@ export function driveView(raw: Any, game: Game): DriveView | undefined {
   }
 }
 
+/** The down for a small space: "2nd & 10, JMU 25". Only while a drive is being played. */
+export function shortDown(drive: DriveView | undefined): string | undefined {
+  return drive?.kind === 'now' && /^\d\w\w & /.test(drive.title) ? drive.title.replace(' at ', ', ') : undefined
+}
+
 export interface DriveBar {
   id: string
   side: Side

@@ -23,7 +23,7 @@ import { BAR, Page, PagePlaceholder } from '@/components/Page'
 import { Sections, TabBar, Tabs, usePullRefresh } from '@/components/ui'
 import { getSummary, isHalftime, type Game, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
-import { driveView, isFootball } from '@/lib/football'
+import { driveView, isFootball, shortDown } from '@/lib/football'
 import { gameSky } from '@/lib/sky'
 
 type Any = any
@@ -69,7 +69,7 @@ export default function GameScreen() {
           Share
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
-      <Page sky={gameSky(game, favs)} bar title={<SmallDuel game={game} />} refreshControl={refresh} scroller={scroller}>
+      <Page sky={gameSky(game, favs)} bar title={<SmallDuel game={game} down={shortDown(driveView(raw, game))} />} refreshControl={refresh} scroller={scroller}>
         <Duel game={game} own />
         {game.state === 'pre' ? (
           <View style={{ marginTop: 32 }}>

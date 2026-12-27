@@ -4,7 +4,22 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 38, 2026-12-26.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 39, 2026-12-26.
+
+**Session 39, five things from ESPN's Gamecast (#76, 2026-12-26):** On the website too, except the last two, which are the app's own.
+
+- **Leaders** show the position and the rest of the stat line under each name (#92).
+- **A bowl's name** shows as Event in Game info (#91).
+- **"First down" stays** in a play's short text when a declined penalty follows it (#91).
+- **Tables that nearly fit** are tightened until they do, so Passing shows interceptions without scrolling sideways.
+- **The pinned score** also shows the down and spot in live football, where there's room.
+- **1.6.3 (build 18) carries all five to the phone. Not published yet.**
+
+**Owner checks on the phone (1.6.3):**
+
+- [ ] Scroll down in a live football game: the down and spot sit under the clock, clear of the back button and Share.
+- [ ] Box Score's Passing table fits, interceptions included.
+- [ ] Tapping a leader's number on either side opens the player.
 
 **Session 38, Scores weak spots (#76, 2026-12-26):**
 
@@ -65,7 +80,7 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 
 **Up next, in order:**
 
-1. **Finish #76:** the owner does the 1.6.2 checks above and looks at the spacing under the status bar with no big scoreboard. The comparison with ESPN is done (comment on #76); its five small ideas, stat lines on Leaders first, wait for the owner's go. The old pass arc and the list of the last play's players stay gone (owner, 2026-12-26).
+1. **Publish iOS 1.6.3, then finish #76:** the owner does the 1.6.3 and 1.6.2 checks above and looks at the spacing under the status bar with no big scoreboard. The comparison with ESPN is done (comment on #76) and its five ideas are built. The old pass arc and the list of the last play's players stay gone (owner, 2026-12-26).
 2. **Native features still open:** widgets, not yet (owner).
 3. **Parked.**
    - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.

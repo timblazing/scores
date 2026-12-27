@@ -24,6 +24,12 @@ export interface TableRow {
 
 const HEAD = 34
 
+/** Between columns, and when that's what it takes to show them all at once. */
+const GAP = 14
+const TIGHT_GAP = 10
+/** How much of its least width the first column gives up for the same reason. */
+const GIVE = 8
+
 /** iOS can't dash one side of a border. */
 const Dashes = () => (
   <Svg width="100%" height={2} style={{ position: 'absolute', top: -1, left: 0, right: 0 }}>
@@ -33,13 +39,16 @@ const Dashes = () => (
 
 /**
  * A table whose first column stays put while the stat columns scroll sideways when they don't fit.
- * When they do, the first column takes the room that's left. Rows have a fixed height so both halves stay aligned.
+ * When they do, the first column takes the room that's left. A table that nearly fits is tightened until it does. Rows have a fixed height so both halves stay aligned.
  */
 export function StatTable({ headLeft, headers, rows, rowHeight = 36, minLeft = 128, boldCols = [] }: { headLeft?: string; headers: string[]; rows: TableRow[]; rowHeight?: number; minLeft?: number; boldCols?: number[] }) {
   // Digits in the text font are about 8.4 wide at this size.
-  const widths = headers.map((h, i) => Math.max(h.length * 9.5, ...rows.map((r) => (r.cells[i] ?? '–').length * 8.4)) + 14)
+  const text = headers.map((h, i) => Math.max(h.length * 9.5, ...rows.map((r) => (r.cells[i] ?? '–').length * 8.4)))
   const page = useWindowDimensions().width - 2 * GUTTER
-  const left = Math.max(minLeft, Math.floor(page - widths.reduce((a, b) => a + b, 0)))
+  const room = (gap: number) => Math.floor(page - text.reduce((a, b) => a + b + gap, 0))
+  const tight = room(GAP) < minLeft && room(TIGHT_GAP) >= minLeft - GIVE
+  const widths = text.map((w) => w + (tight ? TIGHT_GAP : GAP))
+  const left = tight ? room(TIGHT_GAP) : Math.max(minLeft, room(GAP))
   const half = (r: TableRow, i: number, child: ReactNode) => {
     const row = (
       <View style={{ height: rowHeight, justifyContent: 'center', borderTopWidth: 1, borderTopColor: colors.line }}>

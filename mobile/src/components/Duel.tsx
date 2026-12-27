@@ -98,8 +98,16 @@ const Timeouts = ({ left }: { left: number }) => (
   </View>
 )
 
-/** The score in the bar of a game page, once the big one has scrolled away. */
-export function SmallDuel({ game }: { game: Game }) {
+/** On each side of the bar: the back button, and Share. */
+const BAR_BUTTON = 72
+/** A logo and a two-digit score with their gaps, and a letter of the down. */
+const BAR_SIDE = 62
+const LETTER = 6.4
+
+/** The score in the bar of a game page, once the big one has scrolled away. `down` goes under the clock when it fits. */
+export function SmallDuel({ game, down }: { game: Game; down?: string }) {
+  const { width } = useWindowDimensions()
+  const fits = down && down.length * LETTER <= width - 2 * (BAR_BUTTON + BAR_SIDE)
   const { status } = topStatus(game)
   const side = (s: Side) => (
     <>
@@ -110,7 +118,14 @@ export function SmallDuel({ game }: { game: Game }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       {side(game.away)}
-      <View style={{ marginHorizontal: 4 }}>{game.state === 'in' ? <Live>{status}</Live> : <Muted size={sizes.small}>{status}</Muted>}</View>
+      <View style={{ marginHorizontal: 4, alignItems: 'center', gap: 1 }}>
+        {game.state === 'in' ? <Live>{status}</Live> : <Muted size={sizes.small}>{status}</Muted>}
+        {fits ? (
+          <Muted tnum numberOfLines={1} size={sizes.caption}>
+            {down}
+          </Muted>
+        ) : null}
+      </View>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>{side(game.home)}</View>
     </View>
   )
