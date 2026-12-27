@@ -7,7 +7,7 @@ import { barButton } from '@/components/DetailStack'
 import { Page, PagePlaceholder } from '@/components/Page'
 import { BarTitle, PageTop } from '@/components/PageTop'
 import { Story } from '@/components/Story'
-import { Display, Empty, ErrorState, FitName, injuryTone, Loading, Logo, Muted, PlayerRow, Rule, Section, Sections, TabBar, Tabs, Text, TextButton, toggleFollow, usePullRefresh } from '@/components/ui'
+import { Display, Empty, ErrorState, FitName, injuryTone, Loading, Logo, Muted, PlayerRow, Rows, Rule, Section, Sections, TabBar, Tabs, Text, TextButton, toggleFollow, usePullRefresh } from '@/components/ui'
 import { getNews, getRoster, getTeamSchedule, hasLost, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { time, shortDate, ymd } from '@/lib/format'
@@ -195,22 +195,24 @@ function Roster({ league, id }: { league: LeagueId; id: string }) {
         .filter((g) => g.items.length)
         .map((g, i) => (
           <Section key={g.name} title={g.name} note={i === 0 && coach ? `Coach ${coach.firstName} ${coach.lastName}` : undefined}>
-            {g.items.map((a) => (
-              <PlayerRow
-                key={a.id}
-                href={`/player/${league}/${a.id}`}
-                photo={headshot(league, a.id, 80)}
-                name={a.displayName}
-                meta={[a.jersey && `#${a.jersey}`, a.position?.displayName, a.displayHeight, a.displayWeight].filter(Boolean).join(', ')}
-                right={
-                  a.injuries?.length ? (
-                    <Text strong size={sizes.small} color={injuryTone(a.injuries[0].status)}>
-                      {a.injuries[0].status}
-                    </Text>
-                  ) : undefined
-                }
-              />
-            ))}
+            <Rows>
+              {g.items.map((a) => (
+                <PlayerRow
+                  key={a.id}
+                  href={`/player/${league}/${a.id}`}
+                  photo={headshot(league, a.id, 80)}
+                  name={a.displayName}
+                  meta={[a.jersey && `#${a.jersey}`, a.position?.displayName, a.displayHeight, a.displayWeight].filter(Boolean).join(', ')}
+                  right={
+                    a.injuries?.length ? (
+                      <Text strong size={sizes.small} color={injuryTone(a.injuries[0].status)}>
+                        {a.injuries[0].status}
+                      </Text>
+                    ) : undefined
+                  }
+                />
+              ))}
+            </Rows>
           </Section>
         ))}
     </Sections>
@@ -225,9 +227,11 @@ function TeamNews({ league, id }: { league: LeagueId; id: string }) {
   return (
     <>
       <Rule />
-      {q.data.map((a) => (
-        <Story key={a.id} {...a} />
-      ))}
+      <Rows>
+        {q.data.map((a) => (
+          <Story key={a.id} {...a} />
+        ))}
+      </Rows>
     </>
   )
 }

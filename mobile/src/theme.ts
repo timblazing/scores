@@ -35,3 +35,4 @@ export const SECTION_GAP = 32
 
 /** A row that ends in a hairline. */
 export const ruled = { borderBottomWidth: 1, borderBottomColor: colors.line } as const
+export const ruledAbove = { borderTopWidth: 1, borderTopColor: colors.line } as const

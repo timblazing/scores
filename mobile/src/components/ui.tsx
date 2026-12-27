@@ -4,13 +4,13 @@ import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { Link, type Href } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
-import { useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
+import { Children, isValidElement, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text as RNText, useWindowDimensions, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 import { LEAGUE_TITLES, teamLogo, type LeagueId } from '@/lib/espn'
 import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
-import { colors, fonts, GUTTER, ruled, SECTION_GAP, sizes } from '@/theme'
+import { colors, fonts, GUTTER, ruledAbove, SECTION_GAP, sizes } from '@/theme'
 
 interface TextLook {
   size?: number
@@ -310,10 +310,19 @@ export function Stats({ items }: { items: { value: string; label: string }[] }) 
   )
 }
 
+/** A list's rows, with a hairline between them and none after the last. */
+export function Rows({ children }: { children: ReactNode }) {
+  return Children.toArray(children).map((row, i) => (
+    <View key={isValidElement(row) ? row.key : i} style={i ? ruledAbove : undefined}>
+      {row}
+    </View>
+  ))
+}
+
 /** A fact: its name on the left, its value on the right. */
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <View style={[{ flexDirection: 'row', justifyContent: 'space-between', gap: 24, paddingVertical: 11 }, ruled]}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 24, paddingVertical: 11 }}>
       <Muted>{label}</Muted>
       <Text strong style={{ flexShrink: 1, textAlign: 'right' }}>
         {children}
@@ -336,7 +345,7 @@ export function PersonText({ name, meta }: { name: string; meta?: string }) {
   )
 }
 
-export const personRow = [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 8 }, ruled] as const
+export const personRow = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 8 } as const
 
 /** A player in a list, opening their page. `right` holds what else the list says about them. */
 export function PlayerRow({ href, photo, name, meta, right, onPress }: { href: Href; photo?: string; name: string; meta?: string; right?: ReactNode; onPress?: () => void }) {

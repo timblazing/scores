@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Fact, Section, Sections } from '@/components/ui'
+import { Fact, Rows, Section, Sections } from '@/components/ui'
 import type { HeadToHeadRecord } from '@/lib/rosteraudit'
 import { slotLabel, starterSlots, teamOf, type FantasyLeague, type FantasyPlayer, type FantasyTeam } from '@/lib/sleeper'
 import { useHeadToHeadHistory, usePlayerValues, type MatchupPair, type MatchupScore, type Slot } from '@/lib/useFantasy'
@@ -39,16 +39,20 @@ export function HeadToHead({ league, pair: [a, b], scoreA, scoreB, players, team
     <LineupExtrasProvider value={{ league: league.id, values }}>
       <Sections>
         <Section title="Starters" note={week}>
-          {starterSlots(league).map((slot, i) => (
-            <LineupRow key={i} label={slotLabel(slot)} a={scoreA.starters[i]} b={scoreB?.starters[i]} players={players} />
-          ))}
+          <Rows>
+            {starterSlots(league).map((slot, i) => (
+              <LineupRow key={i} label={slotLabel(slot)} a={scoreA.starters[i]} b={scoreB?.starters[i]} players={players} />
+            ))}
+          </Rows>
           {hasTrends([...scoreA.starters, ...(scoreB?.starters ?? [])], values) ? <RosterAuditCredit prefix="▲▼ dynasty value moved this week. " /> : null}
         </Section>
         {longer.length ? (
           <Section title="Bench">
-            {longer.map((s, i) => (
-              <LineupRow key={s.id} label="BN" a={benchA[i]} b={benchB[i]} players={players} />
-            ))}
+            <Rows>
+              {longer.map((s, i) => (
+                <LineupRow key={s.id} label="BN" a={benchA[i]} b={benchB[i]} players={players} />
+              ))}
+            </Rows>
           </Section>
         ) : null}
         {series?.games ? <Series series={series} them={mine ? undefined : { a: teamOf(teams, a), b: teamOf(teams, b) }} /> : null}
@@ -66,10 +70,12 @@ function Series({ series, them }: { series: HeadToHeadRecord; them?: { a?: Fanta
   const leader = them ? `${(wins > losses ? them.a : them.b)?.name ?? 'TBD'} leads` : wins > losses ? 'You lead' : 'You trail'
   return (
     <Section title="All time" note={`${wins === losses ? 'Tied' : leader} ${score}`}>
-      {meetings.length ? <Fact label="Average">{`${average(meetings.map((m) => m.score))}–${average(meetings.map((m) => m.oppScore))}`}</Fact> : null}
-      {meetings.slice(0, 5).map((m, i) => (
-        <Fact key={i} label={[m.season, m.label].filter(Boolean).join(', ')}>{`${m.won ? 'Won ' : m.score < m.oppScore ? 'Lost ' : ''}${m.score.toFixed(1)}–${m.oppScore.toFixed(1)}`}</Fact>
-      ))}
+      <Rows>
+        {meetings.length ? <Fact label="Average">{`${average(meetings.map((m) => m.score))}–${average(meetings.map((m) => m.oppScore))}`}</Fact> : null}
+        {meetings.slice(0, 5).map((m, i) => (
+          <Fact key={i} label={[m.season, m.label].filter(Boolean).join(', ')}>{`${m.won ? 'Won ' : m.score < m.oppScore ? 'Lost ' : ''}${m.score.toFixed(1)}–${m.oppScore.toFixed(1)}`}</Fact>
+        ))}
+      </Rows>
     </Section>
   )
 }

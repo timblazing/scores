@@ -183,12 +183,15 @@ export function PersonText({ name, meta }: { name: ReactNode; meta?: ReactNode }
   )
 }
 
-export const personRow = 'grid min-h-14 grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line py-2 hover:border-ink'
+/** A hairline under every row of a list but its last. The last one keeps the space, so it can still light up on hover. */
+export const rowLine = 'border-b border-line last:border-transparent'
+
+export const personRow = `grid min-h-14 grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 py-2 hover:border-ink ${rowLine}`
 
 /** A fact: its name on the left, its value on the right. */
 export function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-6 border-b border-line py-[11px]">
+    <div className={`flex items-start justify-between gap-6 py-[11px] ${rowLine}`}>
       <dt className="shrink-0 text-mute">{label}</dt>
       <dd className="min-w-0 text-right font-semibold">{children}</dd>
     </div>
@@ -201,7 +204,7 @@ export const injuryTone = (status?: string) => (/out|reserve/i.test(status ?? ''
 /** A story: its headline and age. Opens in a new tab. */
 export function Story({ headline, published, url }: { headline: string; published?: string; url?: string }) {
   return (
-    <a href={url} target="_blank" rel="noreferrer" className="grid grid-cols-[minmax(0,1fr)_auto] gap-5 border-b border-line py-3 hover:border-ink">
+    <a href={url} target="_blank" rel="noreferrer" className={`grid grid-cols-[minmax(0,1fr)_auto] gap-5 py-3 hover:border-ink ${rowLine}`}>
       <span className="font-semibold">{headline}</span>
       {published && <span className="text-small text-mute">{ago(published)}</span>}
     </a>

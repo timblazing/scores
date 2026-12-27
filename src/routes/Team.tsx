@@ -256,5 +256,11 @@ function TeamNews({ league, id }: { league: LeagueId; id: string }) {
   if (q.isPending) return <Loading rows={4} />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   if (!q.data.length) return <Empty>No recent stories.</Empty>
-  return q.data.map((a) => <Story key={a.id} {...a} />)
+  return (
+    <div>
+      {q.data.map((a) => (
+        <Story key={a.id} {...a} />
+      ))}
+    </div>
+  )
 }

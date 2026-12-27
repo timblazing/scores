@@ -2,12 +2,12 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Page } from '@/components/Page'
-import { Button, Display, Empty, ErrorState, Loading, Muted, Rule, Section, Sections, Tabs, Text, usePullRefresh } from '@/components/ui'
+import { Button, Display, Empty, ErrorState, Loading, Muted, Rows, Rule, Section, Sections, Tabs, Text, usePullRefresh } from '@/components/ui'
 import { tune } from '@/lib/pair'
 import { getPicks, legLine, legName, legOnTrack, legSubject, money, type LegSnapshot, type Pick, type PickLeg, type PickSnapshot, type PicksView } from '@/lib/picks'
 import { usePollWhileShown } from '@/lib/query'
 import { QUIET } from '@/lib/teamSky'
-import { colors, ruled, sizes } from '@/theme'
+import { colors, sizes } from '@/theme'
 
 const VIEWS = [
   { value: 'active', label: 'Active' },
@@ -76,9 +76,11 @@ export default function PicksScreen() {
       ) : picks.length ? (
         <>
           <Rule />
-          {picks.map((pick) => (
-            <Settled key={pick.id} pick={pick} />
-          ))}
+          <Rows>
+            {picks.map((pick) => (
+              <Settled key={pick.id} pick={pick} />
+            ))}
+          </Rows>
         </>
       ) : null}
       {q.hasNextPage ? (
@@ -111,9 +113,11 @@ function Slip({ pick, snapshot, clockOffset }: { pick: Pick; snapshot?: PickSnap
         <Muted>{pick.platform}</Muted>
         {snapshot ? <LiveStatus snapshot={snapshot} clockOffset={clockOffset} /> : <Status>Awaiting tracking</Status>}
       </View>
-      {pick.legs.map((leg, i) => (
-        <Leg key={i} leg={leg} live={snapshot?.legs[i]} />
-      ))}
+      <Rows>
+        {pick.legs.map((leg, i) => (
+          <Leg key={i} leg={leg} live={snapshot?.legs[i]} />
+        ))}
+      </Rows>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingTop: 14 }}>
         <Pay label={pick.bought ? 'Paid' : 'Bonus entry'} value={pick.bought ? money(pick.bought) : ''} />
         <Pay label="Wins" value={money(pick.toPay)} />
@@ -158,7 +162,7 @@ function Leg({ leg, live }: { leg: PickLeg; live?: LegSnapshot }) {
   const game = live?.game && [...live.game.teams.map((t) => `${t.abbr} ${t.score}`), live.game.detail.replace(/^(.+) - (.+)$/, '$2 $1')].join(', ')
   const meta = [game, live?.note].filter(Boolean).join('. ')
   return (
-    <View style={[{ paddingVertical: 10 }, ruled]}>
+    <View style={{ paddingVertical: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Text strong style={{ flex: 1 }}>
           {legName(leg)}
@@ -195,7 +199,7 @@ function Settled({ pick }: { pick: Pick }) {
   const { status = '', payout = 0 } = pick.result ?? {}
   const won = status === 'won'
   return (
-    <View style={ruled}>
+    <View>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 12 }}>
           <View style={{ flex: 1, gap: 3 }}>

@@ -2,7 +2,7 @@ import { Image } from 'expo-image'
 import { View } from 'react-native'
 import { img, type Game } from '@/lib/espn'
 import { dateTime, dayDate } from '@/lib/format'
-import { Fact, Section } from '../ui'
+import { Fact, Rows, Section } from '../ui'
 
 type Any = any
 
@@ -27,13 +27,15 @@ export function GameInfo({ raw, game }: { raw: Any; game: Game }) {
           <Image source={img(photo, 800, 450)} contentFit="cover" style={{ aspectRatio: 16 / 9 }} />
         </View>
       ) : null}
-      {facts.map(([k, val]) =>
-        val ? (
-          <Fact key={k} label={k}>
-            {val}
-          </Fact>
-        ) : null,
-      )}
+      <Rows>
+        {facts.map(([k, val]) =>
+          val ? (
+            <Fact key={k} label={k}>
+              {val}
+            </Fact>
+          ) : null,
+        )}
+      </Rows>
     </Section>
   )
 }

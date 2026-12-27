@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { SportPage } from '@/components/SportPage'
-import { ErrorState, Headshot, Loading, Section } from '@/components/ui'
+import { ErrorState, Headshot, Loading, rowLine, Section } from '@/components/ui'
 import { getLeaders, headshot, type LeaderCategory, type LeagueId } from '@/lib/espn'
 import { useLeague } from '@/lib/sports'
 
@@ -58,7 +58,7 @@ function Category({ cat, league }: { cat: LeaderCategory; league: LeagueId }) {
   const [top, ...rest] = cat.leaders
   return (
     <Section title={LABELS[cat.name] ?? cat.label}>
-      <Link to={`/${league}/player/${top.athlete.id}`} className="flex items-end gap-4 border-b border-line pt-3.5 hover:border-ink">
+      <Link to={`/${league}/player/${top.athlete.id}`} className={`flex items-end gap-4 pt-3.5 hover:border-ink ${rowLine}`}>
         <Headshot src={headshot(league, top.athlete.id, 192)} className="h-24 w-[132px]" />
         <span className="min-w-0 pb-3">
           <span className="display block text-[42px]">{number(top.value)}</span>
@@ -66,18 +66,20 @@ function Category({ cat, league }: { cat: LeaderCategory; league: LeagueId }) {
           <span className="text-small text-mute">{top.team?.abbr}</span>
         </span>
       </Link>
-      <ol start={2}>
-        {rest.map((l, i) => (
-          <li key={l.athlete.id}>
-            <Link to={`/${league}/player/${l.athlete.id}`} className="flex h-[38px] items-center gap-2 border-b border-line hover:border-ink">
-              <span className="w-5 shrink-0 text-small text-mute">{i + 2}</span>
-              <span className="truncate">{l.athlete.name}</span>
-              <span className="shrink-0 text-small text-mute">{l.team?.abbr}</span>
-              <b className="display ml-auto text-row">{number(l.value)}</b>
-            </Link>
-          </li>
-        ))}
-      </ol>
+      {rest.length > 0 && (
+        <ol start={2}>
+          {rest.map((l, i) => (
+            <li key={l.athlete.id} className={`hover:border-ink ${rowLine}`}>
+              <Link to={`/${league}/player/${l.athlete.id}`} className="flex h-[37px] items-center gap-2">
+                <span className="w-5 shrink-0 text-small text-mute">{i + 2}</span>
+                <span className="truncate">{l.athlete.name}</span>
+                <span className="shrink-0 text-small text-mute">{l.team?.abbr}</span>
+                <b className="display ml-auto text-row">{number(l.value)}</b>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
     </Section>
   )
 }

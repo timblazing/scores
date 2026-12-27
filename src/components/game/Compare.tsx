@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import type { Game, LeagueId } from '@/lib/espn'
 import { sentence } from '@/lib/football'
 import { leaderText } from '@/lib/gameText'
-import { Empty, Section } from '../ui'
+import { Empty, rowLine, Section } from '../ui'
 import { SplitBar } from './SplitBar'
 import { forSide } from './teams'
 
@@ -22,7 +22,7 @@ export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: str
         const a = pick(away, name)
         const h = pick(home, name)
         return (
-          <div key={name} className="relative grid grid-cols-2 gap-x-3 border-b border-line py-2">
+          <div key={name} className={`relative grid grid-cols-2 gap-x-3 py-2 ${rowLine}`}>
             <Leader league={game.league} l={a?.leaders?.[0]} />
             <span className="absolute top-2 left-1/2 -translate-x-1/2 text-small leading-6 text-mute">{sentence((a ?? h)?.displayName ?? '')}</span>
             <Leader league={game.league} l={h?.leaders?.[0]} right />
@@ -70,23 +70,23 @@ export function TeamStats({ raw, game }: { raw: Any; game: Game }) {
         ))}
       </div>
       <div className="gap-x-column lg:columns-2">
-        {stats.map((s) => (
-          <StatBar key={s.label} label={sentence(s.label)} away={s.displayValue} home={home.statistics.find((x: Any) => x.name === s.name)?.displayValue ?? '–'} />
+        {stats.map((s, i) => (
+          <StatBar key={s.label} endsColumn={i === Math.ceil(stats.length / 2) - 1} label={sentence(s.label)} away={s.displayValue} home={home.statistics.find((x: Any) => x.name === s.name)?.displayValue ?? '–'} />
         ))}
       </div>
     </section>
   )
 }
 
-/** One stat for both teams, the better side in white. */
-function StatBar({ label, away, home }: { label: string; away: string; home: string }) {
+/** One stat for both teams, the better side in white. `endsColumn` marks the last one on the left when they sit in two columns. */
+function StatBar({ label, away, home, endsColumn }: { label: string; away: string; home: string; endsColumn: boolean }) {
   const a = num(away)
   const h = num(home)
   const comparable = a + h > 0
   const better = comparable ? (LOWER_IS_BETTER.test(label) ? h - a : a - h) : 0
   const value = (wins: boolean) => clsx('display text-row', !wins && 'text-mute')
   return (
-    <div className="break-inside-avoid border-b border-line pt-2.5 pb-3">
+    <div className={clsx('break-inside-avoid pt-2.5 pb-3', rowLine, endsColumn && 'lg:border-transparent')}>
       <div className="mb-2 flex items-center justify-between gap-3">
         <span className={value(better >= 0)}>{away}</span>
         <span className="truncate text-small text-mute">{label}</span>
