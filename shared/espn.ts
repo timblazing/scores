@@ -121,7 +121,7 @@ export interface Situation {
   possessionId?: string
   isRedZone?: boolean
   lastPlay?: string
-  /** Timeouts left. Football scoreboards only; the game summary has none. */
+  /** Timeouts left, football only. The game summary has none, so `getSummary` takes them from the scoreboard. */
   timeouts?: { away: number; home: number }
 }
 
@@ -354,6 +354,26 @@ interface Summary {
   raw: Any
 }
 
+/** The longest a game page waits for its timeouts. */
+const TIMEOUTS_WAIT_MS = 1000
+
+/** One game's timeouts from the scoreboard feed, or nothing if it fails or is slow: the page goes on without them. */
+async function getTimeouts(league: LeagueId, id: string): Promise<Situation['timeouts']> {
+  const abort = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(undefined)
+      abort.abort()
+    }, TIMEOUTS_WAIT_MS)
+  })
+  const sent = get(`${base(league)}/scoreboard/${id}`, abort.signal).then(
+    (d) => parseSituation(d.competitions?.[0]?.situation ?? {}).timeouts,
+    () => undefined,
+  )
+  return Promise.race([sent, late]).finally(() => clearTimeout(timer))
+}
+
 export async function getSummary(league: LeagueId, id: string): Promise<Summary> {
   const d = await get(`${base(league)}/summary?event=${id}`)
   const h = d.header ?? {}
@@ -365,6 +385,10 @@ export async function getSummary(league: LeagueId, id: string): Promise<Summary>
   // Football summaries have no top-level situation; the header competitors carry `possession`.
   const withBall = h.competitions?.[0]?.competitors?.find((c: Any) => c.possession)
   if (withBall && game.state === 'in') game.situation = { ...game.situation, possessionId: String(withBall.id) }
+  if (game.state === 'in' && league !== 'nba') {
+    const timeouts = await getTimeouts(league, id)
+    if (timeouts) game.situation = { ...game.situation, timeouts }
+  }
   if (game.state === 'in') game.homeWin = d.winprobability?.at(-1)?.homeWinPercentage ?? game.homeWin
   return { game, raw: d }
 }

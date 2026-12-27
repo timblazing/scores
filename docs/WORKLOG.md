@@ -4,7 +4,12 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 37, 2026-12-26.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 38, 2026-12-26.
+
+**Session 38, Scores weak spots (#76, 2026-12-26):**
+
+- **Timeouts show on live football game pages.** ESPN's game summary has none, so `getSummary` also asks for that one game's scoreboard (about 10 KB) and takes only the timeouts. If that fails or takes over a second, the page goes on without them. On the website when merged; the app gets it with the next iOS version.
+- **The shot map's sides are right, nothing to flip.** ESPN's x above 25 is the shooter's right, facing the hoop. Four corner shots agree: Fred VanVleet and Jerami Grant (right) and Saddiq Bey (left) from this season's recaps, and Kawhi Leonard's Game 7 winner on 2019-05-12 (right). Compared with written accounts, not video.
 
 **Session 37, iOS 1.6.1 (build 16, 2026-12-26):** 1.6.0 turned out to be published already, from b1bfdf6 (#74), before #75, #80 and #81 merged. 1.6.1 carries those three to the phone and is the first release through the new publish script, which did one full build (5 min 28 s on the Mac, publishing included). **1.6.1 is published to SideStore** (PR #83); the next JS-only release should skip the full build, which hasn't been seen on the Mac yet.
 
