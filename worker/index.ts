@@ -15,7 +15,7 @@ const MIN = 60
 
 // [path pattern, TTL seconds]. `live` TTLs drop when a game is in progress.
 const ROUTES: [RegExp, number | 'live'][] = [
-  [new RegExp(`^/apis/site/v2/sports/${L}/(?:scoreboard|summary)$`), 'live'],
+  [new RegExp(`^/apis/site/v2/sports/${L}/(?:scoreboard(?:/\\d+)?|summary)$`), 'live'],
   [new RegExp(`^/apis/site/v2/sports/${L}/teams/\\d+/schedule$`), 2 * MIN],
   [new RegExp(`^/apis/site/v2/sports/${L}/teams/\\d+/roster$`), 30 * MIN],
   [new RegExp(`^/apis/site/v2/sports/${L}/news$`), 5 * MIN],

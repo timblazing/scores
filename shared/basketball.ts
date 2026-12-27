@@ -19,7 +19,8 @@ export interface Shot {
 /**
  * Every shot with a place on the court, oldest first. ESPN measures from the shooting team's hoop: x across the
  * baseline (0 to 50, the hoop at 25) and y out from the hoop, so a corner three can be behind it. Free throws and
- * plays without a place get huge negative numbers.
+ * plays without a place get huge negative numbers. Above 25 is the shooter's right, facing the hoop (checked against
+ * corner threes described in game recaps).
  */
 export function shots(raw: Any, game: Game): Shot[] {
   return (raw.plays ?? []).flatMap((p: Any): Shot[] => {
