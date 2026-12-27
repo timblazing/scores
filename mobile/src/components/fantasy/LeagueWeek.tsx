@@ -12,18 +12,19 @@ export function LeagueWeek({ league, week, round, data, children }: { league: Fa
   const out = round ? data.pairs.filter(isOut) : []
   const players = data.proj.data?.players ?? new Map()
   const score = (m: MatchupPair[0]) => scoreMatchup(m, league, data.proj.data?.stats, data.games, players)
-  const row = (pair: MatchupPair) => {
+  const main = data.pairs.filter((p) => !out.includes(p))
+  const row = (pair: MatchupPair, last: boolean) => {
     const [a, b] = pair
-    return <MatchupRow key={a.rosterId} league={league} week={week} a={a} b={b} scoreA={score(a)} scoreB={b && score(b)} teams={data.teams.data} />
+    return <MatchupRow key={a.rosterId} league={league} week={week} a={a} b={b} scoreA={score(a)} scoreB={b && score(b)} teams={data.teams.data} last={last} />
   }
   return (
     <Sections>
       <View>
         {children}
         <Rule />
-        {data.pairs.filter((p) => !out.includes(p)).map(row)}
+        {main.map((p, i) => row(p, i === main.length - 1))}
       </View>
-      {out.length ? <Section title="Consolation">{out.map(row)}</Section> : null}
+      {out.length ? <Section title="Consolation">{out.map((p, i) => row(p, i === out.length - 1))}</Section> : null}
     </Sections>
   )
 }

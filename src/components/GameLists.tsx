@@ -20,7 +20,8 @@ export const withGames = (lists: GameList[]) => lists.filter((l) => l.games.leng
 /** Longer lists than this get the full width instead of a column. */
 const COLUMN_ROWS = 12
 
-const threeColumns = 'grid gap-x-column md:grid-cols-2 lg:grid-cols-3'
+const gameList = 'divide-y divide-line'
+const threeColumns = 'game-grid'
 
 /** One list across the full width, its rows three to a line on desktop. */
 export const WideList = ({ title, games, dated, followed }: GameList) => (
@@ -53,9 +54,11 @@ export function GameLists({ lists }: { lists: GameList[] }) {
             {band.map((l) => (
               <section key={l.title} className="break-inside-avoid pb-8">
                 <Heading title={l.title} />
-                {l.games.map((g) => (
-                  <GameRow key={gameKey(g)} game={g} dated={l.dated} star={!l.followed} />
-                ))}
+                <div className={gameList}>
+                  {l.games.map((g) => (
+                    <GameRow key={gameKey(g)} game={g} dated={l.dated} star={!l.followed} />
+                  ))}
+                </div>
               </section>
             ))}
           </div>
@@ -94,7 +97,7 @@ function SportColumn({ title, games, dated, wide }: GameList & { wide: boolean }
           )
         }
       />
-      <div className={clsx(wide && threeColumns)}>
+      <div className={wide ? threeColumns : gameList}>
         {(long && !open ? games.slice(0, shown) : games).map((g) => (
           <GameRow key={gameKey(g)} game={g} dated={dated} />
         ))}

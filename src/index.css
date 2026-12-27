@@ -143,6 +143,33 @@
   }
 }
 
+/* Responsive 3-column game grid: hairlines only between stacked rows. */
+@layer components {
+  .game-grid {
+    display: grid;
+    column-gap: var(--spacing-column);
+  }
+  .game-grid > :nth-child(n + 2) {
+    border-top: 1px solid var(--color-line);
+  }
+  @media (min-width: 768px) {
+    .game-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .game-grid > :nth-child(2) {
+      border-top: 0;
+    }
+  }
+  @media (min-width: 1024px) {
+    .game-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .game-grid > :nth-child(3) {
+      border-top: 0;
+    }
+  }
+}
+
 /* Lock page scroll behind the search page. */
 html:has(dialog[open]) {
   overflow: hidden;

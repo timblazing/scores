@@ -51,13 +51,13 @@ export function FantasyDuel({ a, b, scoreA, scoreB, teams, mine }: Props & { min
 }
 
 /** A matchup in the league's list: both teams, and how it's going for the top one. */
-export function MatchupRow({ league, week, a, b, scoreA, scoreB, teams }: Props & { league: FantasyLeague; week: number }) {
+export function MatchupRow({ league, week, a, b, scoreA, scoreB, teams, last }: Props & { league: FantasyLeague; week: number; last?: boolean }) {
   const final = isFinal(scoreA, scoreB)
   const chance = winChance(scoreA, scoreB)
   return (
     <Link href={`/matchup/${league.id}/${week}/${a.matchupId ?? `r${a.rosterId}`}`} asChild>
       <Pressable>
-        <View style={[{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }, ruled]}>
+        <View style={[{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }, !last && ruled]}>
           <View style={{ flex: 1, gap: 6 }}>
             {(b ? [a, b] : [a]).map((m) => {
               const team = teamOf(teams, m)
