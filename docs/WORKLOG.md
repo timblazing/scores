@@ -6,11 +6,12 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 Keep this list current at the end of every session; session notes below are history. Last updated: Session 40, 2026-12-27.
 
-**Session 40, no line under the last row, everywhere (2026-12-27):** #87 did this for games, schedules and plays; now every other list on the website and in the app follows it: leaders, injuries, roster, news, facts, team stats, odds, search, Settings, and in the app fantasy lineups, history, picks and first run. The app's lists share one `Rows` component; the website's share `rowLine`. The rule in `DESIGN.md`, the mockups and the canvas now covers every list. Ships as 1.6.4 (build 19).
+**Session 40, no line under the last row, everywhere (2026-12-27):** #87 did this for games, schedules and plays; now every other list on the website and in the app follows it: leaders, injuries, roster, news, facts, team stats, odds, search, Settings, and in the app fantasy lineups, history, picks and first run. The app's lists share one `Rows` component; the website's share `rowLine`. The rule in `DESIGN.md`, the mockups and the canvas now covers every list. **1.6.4 (build 19) is published to SideStore** (PR #97), from GitHub because the Mac was offline (20 min).
 
 **Owner checks on the phone (1.6.4):**
 
 - [ ] Fantasy matchup, standings and history, and Picks: lines only between rows. These need your accounts, so they weren't seen before shipping.
+- [ ] Settings, Add teams: no line under the last row of logos. The list didn't load in the browser preview.
 
 **Session 39, five things from ESPN's Gamecast (#76, 2026-12-26):** On the website too, except the last two, which are the app's own.
 
