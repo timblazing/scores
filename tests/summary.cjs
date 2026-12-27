@@ -1,4 +1,4 @@
-// A live football game's timeouts come from a second feed (shared/espn.ts, getSummary). Run: node tests/summary.cjs
+// A live football game's timeouts come from a second feed, and a bowl's name from the summary's header (shared/espn.ts, getSummary). Run: node tests/summary.cjs
 const assert = require('node:assert/strict')
 const { load } = require('./load.cjs')
 const { getSummary, setEspnFetch } = load('shared/espn.ts')
@@ -35,7 +35,17 @@ async function open(league, state, timeouts) {
     assert.deepEqual((await open('cfb', 'in', reply)).game.situation, { possessionId: '20' }, `${name}: the page goes on without timeouts`)
     assert.ok(Date.now() - began < 2000, `${name}: it isn't held up`)
   }
-  console.log('Summary: timeouts passed')
+  const noted = async (extra, comp) => {
+    const s = summary('pre')
+    Object.assign(s.header, extra)
+    Object.assign(s.header.competitions[0], comp)
+    setEspnFetch(async () => ok(s))
+    return (await getSummary('cfb', '1')).game.note
+  }
+  assert.equal(await noted({ gameNote: 'Wasabi Fenway Bowl' }), 'Wasabi Fenway Bowl', "a bowl's name")
+  assert.equal(await noted({ gameNote: 'Bowl' }, { notes: [{ headline: 'Headline' }] }), 'Headline', "the game's own note comes first")
+  assert.equal(await noted({}), undefined)
+  console.log('Summary: timeouts and event passed')
 })().catch((e) => {
   console.error(e)
   process.exit(1)

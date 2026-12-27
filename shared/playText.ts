@@ -35,7 +35,10 @@ export const isKickoff = (p: Any) => /kickoff/i.test(p?.type?.text ?? '') || /\b
 const PENALTY = /PENALTY/
 const NO_PLAY = /no play/i
 
-const gained = (p: Any) => !PENALTY.test(p.text) && p.start?.down > 0 && p.end?.down === 1 && !!p.end?.team?.id && p.end.team.id === p.start?.team?.id
+/** An accepted foul can give the first down itself. A declined one changes nothing. */
+const flagged = (text: string) => text.split(/(?=PENALTY)/).some((f) => PENALTY.test(f) && !/declined/i.test(f))
+
+const gained = (p: Any) => !flagged(String(p.text ?? '')) && p.start?.down > 0 && p.end?.down === 1 && !!p.end?.team?.id && p.end.team.id === p.start?.team?.id
 
 /** What a play came to, and the yards it moved the team with the ball. No yards for kicks and turnovers. */
 export function playText(p: Any): { text: string; yards?: number } {
