@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { hasLost, hasPossession, type Game, type Side } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { rowStatus, type RowStatus } from '@/lib/gameText'
-import { FollowingStar, Logo, Possession } from './ui'
+import { FitName, FollowingStar, Logo, Possession } from './ui'
 
 export const gameHref = (g: Pick<Game, 'league' | 'id'>) => `/${g.league}/game/${g.id}`
 
@@ -30,7 +30,7 @@ function TeamName({ side, game, star = true }: { side: Side; game: Game; star?: 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <Rank side={side} />
-      <span className="display truncate text-row">{side.name}</span>
+      <FitName league={game.league} name={side.name} abbr={side.abbr} />
       {star && isFav(game.league, side.id) && <FollowingStar />}
       {hasPossession(game, side) && <Possession className="h-2 w-1.5" />}
     </span>

@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { Link, type Href } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text as RNText, useWindowDimensions, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
@@ -30,6 +30,41 @@ export const Muted = (props: Omit<Parameters<typeof Text>[0], 'color'>) => <Text
  */
 export function Display({ style, size = sizes.row, color = colors.ink, ...rest }: TextProps & TextLook) {
   return <RNText {...rest} style={[{ color, fontSize: size, marginVertical: -0.1 * size, fontFamily: fonts.display, textTransform: 'uppercase' }, style]} />
+}
+
+/**
+ * A team's name in a list. A college whose name doesn't fit goes by its abbreviation. The name keeps its place
+ * either way, so nothing beside it moves, and VoiceOver always reads it.
+ */
+export function FitName({ league, name, abbr, prefix = '', style }: { league: LeagueId; name: string; abbr?: string; prefix?: string; style?: StyleProp<ViewStyle> }) {
+  const box = useRef<ComponentRef<typeof View>>(null)
+  const whole = useRef<ComponentRef<typeof View>>(null)
+  const [cut, setCut] = useState(false)
+  const short = league === 'cfb' && !!abbr
+  const measure = () => {
+    if (box.current && whole.current) setCut(whole.current.getBoundingClientRect().width > box.current.getBoundingClientRect().width + 0.5)
+  }
+  // Before the first paint; later changes of width come through onLayout.
+  useLayoutEffect(measure, [])
+  const text = prefix + name
+  return (
+    <View ref={box} onLayout={measure} style={style}>
+      <Display numberOfLines={1} style={{ opacity: short && cut ? 0 : 1 }}>
+        {text}
+      </Display>
+      {short ? (
+        <View accessibilityElementsHidden aria-hidden pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}>
+          {cut ? <Display numberOfLines={1}>{prefix + abbr}</Display> : null}
+          {/* The name at its full width, only to measure. */}
+          <View style={{ position: 'absolute', width: 400, flexDirection: 'row', opacity: 0 }}>
+            <View ref={whole} onLayout={measure}>
+              <Display>{text}</Display>
+            </View>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  )
 }
 
 /** A team's logo. A missing one keeps its space. */

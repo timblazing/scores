@@ -7,7 +7,7 @@ import { barButton } from '@/components/DetailStack'
 import { Page, PagePlaceholder } from '@/components/Page'
 import { BarTitle, PageTop } from '@/components/PageTop'
 import { Story } from '@/components/Story'
-import { Display, Empty, ErrorState, injuryTone, Loading, Logo, Muted, PlayerRow, Rule, Section, Sections, TabBar, Tabs, Text, TextButton, toggleFollow, usePullRefresh } from '@/components/ui'
+import { Display, Empty, ErrorState, FitName, injuryTone, Loading, Logo, Muted, PlayerRow, Rule, Section, Sections, TabBar, Tabs, Text, TextButton, toggleFollow, usePullRefresh } from '@/components/ui'
 import { getNews, getRoster, getTeamSchedule, hasLost, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { time, shortDate, ymd } from '@/lib/format'
@@ -164,10 +164,7 @@ function ScheduleRow({ g, teamId, last }: { g: Game; teamId: string; last: boole
             {live ? 'Now' : shortDate(ymd(new Date(g.date)))}
           </Text>
           <Logo src={opp.logo} size={26} />
-          <Display numberOfLines={1} style={{ flex: 1 }}>
-            {home ? '' : 'at '}
-            {opp.name}
-          </Display>
+          <FitName league={g.league} name={opp.name} abbr={opp.abbr} prefix={home ? '' : 'at '} style={{ flex: 1 }} />
           {g.state === 'post' && scored ? <Display color={tied ? colors.ink : won ? colors.good : colors.bad}>{tied ? 'T' : won ? 'W' : 'L'}</Display> : null}
           <View style={{ minWidth: 62, alignItems: 'flex-end' }}>
             {g.state !== 'pre' && !scored ? (

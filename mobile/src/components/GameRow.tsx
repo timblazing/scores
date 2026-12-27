@@ -5,7 +5,7 @@ import { hasLost, hasPossession, LEAGUES, type Game, type Side } from '@/lib/esp
 import { useFavorites } from '@/lib/favorites'
 import { rowStatus } from '@/lib/gameText'
 import { colors, ruled, sizes } from '@/theme'
-import { Display, FollowingStar, Logo, Muted, Possession, Text, toggleFollow } from './ui'
+import { Display, FitName, FollowingStar, Logo, Muted, Possession, Text, toggleFollow } from './ui'
 
 /** A college ranking, small and quiet before the name. */
 export const Rank = ({ side }: { side: Side }) => (side.rank ? <Muted size={sizes.caption}>{side.rank}</Muted> : null)
@@ -28,9 +28,7 @@ function TeamLine({ side, game, star = true }: { side: Side; game: Game; star?: 
       <Logo src={side.logo} />
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: hasLost(game, side) ? 0.5 : 1 }}>
         <Rank side={side} />
-        <Display numberOfLines={1} style={{ flexShrink: 1 }}>
-          {side.name}
-        </Display>
+        <FitName league={game.league} name={side.name} abbr={side.abbr} style={{ flexShrink: 1 }} />
         {star && isFav(game.league, side.id) ? <FollowingStar /> : null}
         {hasPossession(game, side) ? <Possession /> : null}
         <View style={{ flex: 1 }} />

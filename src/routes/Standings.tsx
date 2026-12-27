@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { SportPage } from '@/components/SportPage'
-import { ErrorState, FollowingStar, Heading, Loading, Logo, Tabs } from '@/components/ui'
+import { ErrorState, FitName, FollowingStar, Heading, Loading, Logo, Tabs } from '@/components/ui'
 import { getStandings, sortRows, type LeagueId, type StandingGroup, type StandingRow } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { useLeague } from '@/lib/sports'
@@ -142,7 +142,7 @@ function Table({ label, rows, league, ranked, cut }: { label: string; rows: Stan
                 <Link to={`/${league}/team/${r.team.id}`} className="flex items-center gap-2.5">
                   {ranked && <span className="w-4 shrink-0 text-mute">{i + 1}</span>}
                   <Logo src={r.team.logo} className={clsx(out && 'opacity-50')} />
-                  <span className={clsx('display truncate text-row', out && 'opacity-50')}>{r.team.name}</span>
+                  <FitName league={league} name={r.team.name} abbr={r.team.abbr} className={clsx(out && 'opacity-50')} />
                   {isFav(league, r.team.id) && <FollowingStar />}
                   {r.stats.clincher && !out && <span className="text-caption text-good">{r.stats.clincher}</span>}
                 </Link>
