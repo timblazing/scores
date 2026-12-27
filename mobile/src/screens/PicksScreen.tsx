@@ -5,6 +5,7 @@ import { Page } from '@/components/Page'
 import { Button, Display, Empty, ErrorState, Loading, Muted, Rule, Section, Sections, Tabs, Text, usePullRefresh } from '@/components/ui'
 import { tune } from '@/lib/pair'
 import { getPicks, legLine, legName, legOnTrack, legSubject, money, type LegSnapshot, type Pick, type PickLeg, type PickSnapshot, type PicksView } from '@/lib/picks'
+import { usePollWhileShown } from '@/lib/query'
 import { QUIET } from '@/lib/teamSky'
 import { colors, ruled, sizes } from '@/theme'
 
@@ -24,11 +25,13 @@ function shareSky(part: number, whole: number) {
 
 export default function PicksScreen() {
   const [view, setView] = useState<PicksView>('active')
+  const enabled = usePollWhileShown()
   const q = useInfiniteQuery({
     queryKey: ['picks', view],
     queryFn: ({ pageParam }) => getPicks(view, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.cursor,
+    enabled,
     refetchInterval: view === 'active' ? 20_000 : false,
   })
   const refresh = usePullRefresh(() => q.refetch())
