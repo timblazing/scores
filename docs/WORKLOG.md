@@ -4,7 +4,7 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 39, 2026-12-26.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 39, 2026-12-27.
 
 **Session 39, five things from ESPN's Gamecast (#76, 2026-12-26):** On the website too, except the last two, which are the app's own.
 
@@ -15,11 +15,11 @@ Keep this list current at the end of every session; session notes below are hist
 - **The pinned score** also shows the down and spot in live football, where there's room.
 - **1.6.3 (build 18) carries all five to the phone and is published to SideStore** (PR #93), from GitHub because the Mac was offline. It was the backup's first real upload: it failed once on an old cf version, fixed in #94, and works now (17 min).
 
-**Owner checks on the phone (1.6.3):**
+**Owner checks on the phone (1.6.3):** all passed on 2026-12-27. #76 is closed.
 
-- [ ] Scroll down in a live football game: the down and spot sit under the clock, clear of the back button and Share.
-- [ ] Box Score's Passing table fits, interceptions included.
-- [ ] Tapping a leader's number on either side opens the player.
+- [x] Scroll down in a live football game: the down and spot sit under the clock, clear of the back button and Share.
+- [x] Box Score's Passing table fits, interceptions included.
+- [x] Tapping a leader's number on either side opens the player.
 
 **Session 38, Scores weak spots (#76, 2026-12-26):**
 
@@ -29,11 +29,11 @@ Keep this list current at the end of every session; session notes below are hist
 - **Long college names** turn into ESPN's abbreviation where they don't fit ("Mississippi St" → "MSST") in game lists, a team's schedule and the standings, instead of being cut off. The one-line schedule at tablet and small desktop widths cut the most. NFL and NBA names are as before; a few are still cut on a 320-wide phone's team schedule.
 - **1.6.2 (build 17) carries all three to the phone and is published to SideStore** (PR #88). Only JavaScript changed, and the Mac skipped the full build as planned: 57 s, publishing included.
 
-**Owner checks on the phone (1.6.2):**
+**Owner checks on the phone (1.6.2):** all passed on 2026-12-27. #76 is closed.
 
-- [ ] A live football game's page shows the timeout marks.
-- [ ] No line under the last row of a team's schedule or a game's lists.
-- [ ] A college name that doesn't fit shows as its abbreviation, without flickering. The iPhone may be too wide to need it.
+- [x] A live football game's page shows the timeout marks.
+- [x] No line under the last row of a team's schedule or a game's lists.
+- [x] A college name that doesn't fit shows as its abbreviation, without flickering. The iPhone may be too wide to need it.
 
 **Session 37, iOS 1.6.1 (build 16, 2026-12-26):** 1.6.0 turned out to be published already, from b1bfdf6 (#74), before #75, #80 and #81 merged. 1.6.1 carries those three to the phone and is the first release through the new publish script, which did one full build (5 min 28 s on the Mac, publishing included). **1.6.1 is published to SideStore** (PR #83); the next JS-only release should skip the full build, which hasn't been seen on the Mac yet.
 
@@ -80,9 +80,8 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 
 **Up next, in order:**
 
-1. **Finish #76:** the owner does the 1.6.3 and 1.6.2 checks above and looks at the spacing under the status bar with no big scoreboard. The comparison with ESPN is done (comment on #76) and its five ideas are built. The old pass arc and the list of the last play's players stay gone (owner, 2026-12-26).
-2. **Native features still open:** widgets, not yet (owner).
-3. **Parked.**
+1. **Native features still open:** widgets, not yet (owner).
+2. **Parked.** The app's old pass arc and the list of the last play's players stay gone (owner, 2026-12-26).
    - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.
    - Fantasy's empty-state "Open Settings" button is unverified; the owner says it isn't a priority.
    - Sharing Scores with a friend without SideStore: options researched in `docs/IOS_SIDELOADING.md` → "Sharing Scores with a friend". Future idea, nothing to build yet.
