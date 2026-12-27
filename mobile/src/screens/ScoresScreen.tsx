@@ -7,7 +7,7 @@ import { Duel } from '@/components/Duel'
 import { GameLink, GameRow } from '@/components/GameRow'
 import { Page } from '@/components/Page'
 import { Empty, ErrorState, Loading, Muted, Section, Sections, TextButton, usePullRefresh } from '@/components/ui'
-import { getScoreboard, getTeamSchedule, LEAGUE_TITLES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
+import { getScoreboard, getTeamSchedule, LEAGUES, type Game, type LeagueId, type Scoreboard } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { addDays, todayYmd, ymd } from '@/lib/format'
 import { buildScoresFeed, dayRefetchMs, dayStaleMs, gameKey, stickyTopGame } from '@/lib/scoresFeed'
@@ -133,7 +133,7 @@ export default function ScoresScreen() {
             </Section>
           ) : null}
           {groups.map((g) => (
-            <LeagueGames key={g.league} title={LEAGUE_TITLES[g.league]} games={g.games} />
+            <LeagueGames key={g.league} title={LEAGUES[g.league].name} games={g.games} />
           ))}
         </Sections>
       ) : (

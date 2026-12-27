@@ -57,10 +57,10 @@ export function Avatar({ src, size = 26 }: { src?: string; size?: number }) {
   return <Image source={src} style={{ width: size, height: size }} contentFit="cover" cachePolicy="memory-disk" recyclingKey={src} />
 }
 
-/** Starts every section: a small grey title over a hairline, with an optional note on the right. */
+/** Starts every section: a small grey title with an optional note on the right. */
 export function Heading({ title, note }: { title: string; note?: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, paddingBottom: 4 }}>
       <Text strong accessibilityRole="header" color={colors.mute} style={{ flexShrink: 1 }}>
         {title}
       </Text>

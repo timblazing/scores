@@ -21,7 +21,7 @@ export function LastFive({ raw, game }: { raw: Any; game: Game }) {
           <div key={side.id} className="min-w-0">
             <TeamHeading side={side} />
             {(forSide(teams, side)?.events ?? []).map((e: Any) => (
-              <Link key={e.id} to={gameHref({ league: game.league, id: e.id })} className="flex h-9 items-center gap-2 border-b border-line text-small whitespace-nowrap hover:border-ink">
+              <Link key={e.id} to={gameHref({ league: game.league, id: e.id })} className="flex h-9 items-center gap-2 border-b border-line text-small whitespace-nowrap">
                 <span className="w-12 text-mute">{day(e.gameDate)}</span>
                 <Logo src={teamLogo(game.league, e.opponent?.abbreviation, 40, e.opponent?.id)} size={20} />
                 <span className="font-semibold">
@@ -57,7 +57,7 @@ export function SeasonSeries({ raw, game }: { raw: Any; game: Game }) {
             key={e.id}
             to={gameHref({ league: game.league, id: e.id })}
             aria-current={String(e.id) === game.id ? 'page' : undefined}
-            className="grid h-11 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line hover:border-ink"
+            className="grid h-11 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line"
           >
             {[away, home].map((t, i) => (
               <span key={i} className={clsx('flex items-center gap-2.5', i && 'order-last flex-row-reverse')}>

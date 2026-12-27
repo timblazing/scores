@@ -198,7 +198,7 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
   const scored = us.score != null && opp.score != null
   const tied = us.score === opp.score
   return (
-    <Link to={gameHref(g)} className="grid h-11 grid-cols-[52px_26px_minmax(0,1fr)_16px_74px] items-center gap-3 border-b border-line hover:border-ink">
+    <Link to={gameHref(g)} className="grid h-11 grid-cols-[52px_26px_minmax(0,1fr)_16px_74px] items-center gap-3 border-b border-line">
       <span className={clsx('text-small', live ? 'font-semibold' : 'text-mute')}>{live ? 'Now' : shortDate(ymd(new Date(g.date)))}</span>
       <Logo src={opp.logo} size={26} />
       <span className="display truncate text-row">

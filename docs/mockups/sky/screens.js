@@ -44,7 +44,7 @@ return`<svg class="fi" viewBox="0 0 ${w} ${h}" role="img" aria-label="Shots so f
 /* home, game. Followed: Texas Tech (live, so it has the scoreboard), Spurs, Lions */
 const mine=[row('nba',nba[0]),row('nfl',nfl[0])];
 const cols=(...c)=>`<div class="cols c${c.length}">${c.map(x=>`<section>${x}</section>`).join('')}</div>`;
-desk('home','Home','today',DS([LIV.a,LIV.h],[.6]),`<div class="top">${live('desktop')}</div><section class="mine">${H('Following')}<div class="cols c3">${mine.join('')}</div></section>`+cols(H('College football')+cfb.map(g=>row('cfb',g)).join(''),H('NBA','See all')+nba.slice(1,6).map(g=>row('nba',g)).join(''),H('NFL')+nfl.slice(1).map(g=>row('nfl',g)).join('')));
+desk('home','Home','today',DS([LIV.a,LIV.h],[.6]),`<div class="top">${live('desktop')}</div><section class="mine">${H('Following')}<div class="cols c3">${mine.join('')}</div></section>`+cols(H('NFL')+nfl.slice(1).map(g=>row('nfl',g)).join(''),H('NBA','See all')+nba.slice(1,6).map(g=>row('nba',g)).join(''),H('CFB')+cfb.map(g=>row('cfb',g)).join('')));
 desk('game','Game','cfb',DS(GP,[.37]),`<div class="top">${ILL('desktop')}</div>${gtabs}<div class="g2 gm"><section>${drive(638,0,5)}</section><section>${rest(426,120)}</section></div>`);
 
 /* a sport: no followed team is live here, so no scoreboard and no sky */
@@ -85,8 +85,8 @@ const sw=(t,on)=>`<div class="kv sws"><b>${t}</b>${U('Switch',{on})}</div>`,LGS=
 desk('settings','Settings','none',DS(FOL,F3),title('Settings')+cols(H('Following')+fol.map(t=>`<div class="fw">${U('Person',{logo:LG(t[0],t[1]),name:t[2],meta:t[3]})}<a>Unfollow</a></div>`).join('')+`<div class="gap"></div>${U('Button',{tone:'quiet',label:'Find a team'})}`,H('On Home')+LGS));
 
 /* phone */
-phone('p-home','Scores','scores',PS([LIV.a,LIV.h],[.6]),`<div class="ptop">${live('phone')}</div>${H('Following')}${mine.join('')}<div class="gap"></div>${H('College football')}${cfb.map(g=>row('cfb',g)).join('')}<div class="gap"></div>${H('NBA','See all')}${nba.slice(1,4).map(g=>row('nba',g)).join('')}`);
-phone('p-quiet','Scores, nobody live','scores','',`${H('Following')}${mine.join('')}<div class="gap"></div>${H('College football')}${cfb.map(g=>row('cfb',g)).join('')}<div class="gap"></div>${H('NBA','See all')}${nba.slice(1,4).map(g=>row('nba',g)).join('')}`);
+phone('p-home','Scores','scores',PS([LIV.a,LIV.h],[.6]),`<div class="ptop">${live('phone')}</div>${H('Following')}${mine.join('')}<div class="gap"></div>${H('NBA','See all')}${nba.slice(1,4).map(g=>row('nba',g)).join('')}<div class="gap"></div>${H('CFB')}${cfb.map(g=>row('cfb',g)).join('')}`);
+phone('p-quiet','Scores, nobody live','scores','',`${H('Following')}${mine.join('')}<div class="gap"></div>${H('NBA','See all')}${nba.slice(1,4).map(g=>row('nba',g)).join('')}<div class="gap"></div>${H('CFB')}${cfb.map(g=>row('cfb',g)).join('')}`);
 phone('p-game','Game','scores',PS(GP,[.37],1),`<div class="ptop b">${ILL('phone')}</div>${gtabs}${drive(361,1,3)}${gap}${rest(361)}`,'Share');
 phone('p-game-nba','Game, NBA','scores',PS(NP,[.17],1),`<div class="ptop b">${duel('nba',['cha','Hornets','11-18',0,0,'27'],['atl','Hawks','18-11',0,0,'32'],['1st 3:22','League Pass'],'phone').replace('"mid"','"mid on"')}</div>${gtabs}${court(361)}${gap}${H('Latest plays')}${play('Steinbach tip shot','Hornets, 1st 3:22','27–32')}${play('Miller 7 ft jumper','Hornets, 1st 3:44','25–32')}${play('Dort 24 ft three','Hawks, 1st 4:06','23–32')}<a class="al">All plays</a>${gap}${H('Leaders')}${leaders(['Points',11,'D. Schroder',11,'L. Dort'],['Rebounds',2,'B. Miller',2,'D. Daniels'],['Assists',2,'B. Miller',4,'D. Daniels'])}`,'Share');
 phone('p-standings','Standings (website)','none','',`<div class="ptop"><h1>NFL</h1></div><div class="bar">${tabs(ST,'Standings')}</div><div class="bar">${tabs(['AFC','NFC'],'NFC')}${tabs(['Divisions','Seeds'],'Seeds')}</div>${stT('nfl',['Seed',D.stnfl[1][1].flatMap(d=>d[1]).sort((a,b)=>a[9]-b[9])],[2,6,8],['W–L','DIFF','STRK'],7)}`);
