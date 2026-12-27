@@ -37,50 +37,6 @@ if [[ "${SCORES_PUBLISH_ANY:-}" != 1 ]]; then
   fi
 fi
 
-native_fingerprint() {
-  node -e '
-    const crypto = require("crypto");
-    const fs = require("fs");
-    const path = require("path");
-    const mobile = process.argv[1];
-    const xcodeVer = process.argv[2];
-    const hash = crypto.createHash("sha256");
-    const add = (label, data) => { hash.update(label + "\0"); hash.update(data); hash.update("\0"); };
-    const addFile = (rel) => {
-      const full = path.join(mobile, rel);
-      if (fs.existsSync(full)) add("file:" + rel, fs.readFileSync(full));
-    };
-    const addDir = (rel) => {
-      const root = path.join(mobile, rel);
-      if (!fs.existsSync(root)) return;
-      const walk = (dir) => {
-        for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-          const full = path.join(dir, entry.name);
-          if (entry.isDirectory()) walk(full);
-          else if (entry.isFile()) add("file:" + path.relative(mobile, full), fs.readFileSync(full));
-        }
-      };
-      walk(root);
-    };
-
-    add("xcode", xcodeVer);
-    const app = JSON.parse(fs.readFileSync(path.join(mobile, "app.json"), "utf8"));
-    if (app.expo) {
-      delete app.expo.version;
-      if (app.expo.ios) delete app.expo.ios.buildNumber;
-    }
-    add("app.json", JSON.stringify(app));
-    addFile("package.json");
-    addFile("package-lock.json");
-    for (const name of fs.readdirSync(mobile).sort()) {
-      if (/^app\.config\./.test(name)) addFile(name);
-    }
-    addDir("assets");
-    addDir("plugins");
-    console.log(hash.digest("hex"));
-  ' "$mobile" "$(xcodebuild -version)"
-}
-
 if [[ "$step" != publish ]]; then
   cd "$mobile"
   read -r version build_number < <(node -e '
@@ -91,7 +47,7 @@ if [[ "$step" != publish ]]; then
     console.log(v, b);
   ' "$mobile/app.json")
 
-  fingerprint="$(native_fingerprint)"
+  fingerprint="$(node "$mobile/scripts/native-fingerprint.mjs" "$mobile" "$(xcodebuild -version)")"
   fingerprint_file="$mobile/ios/.native-fingerprint"
   info_plist="$mobile/ios/Scores/Info.plist"
   derived="$build/DerivedData"
