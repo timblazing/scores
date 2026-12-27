@@ -66,18 +66,20 @@ function Category({ cat, league }: { cat: LeaderCategory; league: LeagueId }) {
           <span className="text-small text-mute">{top.team?.abbr}</span>
         </span>
       </Link>
-      <ol start={2}>
-        {rest.map((l, i) => (
-          <li key={l.athlete.id} className={`hover:border-ink ${rowLine}`}>
-            <Link to={`/${league}/player/${l.athlete.id}`} className="flex h-[37px] items-center gap-2">
-              <span className="w-5 shrink-0 text-small text-mute">{i + 2}</span>
-              <span className="truncate">{l.athlete.name}</span>
-              <span className="shrink-0 text-small text-mute">{l.team?.abbr}</span>
-              <b className="display ml-auto text-row">{number(l.value)}</b>
-            </Link>
-          </li>
-        ))}
-      </ol>
+      {rest.length > 0 && (
+        <ol start={2}>
+          {rest.map((l, i) => (
+            <li key={l.athlete.id} className={`hover:border-ink ${rowLine}`}>
+              <Link to={`/${league}/player/${l.athlete.id}`} className="flex h-[37px] items-center gap-2">
+                <span className="w-5 shrink-0 text-small text-mute">{i + 2}</span>
+                <span className="truncate">{l.athlete.name}</span>
+                <span className="shrink-0 text-small text-mute">{l.team?.abbr}</span>
+                <b className="display ml-auto text-row">{number(l.value)}</b>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
     </Section>
   )
 }
