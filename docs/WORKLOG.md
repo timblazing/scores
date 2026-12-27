@@ -12,7 +12,7 @@ Keep this list current at the end of every session; session notes below are hist
 - **The shot map's sides are right, nothing to flip.** ESPN's x above 25 is the shooter's right, facing the hoop. Four corner shots agree: Fred VanVleet and Jerami Grant (right) and Saddiq Bey (left) from this season's recaps, and Kawhi Leonard's Game 7 winner on 2019-05-12 (right). Compared with written accounts, not video.
 - **No line under the last row** of a team's schedule, the last five games, the season series and the play lists (#87).
 - **Long college names** turn into ESPN's abbreviation where they don't fit ("Mississippi St" → "MSST") in game lists, a team's schedule and the standings, instead of being cut off. The one-line schedule at tablet and small desktop widths cut the most. NFL and NBA names are as before; a few are still cut on a 320-wide phone's team schedule.
-- **1.6.2 (build 17) carries all three to the phone. Not published yet.**
+- **1.6.2 (build 17) carries all three to the phone and is published to SideStore** (PR #88). Only JavaScript changed, and the Mac skipped the full build as planned: 57 s, publishing included.
 
 **Owner checks on the phone (1.6.2):**
 
@@ -65,7 +65,7 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 
 **Up next, in order:**
 
-1. **Publish iOS 1.6.2.** Only JavaScript changed, so confirm on the Mac that it skips the full build (37 s on GitHub's Macs; not yet seen on the owner's).
+1. **Finish #76:** the owner updates to 1.6.2 and does the checks above, attaches the ESPN Gamecast screenshots for the comparison, and decides whether the old pass arc and last play's players stay gone (recommended).
 2. **Native features still open:** widgets, not yet (owner).
 3. **Parked.**
    - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.
