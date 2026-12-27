@@ -20,10 +20,10 @@ export function LastFive({ raw, game }: { raw: Any; game: Game }) {
         {[game.away, game.home].map((side) => (
           <View key={side.id}>
             <TeamHeading side={side} />
-            {(forSide(teams, side)?.events ?? []).map((e: Any) => (
+            {(forSide(teams, side)?.events ?? []).map((e: Any, i: number, list: Any[]) => (
               <Link key={e.id} href={`/game/${game.league}/${e.id}`} asChild>
                 <Pressable>
-                  <View style={[{ flexDirection: 'row', alignItems: 'center', height: 40, gap: 8 }, ruled]}>
+                  <View style={[{ flexDirection: 'row', alignItems: 'center', height: 40, gap: 8 }, i < list.length - 1 && ruled]}>
                     <Muted size={sizes.small} style={{ width: 52 }}>
                       {day(e.gameDate)}
                     </Muted>
@@ -52,7 +52,7 @@ export function SeasonSeries({ raw, game }: { raw: Any; game: Game }) {
   if (!(s?.events?.length > 1)) return null
   return (
     <Section title="Season series" note={s.summary}>
-      {s.events.map((e: Any) => {
+      {s.events.map((e: Any, i: number) => {
         const status = e.statusType ?? e.status?.type
         const [away, home] = ['away', 'home'].map((which) => {
           const c = e.competitors?.find((x: Any) => x.homeAway === which)
@@ -70,7 +70,7 @@ export function SeasonSeries({ raw, game }: { raw: Any; game: Game }) {
         return (
           <Link key={e.id} href={`/game/${game.league}/${e.id}`} asChild>
             <Pressable>
-              <View style={[{ flexDirection: 'row', alignItems: 'center', height: 44, gap: 12 }, ruled]}>
+              <View style={[{ flexDirection: 'row', alignItems: 'center', height: 44, gap: 12 }, i < s.events.length - 1 && ruled]}>
                 {team(away)}
                 <Muted size={sizes.small}>{String(e.id) === game.id ? 'This game' : status?.state === 'in' ? status.shortDetail : day(e.date)}</Muted>
                 {team(home, true)}

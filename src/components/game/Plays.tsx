@@ -36,11 +36,11 @@ function PlayList({ raw, game }: { raw: Any; game: Game }) {
           ]}
         />
       </div>
-      <ol>
+      <ol className="divide-y divide-line">
         {plays.map((p: Any) => {
           const side = [game.away, game.home].find((s) => s.id === p.team?.id)
           return (
-            <li key={p.id} className="grid grid-cols-[44px_24px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line py-2.5">
+            <li key={p.id} className="grid grid-cols-[44px_24px_minmax(0,1fr)_auto] items-center gap-3 py-2.5">
               <span className="text-small text-mute tnum">{p.clock?.displayValue}</span>
               <Logo src={side?.logo} alt={side?.abbr} />
               <span className={clsx(p.scoringPlay ? 'font-semibold' : 'text-mute')}>{p.text}</span>
@@ -64,12 +64,12 @@ function DriveList({ raw, game }: { raw: Any; game: Game }) {
   const [open, setOpen] = useState<string | null>(drives[0]?.id ?? null)
 
   return (
-    <ul className="border-t border-line">
+    <ul className="divide-y divide-line border-t border-line">
       {drives.map((d) => {
         const isOpen = open === d.id
         const last = d.plays?.at(-1)
         return (
-          <li key={d.id} className="border-b border-line">
+          <li key={d.id}>
             <button type="button" onClick={() => setOpen(isOpen ? null : d.id)} aria-expanded={isOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)_auto_16px] items-center gap-3 py-2.5 text-left">
               <Logo src={teamLogo(game.league, d.team?.abbreviation, 56, d.team?.id)} alt={d.team?.abbreviation} size={28} />
               <span className="min-w-0">

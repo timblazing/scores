@@ -184,6 +184,7 @@ The pair is the same in the sky and everywhere on the Game tab. Logos never chan
 - A page starts with its game, team, player or title, then underlined tabs, then sections. Home and a sport's Scores without a live game start with the lists, right under the header.
 - Home has no title. In the app, Picks, Search and Settings have none either.
 - Every section starts with a Heading and sits straight on `ground`.
+- In lists of games, matchups and plays, a team's schedule, the last five games and the season series, hairlines sit only between rows: none after the last one showing, with or without a button under it.
 
 ## Elevation & Depth
 
@@ -206,7 +207,7 @@ Square, down to the switches on the website. Only buttons and the phone tab bar 
 - **Button:** white for the one main action, `fill` for the rest.
 - **Stat, Person, Stepper, Switch:** see the canvas.
 - **Field:** seen from the sideline, a little narrower at the far side. The away team attacks right. End zones in team colour with the names, the drive as a bar with a gap at every play, a white line and square at the ball, the team's logo in a square above it, a dashed white first-down line, a line in team colour where the drive began, the red zone tinted `bad`. In the app the ball slides to its new spot; with Reduce Motion it jumps.
-- **Play row:** what happened, with down, spot and clock under it and the yards on the right. A loss is `mute`.
+- **Play row:** what happened, with down, spot and clock under it and the yards on the right. A loss is `mute`. Under Scoring, a hairline also parts the first play from the points by quarter.
 - **Shot map:** the whole court, away shooting left. A filled square went in, an outlined one missed, and the latest is bigger with a white edge. No free throws.
 - **Leaders:** one row per stat, value over name for each side, the stat in the middle. A stat nobody has yet is left out.
 - **Win-chance chart:** both percentages over it, then a white line with a solid fill to the 50% line in the leading team's colour. It's as wide as the whole game by the game clock, so what hasn't been played stays empty; overtime adds its own column. Scores are marked where there's room. No boxes behind labels.

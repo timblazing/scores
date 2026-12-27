@@ -45,11 +45,11 @@ const clock = (p: Any) => `${periodLabel(p.period?.number)} ${p.clock?.displayVa
 /** Drives, newest first, that open to their plays. */
 function DriveList({ drives, game }: { drives: Drive[]; game: Game }) {
   const [open, setOpen] = useState<string | null>(drives[0]?.id ?? null)
-  return drives.map((d) => {
+  return drives.map((d, i) => {
     const isOpen = open === d.id
     const last = d.plays.at(-1)
     return (
-      <View key={d.id} style={ruled}>
+      <View key={d.id} style={i < drives.length - 1 && ruled}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={() => setOpen(isOpen ? null : d.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
           <Logo src={sideById(game, d.teamId)?.logo} size={28} />
           <View style={{ flex: 1, gap: 1 }}>
@@ -81,9 +81,9 @@ function DriveList({ drives, game }: { drives: Drive[]; game: Game }) {
 }
 
 /** One play that stands by itself: whose it was, what happened, and the score after it. */
-function PlayRow({ p, game, teamId, title, note }: { p: Any; game: Game; teamId?: string; title: string; note?: string }) {
+function PlayRow({ p, game, teamId, title, note, last }: { p: Any; game: Game; teamId?: string; title: string; note?: string; last: boolean }) {
   return (
-    <View style={[{ flexDirection: 'row', gap: 12, paddingVertical: 10 }, ruled]}>
+    <View style={[{ flexDirection: 'row', gap: 12, paddingVertical: 10 }, !last && ruled]}>
       <Logo src={sideById(game, teamId)?.logo} size={28} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
@@ -104,7 +104,7 @@ function PlayRow({ p, game, teamId, title, note }: { p: Any; game: Game; teamId?
 function ScoringPlays({ raw, drives, game }: { raw: Any; drives: Drive[]; game: Game }) {
   const plays: Any[] = [...(raw.scoringPlays ?? [])].reverse()
   if (!plays.length) return <Empty>No scores yet.</Empty>
-  return plays.map((p) => (
+  return plays.map((p, i) => (
     <PlayRow
       key={p.id}
       p={p}
@@ -112,6 +112,7 @@ function ScoringPlays({ raw, drives, game }: { raw: Any; drives: Drive[]; game: 
       teamId={String(p.team?.id)}
       title={sentence(p.type?.text?.replace(/^(Passing|Rushing) /, '').replace(/ Good$/, '') ?? 'Score')}
       note={drives.find((d) => d.plays.some((x) => String(x.id) === String(p.id)))?.description}
+      last={i === plays.length - 1}
     />
   ))
 }
@@ -119,8 +120,8 @@ function ScoringPlays({ raw, drives, game }: { raw: Any; drives: Drive[]; game: 
 function KeyPlays({ drives, game }: { drives: Drive[]; game: Game }) {
   const plays = uniquePlays(drives.flatMap((d) => [...d.plays].reverse().map((p) => ({ ...p, scoringPlay: !!p.scoringPlay })))).filter(isKeyPlay)
   if (!plays.length) return <Empty>No key plays yet.</Empty>
-  return plays.map((p) => (
-    <PlayRow key={p.id} p={p} game={game} teamId={String(p.teamParticipants?.find((t: Any) => t.type === 'offense')?.id ?? p.start?.team?.id ?? '')} title={sentence(playTitle(p))} note={p.start?.downDistanceText} />
+  return plays.map((p, i) => (
+    <PlayRow key={p.id} p={p} game={game} teamId={String(p.teamParticipants?.find((t: Any) => t.type === 'offense')?.id ?? p.start?.team?.id ?? '')} title={sentence(playTitle(p))} note={p.start?.downDistanceText} last={i === plays.length - 1} />
   ))
 }
 
@@ -143,8 +144,8 @@ function BasketballPlays({ raw, game }: { raw: Any; game: Game }) {
         ]}
       />
       <Rule />
-      {plays.map((p) => (
-        <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }, ruled]}>
+      {plays.map((p, i) => (
+        <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }, i < plays.length - 1 && ruled]}>
           <Muted tnum size={sizes.small} style={{ width: 40 }}>
             {p.clock?.displayValue}
           </Muted>

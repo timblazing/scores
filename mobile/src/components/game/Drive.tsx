@@ -52,10 +52,11 @@ const LATEST = 3
 /** `count` is ESPN's, which leaves out kickoffs and penalties. */
 function DrivePlays({ title, plays, count = 'plays' }: { title: string; plays: Any[]; count?: string }) {
   const [all, setAll] = useState(false)
+  const shown = all ? plays : plays.slice(0, LATEST)
   return (
     <Section title={title}>
-      {(all ? plays : plays.slice(0, LATEST)).map((p) => (
-        <PlayRow key={p.id} play={p} />
+      {shown.map((p, i) => (
+        <PlayRow key={p.id} play={p} last={i === shown.length - 1} />
       ))}
       {plays.length > LATEST ? <MoreButton label={all ? 'Fewer plays' : `All ${count}`} expanded={all} onPress={() => setAll(!all)} /> : null}
     </Section>
@@ -74,10 +75,10 @@ export function MoreButton({ label, expanded, onPress }: { label: string; expand
 }
 
 /** A play in a few words, where it began, and what it gained. */
-function PlayRow({ play }: { play: Any }) {
+function PlayRow({ play, last }: { play: Any; last: boolean }) {
   const { text, yards } = playText(play)
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }, ruled]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }, !last && ruled]}>
       <View style={{ flex: 1, gap: 1 }}>
         <Text>{text}</Text>
         <Muted tnum size={sizes.small}>

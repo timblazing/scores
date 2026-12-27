@@ -79,8 +79,8 @@ export function LatestPlays({ raw, game, onAll }: { raw: Any; game: Game; onAll:
         {plays
           .slice(-LATEST - 1, -1)
           .reverse()
-          .map((p) => (
-            <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }, ruled]}>
+          .map((p, i, shown) => (
+            <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }, i < shown.length - 1 && ruled]}>
               <View style={{ flex: 1, gap: 1 }}>
                 <Text>{courtText(p)}</Text>
                 <Muted tnum size={sizes.small}>

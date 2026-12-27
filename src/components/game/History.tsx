@@ -20,19 +20,21 @@ export function LastFive({ raw, game }: { raw: Any; game: Game }) {
         {[game.away, game.home].map((side) => (
           <div key={side.id} className="min-w-0">
             <TeamHeading side={side} />
-            {(forSide(teams, side)?.events ?? []).map((e: Any) => (
-              <Link key={e.id} to={gameHref({ league: game.league, id: e.id })} className="flex h-9 items-center gap-2 border-b border-line text-small whitespace-nowrap">
-                <span className="w-12 text-mute">{day(e.gameDate)}</span>
-                <Logo src={teamLogo(game.league, e.opponent?.abbreviation, 40, e.opponent?.id)} size={20} />
-                <span className="font-semibold">
-                  {e.atVs === '@' && 'at '}
-                  {e.opponent?.abbreviation}
-                </span>
-                <span className={clsx('ml-auto tnum', e.gameResult === 'W' ? 'text-good' : e.gameResult === 'L' && 'text-bad')}>
-                  {e.gameResult} {e.score?.replace('-', '–')}
-                </span>
-              </Link>
-            ))}
+            <div className="divide-y divide-line">
+              {(forSide(teams, side)?.events ?? []).map((e: Any) => (
+                <Link key={e.id} to={gameHref({ league: game.league, id: e.id })} className="flex h-9 items-center gap-2 text-small whitespace-nowrap">
+                  <span className="w-12 text-mute">{day(e.gameDate)}</span>
+                  <Logo src={teamLogo(game.league, e.opponent?.abbreviation, 40, e.opponent?.id)} size={20} />
+                  <span className="font-semibold">
+                    {e.atVs === '@' && 'at '}
+                    {e.opponent?.abbreviation}
+                  </span>
+                  <span className={clsx('ml-auto tnum', e.gameResult === 'W' ? 'text-good' : e.gameResult === 'L' && 'text-bad')}>
+                    {e.gameResult} {e.score?.replace('-', '–')}
+                  </span>
+                </Link>
+              ))}
+            </div>
           </div>
         ))}
       </div>
@@ -46,30 +48,32 @@ export function SeasonSeries({ raw, game }: { raw: Any; game: Game }) {
   if (!(s?.events?.length > 1)) return null
   return (
     <Section title="Season series" note={s.summary}>
-      {s.events.map((e: Any) => {
-        const status = e.statusType ?? e.status?.type
-        const [away, home] = ['away', 'home'].map((which) => {
-          const c = e.competitors?.find((x: Any) => x.homeAway === which)
-          return { abbr: c?.team?.abbreviation, logo: teamLogo(game.league, c?.team?.abbreviation, 48, c?.team?.id), score: status?.completed || status?.state === 'in' || Number(c?.score) > 0 ? c?.score : undefined }
-        })
-        return (
-          <Link
-            key={e.id}
-            to={gameHref({ league: game.league, id: e.id })}
-            aria-current={String(e.id) === game.id ? 'page' : undefined}
-            className="grid h-11 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line"
-          >
-            {[away, home].map((t, i) => (
-              <span key={i} className={clsx('flex items-center gap-2.5', i && 'order-last flex-row-reverse')}>
-                <Logo src={t.logo} />
-                <span className="display text-row">{t.abbr}</span>
-                <b className="display text-row">{t.score}</b>
-              </span>
-            ))}
-            <span className="text-small text-mute">{String(e.id) === game.id ? 'This game' : status?.state === 'in' ? status.shortDetail : day(e.date)}</span>
-          </Link>
-        )
-      })}
+      <div className="divide-y divide-line">
+        {s.events.map((e: Any) => {
+          const status = e.statusType ?? e.status?.type
+          const [away, home] = ['away', 'home'].map((which) => {
+            const c = e.competitors?.find((x: Any) => x.homeAway === which)
+            return { abbr: c?.team?.abbreviation, logo: teamLogo(game.league, c?.team?.abbreviation, 48, c?.team?.id), score: status?.completed || status?.state === 'in' || Number(c?.score) > 0 ? c?.score : undefined }
+          })
+          return (
+            <Link
+              key={e.id}
+              to={gameHref({ league: game.league, id: e.id })}
+              aria-current={String(e.id) === game.id ? 'page' : undefined}
+              className="grid h-11 grid-cols-[1fr_auto_1fr] items-center gap-3"
+            >
+              {[away, home].map((t, i) => (
+                <span key={i} className={clsx('flex items-center gap-2.5', i && 'order-last flex-row-reverse')}>
+                  <Logo src={t.logo} />
+                  <span className="display text-row">{t.abbr}</span>
+                  <b className="display text-row">{t.score}</b>
+                </span>
+              ))}
+              <span className="text-small text-mute">{String(e.id) === game.id ? 'This game' : status?.state === 'in' ? status.shortDetail : day(e.date)}</span>
+            </Link>
+          )
+        })}
+      </div>
     </Section>
   )
 }
