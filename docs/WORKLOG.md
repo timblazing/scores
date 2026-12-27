@@ -6,7 +6,7 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 Keep this list current at the end of every session; session notes below are history. Last updated: Session 37, 2026-12-26.
 
-**Session 37, iOS 1.6.1 (build 16, 2026-12-26):** 1.6.0 turned out to be published already, from b1bfdf6 (#74), before #75, #80 and #81 merged. 1.6.1 carries those three to the phone and is the first release through the new publish script, so it does one full build; later JS-only releases should be fast.
+**Session 37, iOS 1.6.1 (build 16, 2026-12-26):** 1.6.0 turned out to be published already, from b1bfdf6 (#74), before #75, #80 and #81 merged. 1.6.1 carries those three to the phone and is the first release through the new publish script, which did one full build (5 min 28 s on the Mac, publishing included). **1.6.1 is published to SideStore** (PR #83); the next JS-only release should skip the full build, which hasn't been seen on the Mac yet.
 
 **Owner checks on the phone (1.6.1):**
 
@@ -51,7 +51,7 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 
 **Up next, in order:**
 
-1. **Publish 1.6.1** right after its PR merges, then the owner updates in SideStore and does the 1.6.1, 1.6.0 and 1.5.0 checks above. When they pass, close #62 and #77.
+1. **Check 1.6.1 on the phone:** the owner updates in SideStore and does the 1.6.1, 1.6.0 and 1.5.0 checks above. When they pass, close #62 and #77.
 2. **Native features still open:** widgets, not yet (owner).
 3. **Parked.**
    - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.
