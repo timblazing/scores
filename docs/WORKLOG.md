@@ -8,10 +8,10 @@ Keep this list current at the end of every session; session notes below are hist
 
 **Session 37, iOS 1.6.1 (build 16, 2026-12-26):** 1.6.0 turned out to be published already, from b1bfdf6 (#74), before #75, #80 and #81 merged. 1.6.1 carries those three to the phone and is the first release through the new publish script, which did one full build (5 min 28 s on the Mac, publishing included). **1.6.1 is published to SideStore** (PR #83); the next JS-only release should skip the full build, which hasn't been seen on the Mac yet.
 
-**Owner checks on the phone (1.6.1):**
+**Owner checks on the phone (1.6.1):** all passed on 2026-12-26, with the 1.6.0 and 1.5.0 ones below. #62 and #77 are closed.
 
-- [ ] Leave Picks or Fantasy for another tab for a minute, come back, and it catches up (#77).
-- [ ] Home lists NFL, NBA, then CFB, with lines only between stacked games.
+- [x] Leave Picks or Fantasy for another tab for a minute, come back, and it catches up (#77).
+- [x] Home lists NFL, NBA, then CFB, with lines only between stacked games.
 
 **Session 36, faster repeat iOS builds (#77, 2026-12-26):** Tested skipping `expo prebuild` on GitHub's Macs (`test/ios-incremental`, now deleted): `xcodebuild archive` still recompiled all 588 C/Swift files (494 s), while a stripped `xcodebuild build` with persistent `DerivedData` and direct `Info.plist` version updates finished in **37 s** (down from 141 s prebuild + 929 s cold build) with 0 C/Swift compiles, identical stripped binary size, and updated `Info.plist` and `app.config` versions. Updated `mobile/scripts/publish-ipa.sh` to fingerprint native inputs (forcing a clean prebuild whenever dependencies, native `app.json` fields, assets, plugins, or Xcode change, and asserting the built version/build number before zipping) and updated `docs/guides/releases.md`. Still left in #77: checking Picks/Fantasy catch-up on the phone after the next iOS release (and confirming a website change deploys after #72, which #80/#81 already exercised on `main`).
 
@@ -25,10 +25,10 @@ Keep this list current at the end of every session; session notes below are hist
 
 **Owner checks on the phone (1.6.0):**
 
-- [ ] In a live football game the ball slides to its new spot after a play, and scrolling stays smooth.
-- [ ] Dragging a finger along the win chance chart shows each play, and the page still scrolls.
-- [ ] All four game tabs fit, and "All plays" in an NBA game jumps to Play-by-Play.
-- [ ] Home and sport pages show the big scoreboard only while your team plays, with Following under it.
+- [x] In a live football game the ball slides to its new spot after a play, and scrolling stays smooth.
+- [x] Dragging a finger along the win chance chart shows each play, and the page still scrolls.
+- [x] All four game tabs fit, and "All plays" in an NBA game jumps to Play-by-Play.
+- [x] Home and sport pages show the big scoreboard only while your team plays, with Following under it.
 
 **Session 31, Scores redesign, part 1 (2026-12-26):** On the website and in the app's code. Home and the sport pages show the big scoreboard and the sky only while a followed team is playing: blowouts step aside, then the game ending soonest. A Following list comes next, one game per team, and nothing is repeated below it. Live games carry a white block with quarter and clock, section titles are small and grey, and the scoreboard is shorter on phones and shows timeouts. The rules are in `DESIGN.md`. Part 2 ships it to the phone.
 
@@ -38,12 +38,12 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 
 **Owner checks on the phone (1.5.0):**
 
-- [ ] Scrolling stays smooth with a live game at the top, and the phone doesn't get warm.
-- [ ] The time and battery are readable over light skies.
-- [ ] Your team really is at the top on a game day.
-- [ ] Saved teams, leagues, recent searches and settings are still there after the update.
-- [ ] Parts a browser can't show: the glass tab bar, back and swipe back, Share and Following in the bar, the Fantasy league menu, switches, pull to refresh, long press on a team, and the keyboard in Search.
-- [ ] Fantasy with your own leagues: Power, All time and a player page. The browser check used made-up numbers for these.
+- [x] Scrolling stays smooth with a live game at the top, and the phone doesn't get warm.
+- [x] The time and battery are readable over light skies.
+- [x] Your team really is at the top on a game day.
+- [x] Saved teams, leagues, recent searches and settings are still there after the update.
+- [x] Parts a browser can't show: the glass tab bar, back and swipe back, Share and Following in the bar, the Fantasy league menu, switches, pull to refresh, long press on a team, and the keyboard in Search.
+- [x] Fantasy with your own leagues: Power, All time and a player page. The browser check used made-up numbers for these.
 
 **Session 30, live NFL win chance confirmed (2026-12-24):** Checked during Texans at Eagles, second quarter. ESPN's score feed had the home team's win chance in all 23 samples over 11 minutes, through a touchdown, an official timeout, a kickoff and a fumble. It matched the game summary, which was sometimes one play behind. The website's NFL and game pages put the seam in the right place, on the right side, at 1280 and 393 wide. No code changed. Halftime wasn't seen.
 
@@ -51,7 +51,7 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 
 **Up next, in order:**
 
-1. **Check 1.6.1 on the phone:** the owner updates in SideStore and does the 1.6.1, 1.6.0 and 1.5.0 checks above. When they pass, close #62 and #77.
+1. **Next JS-only iOS release:** confirm on the Mac that it skips the full build (37 s on GitHub's Macs; not yet seen on the owner's).
 2. **Native features still open:** widgets, not yet (owner).
 3. **Parked.**
    - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.
