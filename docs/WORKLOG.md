@@ -65,7 +65,7 @@ It was compared with the mockups in a browser only. Nothing has run on an iPhone
 
 **Up next, in order:**
 
-1. **Finish #76:** the owner updates to 1.6.2 and does the checks above, attaches the ESPN Gamecast screenshots for the comparison, and decides whether the old pass arc and last play's players stay gone (recommended).
+1. **Finish #76:** the owner does the 1.6.2 checks above and looks at the spacing under the status bar with no big scoreboard. The comparison with ESPN is done (comment on #76); its five small ideas, stat lines on Leaders first, wait for the owner's go. The old pass arc and the list of the last play's players stay gone (owner, 2026-12-26).
 2. **Native features still open:** widgets, not yet (owner).
 3. **Parked.**
    - **Live Activities for followed teams' live games.** The owner wants them but won't pay the $99/yr Apple program, and updates while the app is closed need ActivityKit push from your own team. Free alternatives (score alerts through ntfy/Bark or Web Push, in-app-only Live Activity) are in `docs/IOS_SIDELOADING.md` → "Live scores without the $99 program". Pitch one if the owner asks again.
