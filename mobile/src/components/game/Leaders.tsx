@@ -24,7 +24,7 @@ export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: str
         return (
           <View key={name} style={[{ flexDirection: 'row', gap: 12, paddingVertical: 8 }, ruled]}>
             <Leader league={game.league} l={a?.leaders?.[0]} />
-            <View style={{ position: 'absolute', top: 8, left: 0, right: 0, height: sizes.points, alignItems: 'center', justifyContent: 'center' }}>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 8, left: 0, right: 0, height: sizes.points, alignItems: 'center', justifyContent: 'center' }}>
               <Muted size={sizes.small}>{sentence((a ?? h)?.displayName ?? '')}</Muted>
             </View>
             <Leader league={game.league} l={h?.leaders?.[0]} right />
