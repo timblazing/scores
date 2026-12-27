@@ -39,6 +39,8 @@ for (const [type, text, yards, plain, more] of [
   // An accepted foul moved the ball too; a declined one didn't.
   ['Rush', 'T.Brown up the middle to BUF 40 for 5 yards (J.Jones). PENALTY on BUF-J.Jones, Unnecessary Roughness, 15 yards, enforced at BUF 40.', 5, ['Brown run, unnecessary roughness on Jones', 5]],
   ['Rush', 'T.Brown up the middle to BUF 40 for 5 yards (J.Jones). PENALTY on BUF-J.Jones, Defensive Offside, declined.', 5, ['Brown run', 5]],
+  ['Pass Reception', '(03:46) No Huddle-Shotgun #6 M.Shikenjanski pass complete short right to #8 J.Smith caught at UCF29, for 11 yards to the UCF29, out of bounds at UCF29, 1ST DOWN, PENALTY UCF Holding declined', 11, ['Shikenjanski to Smith, first down', 11], { start: snap(1), end: next(1) }],
+  ['Rush', 'T.Brown up the middle to BUF 40 for 5 yards (J.Jones). PENALTY on BUF-J.Jones, Unnecessary Roughness, 15 yards, enforced at BUF 40.', 5, ['Brown run, unnecessary roughness on Jones', 5], { start: snap(3), end: next(1) }],
   // Wording nobody planned for stays readable.
   ['Rush', 'T. Brown run for 0 yds', 0, ['T. Brown run for 0 yds', 0]],
   ['Coin Flip', undefined, undefined, ['Coin Flip', undefined]],

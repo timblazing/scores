@@ -381,6 +381,8 @@ export async function getSummary(league: LeagueId, id: string): Promise<Summary>
   // Header lacks odds; pull from pickcenter.
   game.odds = parseOdds(d.pickcenter?.[0]) ?? game.odds
   if (!game.venue) game.venue = d.gameInfo?.venue?.fullName
+  // A bowl's name, or the playoff round.
+  if (!game.note) game.note = h.gameNote
   if (d.situation && game.state === 'in') game.situation = parseSituation(d.situation)
   // Football summaries have no top-level situation; the header competitors carry `possession`.
   const withBall = h.competitions?.[0]?.competitors?.find((c: Any) => c.possession)
