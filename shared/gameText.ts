@@ -68,3 +68,14 @@ function downAndSpot(g: Game) {
 /** "concussion", "knee, sprain": ESPN's injury in lower case, each word once. */
 export const injuryText = (injury: { details?: { type?: string; detail?: string } }) =>
   [...new Set([injury.details?.type, injury.details?.detail].filter((d) => d && d !== 'Not Specified').map((d) => d!.toLowerCase()))].join(', ')
+
+/** A team's leader in a stat: the number, who has it, and the rest of the line ("10/17, 2 TD, 2 INT") when there's more to say. */
+export function leaderText(l: any): { value: string; name: string; position?: string; line?: string } {
+  const { position, shortName, displayName } = l.athlete ?? {}
+  // Without a main stat ESPN's display value is the whole line already.
+  const value = String(l.mainStat?.value ?? l.displayValue ?? '')
+  // A long line breaks after a comma, never between a number and its unit.
+  const line = l.mainStat ? String(l.summary ?? '').trim().replace(/([^,]) /g, '$1\u00a0') : ''
+  const abbr = position?.abbreviation
+  return { value, name: shortName ?? displayName ?? '', position: /[a-z]/i.test(abbr ?? '') ? abbr : undefined, line: line && line !== value ? line : undefined }
+}
