@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { Link } from 'react-router'
 import type { Game, LeagueId } from '@/lib/espn'
 import { sentence } from '@/lib/football'
+import { leaderText } from '@/lib/gameText'
 import { Empty, Section } from '../ui'
 import { SplitBar } from './SplitBar'
 import { forSide } from './teams'
@@ -21,9 +22,9 @@ export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: str
         const a = pick(away, name)
         const h = pick(home, name)
         return (
-          <div key={name} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line py-2 max-[359px]:items-start">
+          <div key={name} className="relative grid grid-cols-2 gap-x-3 border-b border-line py-2">
             <Leader league={game.league} l={a?.leaders?.[0]} />
-            <span className="text-small text-mute">{sentence((a ?? h)?.displayName ?? '')}</span>
+            <span className="absolute top-2 left-1/2 -translate-x-1/2 text-small leading-6 text-mute">{sentence((a ?? h)?.displayName ?? '')}</span>
             <Leader league={game.league} l={h?.leaders?.[0]} right />
           </div>
         )
@@ -32,14 +33,17 @@ export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: str
   )
 }
 
-/** One number and who has it. A long name may run under the stat's. */
+/** One number, who has it and the rest of their line, in half the row. The stat's name sits between the numbers. */
 function Leader({ l, right, league }: { l: Any; right?: boolean; league: LeagueId }) {
   if (!l) return <span />
-  const a = l.athlete ?? {}
+  const { value, name, position, line } = leaderText(l)
   return (
-    <Link to={`/${league}/player/${a.id}`} className={clsx('flex flex-col hover:opacity-85', right ? 'items-end' : 'items-start')}>
-      <b className="display text-points">{l.mainStat?.value ?? l.displayValue}</b>
-      <span className="text-small whitespace-nowrap">{a.shortName ?? a.displayName}</span>
+    <Link to={`/${league}/player/${l.athlete?.id}`} className={clsx('text-small hover:opacity-85', right ? 'justify-self-end text-right' : 'justify-self-start')}>
+      <b className="display block text-points">{value}</b>
+      <span className="block">
+        {name} {position && <span className="text-mute">{position}</span>}
+      </span>
+      {line && <span className="block text-mute tnum">{line}</span>}
     </Link>
   )
 }

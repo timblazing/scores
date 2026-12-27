@@ -8,7 +8,7 @@ for (const name of ['toLocaleDateString', 'toLocaleTimeString']) {
   }
 }
 const { load } = require('./load.cjs')
-const { injuryText, liveStatus, rowStatus, topStatus } = load('shared/gameText.ts')
+const { injuryText, leaderText, liveStatus, rowStatus, topStatus } = load('shared/gameText.ts')
 
 const live = (shortDetail) => liveStatus({ shortDetail })
 for (const [espn, ours] of [
@@ -45,4 +45,10 @@ assert.deepEqual(topStatus(playing), { status: '1st 4:21', detail: '2nd & Goal a
 assert.equal(injuryText({ details: { type: 'Concussion', detail: 'Concussion' } }), 'concussion', 'each word once')
 assert.equal(injuryText({ details: { type: 'Knee', detail: 'Not Specified' } }), 'knee')
 assert.equal(injuryText({}), '')
+const evans = { athlete: { shortName: 'J. Evans', position: { abbreviation: 'QB' } } }
+assert.deepEqual(leaderText({ ...evans, displayValue: '10/17, 117 YDS, 2 TD, 2 INT', mainStat: { value: '117' }, summary: '10/17, 2 TD, 2 INT' }), { value: '117', name: 'J. Evans', position: 'QB', line: '10/17, 2\u00a0TD, 2\u00a0INT' })
+assert.equal(leaderText({ ...evans, mainStat: { value: '1' }, summary: '' }).line, undefined, 'a sack has no more to say')
+assert.equal(leaderText({ ...evans, mainStat: { value: '8' }, summary: '8' }).line, undefined, 'never the number twice')
+assert.deepEqual(leaderText({ displayValue: '8 CAR, 31 YDS', summary: '8 CAR', athlete: { displayName: 'Desmond Ferguson', position: { abbreviation: '-' } } }), { value: '8 CAR, 31 YDS', name: 'Desmond Ferguson', position: undefined, line: undefined })
+
 console.log('Game text passed')
