@@ -9,6 +9,8 @@
 # Publishes only a clean checkout of the latest origin/main; set SCORES_PUBLISH_ANY=1 to publish something else.
 # On the Mac it runs through mac-throttle (timblazing/skills, linked by its install.sh): half the cores, one build at
 # a time. MAC_THROTTLE_OFF=1 runs it at full speed; XCODE_JOBS changes the number of parallel build jobs.
+# Repeat JS-only releases skip expo prebuild and reuse ios/build/DerivedData when native inputs haven't changed;
+# set SCORES_CLEAN_BUILD=1 to force a clean prebuild and full compile.
 set -euo pipefail
 if [[ -z "${MAC_THROTTLED:-}${MAC_THROTTLE_OFF:-}${CI:-}" ]]; then
   throttle="$HOME/.local/bin/mac-throttle"
@@ -37,13 +39,56 @@ fi
 
 if [[ "$step" != publish ]]; then
   cd "$mobile"
-  npx expo prebuild -p ios
-  rm -rf "$build/Scores.xcarchive" "$build/Payload" "$build/Scores.ipa"
+  read -r version build_number < <(node -e '
+    const app = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    const v = app.expo?.version ?? "";
+    const b = app.expo?.ios?.buildNumber ?? "";
+    if (!v || !b) { console.error("Missing expo.version or expo.ios.buildNumber in app.json"); process.exit(1); }
+    console.log(v, b);
+  ' "$mobile/app.json")
+
+  fingerprint="$(node "$mobile/scripts/native-fingerprint.mjs" "$mobile" "$(xcodebuild -version)")"
+  fingerprint_file="$mobile/ios/.native-fingerprint"
+  info_plist="$mobile/ios/Scores/Info.plist"
+  derived="$build/DerivedData"
+
+  if [[ "${SCORES_CLEAN_BUILD:-}" != 1 && -d "$mobile/ios/Scores.xcworkspace" && -f "$info_plist" && -f "$fingerprint_file" && "$(cat "$fingerprint_file")" == "$fingerprint" ]]; then
+    echo "Skipping expo prebuild (native inputs unchanged); updating Info.plist to $version ($build_number)."
+    /usr/libexec/PlistBuddy \
+      -c "Set :CFBundleShortVersionString $version" \
+      -c "Set :CFBundleVersion $build_number" \
+      "$info_plist"
+  else
+    echo "Running expo prebuild (native inputs changed or clean build requested)..."
+    rm -rf "$mobile/ios"
+    npx expo prebuild -p ios
+    printf '%s\n' "$fingerprint" > "$fingerprint_file"
+  fi
+
+  rm -rf "$build/Payload" "$build/Scores.ipa"
   (cd ios && xcodebuild -workspace Scores.xcworkspace -scheme Scores -configuration Release -sdk iphoneos -jobs "${XCODE_JOBS:-4}" \
-    -destination 'generic/platform=iOS' -archivePath "$build/Scores.xcarchive" archive CODE_SIGNING_ALLOWED=NO -quiet)
+    -destination 'generic/platform=iOS' -derivedDataPath "$derived" \
+    DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES CODE_SIGNING_ALLOWED=NO build -quiet)
+
+  app="$derived/Build/Products/Release-iphoneos/Scores.app"
+  built_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")"
+  built_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")"
+  if [[ "$built_version" != "$version" || "$built_build" != "$build_number" ]]; then
+    echo "Built app version ($built_version/$built_build) doesn't match app.json ($version/$build_number)." >&2
+    exit 1
+  fi
+  if [[ -f "$app/EXConstants.bundle/app.config" ]]; then
+    node -e '
+      const cfg = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+      if (cfg.version !== process.argv[2] || String(cfg.ios?.buildNumber ?? "") !== process.argv[3]) {
+        console.error(`EXConstants app.config (${cfg.version}/${cfg.ios?.buildNumber}) does not match app.json (${process.argv[2]}/${process.argv[3]}).`);
+        process.exit(1);
+      }
+    ' "$app/EXConstants.bundle/app.config" "$version" "$build_number"
+  fi
 
   mkdir -p "$build/Payload"
-  cp -R "$build/Scores.xcarchive/Products/Applications/Scores.app" "$build/Payload/"
+  cp -R "$app" "$build/Payload/"
   # Plain zip, never ditto: AppleDouble entries (._Scores.app) make SideStore reject the IPA as "an invalid format".
   (cd "$build" && COPYFILE_DISABLE=1 zip -qr Scores.ipa Payload -x '*/._*' '*/.DS_Store')
   unzip -tq "$build/Scores.ipa"

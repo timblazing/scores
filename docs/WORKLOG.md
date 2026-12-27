@@ -4,7 +4,9 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 35, 2026-12-26.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 36, 2026-12-26.
+
+**Session 36, faster repeat iOS builds (#77, 2026-12-26):** Tested skipping `expo prebuild` on GitHub's Macs (`test/ios-incremental`, now deleted): `xcodebuild archive` still recompiled all 588 C/Swift files (494 s), while a stripped `xcodebuild build` with persistent `DerivedData` and direct `Info.plist` version updates finished in **37 s** (down from 141 s prebuild + 929 s cold build) with 0 C/Swift compiles, identical stripped binary size, and updated `Info.plist` and `app.config` versions. Updated `mobile/scripts/publish-ipa.sh` to fingerprint native inputs (forcing a clean prebuild whenever dependencies, native `app.json` fields, assets, plugins, or Xcode change, and asserting the built version/build number before zipping) and updated `docs/guides/releases.md`. Still left in #77: checking Picks/Fantasy catch-up on the phone after the next iOS release (and confirming a website change deploys after #72, which #80/#81 already exercised on `main`).
 
 **Session 35, game and matchup dividers (2026-12-26):** Hairlines in game and matchup sections now sit only between stacked rows — never after the last game in a section, and never under a single-row desktop Following strip. Updated the Sky Doop canvas (`GameRow`, `Home · desktop`, guidelines), `DESIGN.md`, `docs/mockups/sky/` (and refreshed the affected mockup shots), website lists and schedule, and iPhone app `GameRow` and Fantasy `MatchupRow` (ships with the next iOS release).
 
