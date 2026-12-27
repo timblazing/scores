@@ -4,7 +4,9 @@ Running notes on what's built, why, and what's next. Read this before starting a
 
 ## Slate — what's next
 
-Keep this list current at the end of every session; session notes below are history. Last updated: Session 33, 2026-12-26.
+Keep this list current at the end of every session; session notes below are history. Last updated: Session 34, 2026-12-26.
+
+**Session 34, Home's section order and titles (2026-12-26):** Home lists NFL, NBA, then CFB, whatever is live. "College football" is "CFB" there. Section titles have no line under them, and a game's line stays the same on hover. On the website; the app has the same code changes, which go out when 1.6.0 is published. If 1.6.0 is already out, they need a version bump. Pictures in `docs/mockups/sky/shots/` other than Home still show the old line.
 
 **Session 33, compute & CI follow-ups (2026-12-26):** Merged the five compute-savings PRs (#70, #71, #72, #73, #75) and the CI follow-up (#78). CI now skips npm's audit, skips checks and deploys a change can't affect, and skips installing the iPhone app's packages when app checks aren't needed. `pnpm test` runs without `mobile/node_modules`, `mobile/` has `npm run preview` for checking app screens in a browser, and Picks and Fantasy stop refreshing while another tab is open (ships with the next iOS version bump). Still left in #77: testing faster repeat iOS builds on `test/ios-incremental`, confirming a website change still deploys after #72, and checking Picks/Fantasy catch-up on the phone after the next iOS release.
 

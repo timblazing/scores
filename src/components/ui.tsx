@@ -19,10 +19,10 @@ export function Headshot({ src, className }: { src?: string; className: string }
   return <img src={src} alt="" loading="lazy" decoding="async" className={clsx('shrink-0 object-contain object-bottom', className)} onError={() => setFailed(true)} />
 }
 
-/** Starts every section: a small grey title over a hairline, with an optional note on the right. */
+/** Starts every section: a small grey title with an optional note on the right. */
 export function Heading({ title, note }: { title: ReactNode; note?: ReactNode }) {
   return (
-    <header className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
+    <header className="flex items-baseline justify-between gap-4 pb-1">
       <h2 className="font-semibold text-mute">{title}</h2>
       {note && <span className="text-right text-small leading-tight text-mute">{note}</span>}
     </header>

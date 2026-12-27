@@ -4,10 +4,10 @@ import { Duel } from '@/components/Duel'
 import { SportColumns, WideList, withGames, type GameList } from '@/components/GameLists'
 import { PageTop } from '@/components/PageTop'
 import { ErrorState, Loading } from '@/components/ui'
-import { getScoreboard, getTeamSchedule, LEAGUE_IDS, LEAGUE_TITLES, type LeagueId, type Scoreboard } from '@/lib/espn'
+import { getScoreboard, getTeamSchedule, LEAGUE_IDS, LEAGUES, type LeagueId, type Scoreboard } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { addDays, todayYmd, ymd } from '@/lib/format'
-import { buildScoresFeed, byState, dayRefetchMs, dayStaleMs, gameKey, stickyTopGame } from '@/lib/scoresFeed'
+import { buildScoresFeed, byState, dayRefetchMs, dayStaleMs, gameKey, homeOrder, stickyTopGame } from '@/lib/scoresFeed'
 import { useSettings } from '@/lib/settings'
 import { gameSky } from '../../shared/sky'
 
@@ -50,11 +50,11 @@ export function HomePage() {
   const mine = following.filter((g) => g !== top)
   const listed = new Set(following.map(gameKey))
 
-  const lists: GameList[] = [...groups.map((g) => g.league), ...leagues.filter((l) => !groups.some((g) => g.league === l))].map((league) => {
+  const lists: GameList[] = homeOrder(leagues).map((league) => {
     const slate = groups.find((g) => g.league === league)?.games ?? []
     const playsToday = slate.some((g) => g.state !== 'pre' || ymd(new Date(g.date)) === today)
     const next = board.filter((g) => g.league === league && g.state === 'pre' && !listed.has(gameKey(g))).sort(byState).slice(0, NEXT_GAMES)
-    return { title: LEAGUE_TITLES[league], games: playsToday ? slate : next, dated: true }
+    return { title: LEAGUES[league].name, games: playsToday ? slate : next, dated: true }
   })
   const empty = !following.length && !withGames(lists).length
   const settled = loaded && (!empty || ahead.every((r) => !r.isPending))

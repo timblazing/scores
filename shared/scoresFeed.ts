@@ -76,6 +76,11 @@ function slate(games: Game[], today: string) {
   return [...current, ...next].sort(byState)
 }
 
+const HOME_ORDER: LeagueId[] = ['nfl', 'nba', 'cfb']
+
+/** Leagues in the order Home lists them, whatever is live. */
+export const homeOrder = (leagues: LeagueId[]) => HOME_ORDER.filter((l) => leagues.includes(l))
+
 /**
  * Following: one game per followed team, which is the live one, else today's result, else the next scheduled.
  * A team with none is left out. The leagues' lists hold the other games. Scoreboards override schedule copies so
@@ -91,11 +96,9 @@ export function buildScoresFeed(board: Game[], schedules: Game[], teams: Favorit
     const game = own.find((g) => g.state === 'in') ?? own.find((g) => g.state === 'post' && day(g) === today) ?? own.find((g) => g.state === 'pre' && day(g) >= today)
     if (game) followed.set(key(game), game)
   }
-  // Each group's first game is its most current, so sorting by it puts live leagues first.
-  const groups = leagues
+  const groups = homeOrder(leagues)
     .map((league) => ({ league, games: slate(games.filter((g) => g.league === league && !followed.has(key(g))), today) }))
     .filter((g) => g.games.length)
-    .sort((a, b) => byState(a.games[0], b.games[0]))
   return { following: [...followed.values()].sort(byState), groups }
 }
 
