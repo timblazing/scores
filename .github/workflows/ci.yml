@@ -49,8 +49,7 @@ jobs:
         env:
           CF_SKIP_TYPES: '1'
       - name: Native install
-        # The tests use the app's TypeScript.
-        if: steps.scope.outputs.checks == 'true'
+        if: steps.scope.outputs.app == 'true'
         working-directory: mobile
         run: npm ci --no-audit --no-fund
       - name: Native typecheck
