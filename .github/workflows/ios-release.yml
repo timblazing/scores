@@ -54,7 +54,7 @@ jobs:
           [[ -n "$SIDESTORE_SOURCE_KEY" ]] || { echo "SIDESTORE_SOURCE_KEY isn't set." >&2; exit 1; }
           export PROJ_SOURCE_KEY_FILE="$RUNNER_TEMP/sidestore-source-key"
           (umask 077 && printf '%s\n' "$SIDESTORE_SOURCE_KEY" > "$PROJ_SOURCE_KEY_FILE")
-          npm install --global --silent cf@1.0.0-beta.18
+          npm install --global --silent cf@1.4.0
           mobile/scripts/publish-ipa.sh publish
         env:
           SCORES_PUBLISH_ANY: '1'
