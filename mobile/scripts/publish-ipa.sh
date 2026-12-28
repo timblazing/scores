@@ -4,7 +4,8 @@
 # so the build never sees the publishing secrets.
 # Builds the unsigned Scores IPA and publishes it to proj's SideStore source, where SideStore offers it as an update.
 # The source and its deploy belong to proj (ios/scripts/publish-to-source.sh, proj ADR 0102); set PROJ_REPO if proj
-# isn't checked out at ~/DEV/github/proj. Needs Xcode, CocoaPods, mobile/node_modules and the cf CLI signed in.
+# isn't checked out at ~/DEV/github/proj. Needs Xcode, CocoaPods, mobile/node_modules and the cf and
+# infisical CLIs signed in (the fantasy API keys come from Infisical).
 # SideStore offers an update only when expo.version (major.minor.patch) goes up, so bump it in app.json first.
 # Publishes only a clean checkout of the latest origin/main; set SCORES_PUBLISH_ANY=1 to publish something else.
 # On the Mac it runs through mac-throttle (timblazing/skills, linked by its install.sh): half the cores, one build at
@@ -38,6 +39,12 @@ if [[ "${SCORES_PUBLISH_ANY:-}" != 1 ]]; then
 fi
 
 if [[ "$step" != publish ]]; then
+  # The app hides the features that need these keys, so a release without them would quietly lose them.
+  if [[ -z "${EXPO_PUBLIC_PROPLINE_KEY:-}" || -z "${EXPO_PUBLIC_ROSTERAUDIT_KEY:-}" ]]; then
+    [[ -z "${CI:-}${SCORES_KEYS_LOADED:-}" ]] || { echo "The fantasy API keys aren't set. Check the scores project in Infisical." >&2; exit 1; }
+    cd "$mobile"
+    SCORES_KEYS_LOADED=1 exec infisical run --env=dev -- "$mobile/scripts/publish-ipa.sh" "$@"
+  fi
   cd "$mobile"
   read -r version build_number < <(node -e '
     const app = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
