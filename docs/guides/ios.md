@@ -16,7 +16,7 @@ npx expo run:ios              # dev build on the simulator
 
 ## API keys (Fantasy data)
 
-The Fantasy tab's sportsbook lines (PropLine) and full player pages (RosterAudit) need free API keys. Copy `mobile/.env.example` to `mobile/.env.local` (ignored by Git) and fill in `EXPO_PUBLIC_PROPLINE_KEY` and `EXPO_PUBLIC_ROSTERAUDIT_KEY`. Expo inlines them into the JS bundle at build time, so rebuild after changing them. Without a key, the features that need it are hidden; values, league history and power rankings work keyless. Details in [docs/FANTASY_DATA_APIS.md](../FANTASY_DATA_APIS.md).
+The Fantasy tab's sportsbook lines (PropLine) and full player pages (RosterAudit) need free API keys. `EXPO_PUBLIC_PROPLINE_KEY` and `EXPO_PUBLIC_ROSTERAUDIT_KEY` live in Infisical (project `scores`, `dev`): start Expo commands with `infisical run --env=dev --`; `publish-ipa.sh` loads them itself. Without Infisical, copy `mobile/.env.example` to `mobile/.env.local` (ignored by Git) and fill them in; that covers Expo commands only. `publish-ipa.sh` does not read that file: it needs Infisical, or both keys exported in the shell. Expo inlines them into the JS bundle at build time, so rebuild after changing them. Without a key, the features that need it are hidden; values, league history and power rankings work keyless. Details in [docs/FANTASY_DATA_APIS.md](../FANTASY_DATA_APIS.md).
 
 ## Checking layout in a browser
 
