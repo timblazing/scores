@@ -42,7 +42,7 @@ function LeagueStep({ picked, onToggle }: { picked: LeagueId[]; onToggle: (l: Le
               }}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 16, height: 72, opacity: on ? 1 : 0.62 }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 16, height: 72, opacity: on ? 1 : 0.5 }}
             >
               <LeagueIcon league={l} size={28} color={colors.ink} />
               <Display size={sizes.figure} style={{ flex: 1 }}>

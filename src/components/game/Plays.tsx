@@ -40,7 +40,7 @@ function PlayList({ raw, game }: { raw: Any; game: Game }) {
         {plays.map((p: Any) => {
           const side = [game.away, game.home].find((s) => s.id === p.team?.id)
           return (
-            <li key={p.id} className="grid grid-cols-[44px_24px_minmax(0,1fr)_auto] items-center gap-3 py-2.5">
+            <li key={p.id} className="grid grid-cols-[44px_24px_minmax(0,1fr)_auto] items-center gap-3 py-row">
               <span className="text-small text-mute tnum">{p.clock?.displayValue}</span>
               <Logo src={side?.logo} alt={side?.abbr} />
               <span className={clsx(p.scoringPlay ? 'font-semibold' : 'text-mute')}>{p.text}</span>
@@ -70,11 +70,11 @@ function DriveList({ raw, game }: { raw: Any; game: Game }) {
         const last = d.plays?.at(-1)
         return (
           <li key={d.id}>
-            <button type="button" onClick={() => setOpen(isOpen ? null : d.id)} aria-expanded={isOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)_auto_16px] items-center gap-3 py-2.5 text-left">
+            <button type="button" onClick={() => setOpen(isOpen ? null : d.id)} aria-expanded={isOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)_auto_16px] items-center gap-3 py-row text-left">
               <Logo src={teamLogo(game.league, d.team?.abbreviation, 56, d.team?.id)} alt={d.team?.abbreviation} size={28} />
               <span className="min-w-0">
                 <span className="display block truncate text-row">{d.displayResult ?? d.result ?? 'Now'}</span>
-                <span className="block truncate text-small text-mute">{d.description}</span>
+                <span className="block truncate text-small text-mute">{[d.start?.period?.number && periodLabel(d.start.period.number), d.description].filter(Boolean).join(', ')}</span>
               </span>
               <b className={clsx('display text-row', !d.isScore && 'text-mute')}>{last && `${last.awayScore}–${last.homeScore}`}</b>
               <Icon name="down" size={16} className={clsx('text-mute', isOpen && 'rotate-180')} />

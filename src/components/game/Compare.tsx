@@ -22,9 +22,9 @@ export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: str
         const a = pick(away, name)
         const h = pick(home, name)
         return (
-          <div key={name} className={`relative grid grid-cols-2 gap-x-3 py-2 ${rowLine}`}>
+          <div key={name} className={`relative grid grid-cols-2 gap-x-3 py-row ${rowLine}`}>
             <Leader league={game.league} l={a?.leaders?.[0]} />
-            <span className="absolute top-2 left-1/2 -translate-x-1/2 text-small leading-6 text-mute">{sentence((a ?? h)?.displayName ?? '')}</span>
+            <span className="absolute top-row left-1/2 -translate-x-1/2 text-small leading-6 text-mute">{sentence((a ?? h)?.displayName ?? '')}</span>
             <Leader league={game.league} l={h?.leaders?.[0]} right />
           </div>
         )

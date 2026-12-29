@@ -10,6 +10,7 @@ import { Empty, ErrorState, Fact, Headshot, injuryTone, Loading, PageTitle, Sect
 import { getAthlete, getAthleteGamelog, getAthleteOverview, headshot, type LeagueId } from '@/lib/espn'
 import { sentence } from '@/lib/football'
 import { shortDate, ymd } from '@/lib/format'
+import { ownResult, seasonStats } from '@/lib/players'
 import { QUIET_SKY } from '@/lib/skies'
 import { useIsDesktop } from '@/lib/useMedia'
 import { teamsSky } from '../../shared/teamSky'
@@ -93,31 +94,6 @@ function Player({ league, id }: { league: LeagueId; id: string }) {
     </>
   )
 }
-
-/** "Yards Per Rush Attempt" and the like, short enough to sit four across on a phone. */
-const SHORT: Record<string, string> = {
-  rushingAttempts: 'Carries',
-  rushingYards: 'Rushing yards',
-  rushingTouchdowns: 'Rushing TDs',
-  yardsPerRushAttempt: 'Yards a carry',
-  receivingYards: 'Receiving yards',
-  receivingTouchdowns: 'Receiving TDs',
-  yardsPerReception: 'Yards a catch',
-  passingYards: 'Passing yards',
-  passingTouchdowns: 'Passing TDs',
-  avgPoints: 'Points',
-  avgRebounds: 'Rebounds',
-  avgAssists: 'Assists',
-  fieldGoalPct: 'Field goal %',
-}
-
-/** A rank past this says little. */
-const RANKED = 50
-
-const seasonStats = (stats: Any[]) =>
-  stats
-    .slice(0, 4)
-    .map((s) => ({ value: s.displayValue, label: [SHORT[s.name] ?? sentence(s.shortDisplayName ?? s.displayName), s.rank && s.rank <= RANKED && s.rankDisplayValue].filter(Boolean).join(', ') }))
 
 /** ESPN sends a birthday as day/month/year. */
 function birthday(dob?: string) {
@@ -256,7 +232,7 @@ function GameLog({ league, log }: { league: LeagueId; log: Any }) {
   return (
     <div className="space-y-8">
       {seasons.map((s) => (
-        <Section key={s.name} title={s.name}>
+        <Section key={s.name} title={sentence(s.name)}>
           <LogTable league={league} labels={log.labels ?? []} games={s.games} />
         </Section>
       ))}
@@ -281,7 +257,7 @@ function LogTable({ league, labels, games }: { league: LeagueId; labels: string[
             <Link to={gameHref({ league, id })}>{gameName(e, league)}</Link>
           </LeadCell>
           <td className={clsx('pl-3 text-right whitespace-nowrap', e.gameResult === 'W' ? 'text-good' : e.gameResult === 'L' && 'text-bad')}>
-            {e.gameResult} {e.score?.replace('-', '–').replace(/ \d*OT$/, '')}
+            {ownResult(e).replace(/ \d*OT$/, '')}
           </td>
           <StatCells values={stats} />
         </tr>

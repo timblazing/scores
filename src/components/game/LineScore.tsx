@@ -27,7 +27,7 @@ export function LineScore({ game }: { game: Game }) {
                 {side.linescores[p - 1] ?? '–'}
               </td>
             ))}
-            <td className="display text-right text-[26px]">{side.score}</td>
+            <td className="display text-right text-points">{side.score}</td>
           </tr>
         ))}
       </tbody>

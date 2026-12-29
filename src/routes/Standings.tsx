@@ -14,7 +14,6 @@ interface Column {
   value: (stats: Record<string, string>) => string | undefined
   /** Desktop only. */
   wide?: boolean
-  signed?: boolean
 }
 
 const stat =
@@ -28,7 +27,7 @@ const COLUMNS: Record<LeagueId, Column[]> = {
     { label: 'PCT', value: stat('winPercent'), wide: true },
     { label: 'PF', value: stat('pointsFor'), wide: true },
     { label: 'PA', value: stat('pointsAgainst'), wide: true },
-    { label: 'DIFF', value: stat('differential'), signed: true },
+    { label: 'DIFF', value: stat('differential') },
     { label: 'DIV', value: stat('vs. Div.'), wide: true },
     { label: 'STRK', value: stat('streak') },
   ],
@@ -144,13 +143,13 @@ function Table({ label, rows, league, ranked, cut }: { label: string; rows: Stan
                   <Logo src={r.team.logo} className={clsx(out && 'opacity-50')} />
                   <FitName league={league} name={r.team.name} abbr={r.team.abbr} className={clsx(out && 'opacity-50')} />
                   {isFav(league, r.team.id) && <FollowingStar />}
-                  {r.stats.clincher && !out && <span className="text-caption text-good">{r.stats.clincher}</span>}
+                  {r.stats.clincher && !out && <span className="text-caption text-mute">{r.stats.clincher}</span>}
                 </Link>
               </td>
               {columns.map((c) => {
                 const value = c.value(r.stats) ?? '–'
                 return (
-                  <td key={c.label} className={clsx(cell(c), c.signed && !out && (Number(value) > 0 ? 'text-good' : Number(value) < 0 && 'text-bad'))}>
+                  <td key={c.label} className={cell(c)}>
                     {value}
                   </td>
                 )

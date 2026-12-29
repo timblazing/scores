@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native'
 import { headshot, teamLogo, type Game } from '@/lib/espn'
 import { shortDate, ymd } from '@/lib/format'
 import { injuryText } from '@/lib/gameText'
+import { ownResult } from '@/lib/players'
 import { colors, ruled, sizes } from '@/theme'
 import { Display, injuryTone, Logo, Muted, PlayerRow, Rows, Section, Text } from '../ui'
 import { forSide, TeamHeading } from './teams'
@@ -33,7 +34,7 @@ export function LastFive({ raw, game }: { raw: Any; game: Game }) {
                       {e.opponent?.abbreviation}
                     </Text>
                     <Text tnum size={sizes.small} color={e.gameResult === 'W' ? colors.good : e.gameResult === 'L' ? colors.bad : colors.ink}>
-                      {e.gameResult} {e.score?.replace('-', '–')}
+                      {ownResult(e)}
                     </Text>
                   </View>
                 </Pressable>

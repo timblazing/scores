@@ -18,7 +18,7 @@ export function Drive({ game, drive }: { game: Game; drive: DriveView }) {
     <div>
       {drive.ball != null && <Field game={game} drive={drive} />}
       <div className="mt-3.5 flex flex-col gap-1 lg:mt-[18px] lg:flex-row lg:items-baseline lg:justify-between lg:gap-5">
-        <h2 className="display text-figure lg:text-[36px]">{drive.title}</h2>
+        <h2 className="display text-figure lg:text-clock">{drive.title}</h2>
         {summary && <p className="text-mute">{summary}</p>}
       </div>
       <div className="mt-[18px]">
@@ -51,7 +51,7 @@ function DrivePlays({ title, plays, count = 'plays' }: { title: string; plays: A
 function PlayRow({ play, className }: { play: Any; className?: string }) {
   const { text, yards } = playText(play)
   return (
-    <li className={clsx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-line py-[9px] not-first:border-t', className)}>
+    <li className={clsx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-line py-row not-first:border-t', className)}>
       <div>
         <div>{text}</div>
         <div className="text-small text-mute tnum">{[play.start?.downDistanceText, play.clock?.displayValue].filter(Boolean).join(', ')}</div>

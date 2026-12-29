@@ -8,9 +8,11 @@ import { PageTop } from '@/components/PageTop'
 import { buttonStyle, Empty, ErrorState, FitName, Heading, Headshot, injuryTone, Loading, Logo, PageTitle, PersonText, personRow, Section, Stats, Story, TabBar, Tabs, useFollow } from '@/components/ui'
 import { getNews, getRoster, getTeamSchedule, hasLost, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
 import type { Favorite } from '@/lib/favorites'
+import { sentence } from '@/lib/football'
 import { time, shortDate, ymd } from '@/lib/format'
 import { QUIET_SKY } from '@/lib/skies'
 import { useIsDesktop } from '@/lib/useMedia'
+import { rosterGroup, rosterMeta } from '@/lib/players'
 import { teamsSky } from '../../shared/teamSky'
 
 type Any = any
@@ -212,21 +214,19 @@ function ScheduleRow({ g, teamId }: { g: Game; teamId: string }) {
   )
 }
 
-const GROUPS: Record<string, string> = { offense: 'Offense', defense: 'Defense', specialTeam: 'Special teams' }
-
 function Roster({ league, id }: { league: LeagueId; id: string }) {
   const q = useQuery({ queryKey: ['roster', league, id], queryFn: () => getRoster(league, id), staleTime: 10 * 60_000 })
   if (q.isPending) return <Loading rows={8} />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   const athletes: Any[] = q.data.athletes ?? []
-  const groups: { name?: string; items: Any[] }[] = athletes[0]?.items ? athletes.map((g) => ({ name: GROUPS[g.position] ?? g.position, items: g.items })) : [{ items: athletes }]
+  const groups: { name?: string; items: Any[] }[] = athletes[0]?.items ? athletes.map((g) => ({ name: rosterGroup(g.position), items: g.items })) : [{ items: athletes }]
   const coach = q.data.coach?.[0]
   if (!athletes.length) return <Empty>No roster yet.</Empty>
 
   return (
     <>
       {coach && (
-        <p className="border-b border-line py-3 text-mute">
+        <p className="border-b border-line py-row text-mute">
           Head coach{' '}
           <span className="font-semibold text-ink">
             {coach.firstName} {coach.lastName}
@@ -241,8 +241,8 @@ function Roster({ league, id }: { league: LeagueId; id: string }) {
             {g.items.map((a) => (
               <Link key={a.id} to={`/${league}/player/${a.id}`} className={personRow}>
                 <Headshot src={headshot(league, a.id, 80)} className="h-9 w-11" />
-                <PersonText name={a.displayName} meta={[a.jersey && `#${a.jersey}`, a.position?.displayName, a.displayHeight, a.displayWeight].filter(Boolean).join(', ')} />
-                {a.injuries?.length > 0 && <span className={clsx('text-small font-semibold', injuryTone(a.injuries[0].status))}>{a.injuries[0].status}</span>}
+                <PersonText name={a.displayName} meta={rosterMeta(a)} />
+                {a.injuries?.length > 0 && <span className={clsx('text-small font-semibold', injuryTone(a.injuries[0].status))}>{sentence(a.injuries[0].status)}</span>}
               </Link>
             ))}
           </section>

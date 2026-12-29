@@ -6,7 +6,7 @@ import type { Game } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { sideById } from '@/lib/football'
 import { gameColors } from '@/lib/sky'
-import { colors, ruled, sizes } from '@/theme'
+import { colors, ROW, ruled, sizes } from '@/theme'
 import { Display, Heading, Muted, Section, Text } from '../ui'
 import { MoreButton } from './Drive'
 import { periodLabel } from './teams'
@@ -80,7 +80,7 @@ export function LatestPlays({ raw, game, onAll }: { raw: Any; game: Game; onAll:
           .slice(-LATEST - 1, -1)
           .reverse()
           .map((p, i, shown) => (
-            <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }, i < shown.length - 1 && ruled]}>
+            <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: ROW }, i < shown.length - 1 && ruled]}>
               <View style={{ flex: 1, gap: 1 }}>
                 <Text>{courtText(p)}</Text>
                 <Muted tnum size={sizes.small}>

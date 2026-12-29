@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import type { Game, LeagueId } from '@/lib/espn'
 import { sentence } from '@/lib/football'
 import { leaderText } from '@/lib/gameText'
-import { sizes } from '@/theme'
+import { ROW, sizes } from '@/theme'
 import { Display, Muted, Rows, Section, Text } from '../ui'
 import { forSide } from './teams'
 
@@ -23,9 +23,9 @@ export function Leaders({ raw, game, title }: { raw: Any; game: Game; title: str
           const a = category(away, name)
           const h = category(home, name)
           return (
-            <View key={name} style={{ flexDirection: 'row', gap: 12, paddingVertical: 8 }}>
+            <View key={name} style={{ flexDirection: 'row', gap: 12, paddingVertical: ROW }}>
               <Leader league={game.league} l={a?.leaders?.[0]} />
-              <View pointerEvents="none" style={{ position: 'absolute', top: 8, left: 0, right: 0, height: sizes.points, alignItems: 'center', justifyContent: 'center' }}>
+              <View pointerEvents="none" style={{ position: 'absolute', top: ROW, left: 0, right: 0, height: sizes.points, alignItems: 'center', justifyContent: 'center' }}>
                 <Muted size={sizes.small}>{sentence((a ?? h)?.displayName ?? '')}</Muted>
               </View>
               <Leader league={game.league} l={h?.leaders?.[0]} right />

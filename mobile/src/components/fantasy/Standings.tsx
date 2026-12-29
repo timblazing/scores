@@ -165,7 +165,7 @@ function LeagueHistory({ history, userId }: { history: ReturnType<typeof useLeag
 }
 
 const Row = ({ name, meta, value }: { name: string; meta?: string; value: string }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 11 }}>
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 10 }}>
     <View style={{ flex: 1 }}>
       <Text strong numberOfLines={1}>
         {name}

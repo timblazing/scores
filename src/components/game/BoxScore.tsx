@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { Game } from '@/lib/espn'
+import { statHead } from '@/lib/players'
 import { LeadCell, LeadHeading, StatCells, StatTable } from '../StatTable'
 import { Empty, Heading, Tabs } from '../ui'
 import { forSide } from './teams'
@@ -43,7 +44,7 @@ export function BoxScore({ raw, game }: { raw: Any; game: Game }) {
 }
 
 function PlayerStats({ group, league }: { group: Any; league: string }) {
-  const labels: string[] = group.labels ?? group.names ?? []
+  const labels: string[] = (group.labels ?? group.names ?? []).map(statHead)
   const athletes: Any[] = group.athletes
   const starters = league === 'nba' ? athletes.filter((a) => a.starter) : athletes
   const bench = athletes.filter((a) => !starters.includes(a))
@@ -60,7 +61,7 @@ function PlayerStats({ group, league }: { group: Any; league: string }) {
       )}
       {bench.map(row)}
       {group.totals?.some(Boolean) && (
-        <tr className="border-t border-mute font-semibold">
+        <tr className="border-t border-line font-semibold">
           <LeadCell>Team</LeadCell>
           <StatCells values={group.totals} />
         </tr>

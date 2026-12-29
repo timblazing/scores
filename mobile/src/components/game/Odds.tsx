@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 import type { Game, OddsLine } from '@/lib/espn'
-import { ruled, sizes } from '@/theme'
+import { ROW, ruled, sizes } from '@/theme'
 import { Display, Muted, Rows, Section, Text } from '../ui'
 import { SplitBar } from './SplitBar'
 
@@ -59,7 +59,7 @@ export function Odds({ raw, game }: { raw: Any; game: Game }) {
           </View>
           <Rows>
             {lines.map((m) => (
-              <View key={m.label} style={{ flexDirection: 'row', paddingVertical: 9 }}>
+              <View key={m.label} style={{ flexDirection: 'row', paddingVertical: ROW }}>
                 <Muted style={{ flex: 1 }}>{m.label}</Muted>
                 {(['away', 'home'] as const).map((s) => {
                   const was = before && m.value(before[s])

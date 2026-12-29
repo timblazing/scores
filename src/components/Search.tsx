@@ -208,7 +208,7 @@ export function SearchPage() {
                   onChange={(e) => setQ(e.target.value)}
                   onKeyDown={onKeyDown}
                   placeholder="Search"
-                  className="display w-full min-w-0 bg-transparent text-title caret-ink outline-none placeholder:text-quiet"
+                  className="display w-full min-w-0 bg-transparent text-title caret-ink outline-none placeholder:text-below"
                   type="text"
                   inputMode="search"
                   enterKeyHint="go"

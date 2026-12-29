@@ -3,7 +3,7 @@ import type { Game } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
 import { driveBars, shortScore } from '@/lib/football'
 import { gameColors } from '@/lib/sky'
-import { colors, ruled, sizes } from '@/theme'
+import { colors, ROW, ruled, sizes } from '@/theme'
 import { Display, Muted, Section, Text } from '../ui'
 import { LineScore } from './LineScore'
 import { periodLabel } from './teams'
@@ -26,8 +26,8 @@ export function Drives({ raw, game }: { raw: Any; game: Game }) {
           const width = Math.max(1.5, Math.abs(d.to - d.from))
           return (
             <View key={d.id} accessible accessibilityLabel={`${d.side.name}, ${d.result}`} style={{ flexDirection: 'row', alignItems: 'center', height: 26, gap: 10 }}>
-              <Muted tnum numberOfLines={1} size={sizes.small} style={{ width: 62 }}>
-                {d.period > 4 ? periodLabel(d.period) : `${d.period}Q ${d.clock}`}
+              <Muted tnum numberOfLines={1} size={sizes.small} style={{ width: 68 }}>
+                {d.period > 4 ? periodLabel(d.period) : `${periodLabel(d.period)} ${d.clock}`}
               </Muted>
               <View style={{ flex: 1, height: 26, justifyContent: 'center' }}>
                 {Array.from({ length: 11 }, (_, i) => (
@@ -55,8 +55,8 @@ export function Scoring({ raw, game }: { raw: Any; game: Game }) {
       <LineScore game={game} />
       <View style={plays.length ? { borderTopWidth: 1, borderTopColor: colors.line } : undefined}>
         {plays.map((p, i) => (
-          <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 42, paddingVertical: 9 }, i < plays.length - 1 && ruled]}>
-            <Display numberOfLines={1} size={23} style={{ width: 56 }}>
+          <View key={p.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 42, paddingVertical: ROW }, i < plays.length - 1 && ruled]}>
+            <Display numberOfLines={1} style={{ width: 56 }}>
               {p.awayScore}–{p.homeScore}
             </Display>
             <Text style={{ flex: 1 }}>

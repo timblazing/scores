@@ -9,7 +9,7 @@ import { useEffect } from 'react'
 import { queryClient, subscribeAppFocus } from '@/lib/query'
 import Onboarding from '@/screens/Onboarding'
 import { useSettings } from '@/lib/settings'
-import { colors, fonts } from '@/theme'
+import { colors, fonts, sizes } from '@/theme'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -18,10 +18,7 @@ const theme = {
   colors: { ...DarkTheme.colors, background: colors.ground, card: colors.ground, border: colors.line, primary: colors.ink, text: colors.ink },
 }
 
-/** A tab that isn't open: lighter than muted text, since the bar's glass is over whatever scrolls by. */
-const IDLE = '#d4d4d8'
-
-const tabLabel = { fontFamily: fonts.strong, fontSize: 11 }
+const tabLabel = { fontFamily: fonts.strong, fontSize: sizes.micro }
 
 export default function RootLayout() {
   const { onboarded } = useSettings()
@@ -41,8 +38,8 @@ export default function RootLayout() {
           // iOS draws the bar itself, a floating glass pill; the icons, labels and colours are ours.
           <NativeTabs
             tintColor={colors.ink}
-            iconColor={{ default: IDLE, selected: colors.ink }}
-            labelStyle={{ default: { ...tabLabel, color: IDLE }, selected: { ...tabLabel, color: colors.ink } }}
+            iconColor={{ default: colors.idle, selected: colors.ink }}
+            labelStyle={{ default: { ...tabLabel, color: colors.idle }, selected: { ...tabLabel, color: colors.ink } }}
             minimizeBehavior="never"
           >
             <NativeTabs.Trigger name="(scores)" disableAutomaticContentInsets>

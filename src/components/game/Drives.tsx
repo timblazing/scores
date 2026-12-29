@@ -24,9 +24,9 @@ export function Drives({ raw, game }: { raw: Any; game: Game }) {
           const on = d.scored || d.live
           const width = Math.max(1.5, Math.abs(d.to - d.from))
           return (
-            <li key={d.id} className={clsx('grid h-[26px] grid-cols-[62px_minmax(0,1fr)_84px] items-center gap-2.5 text-small whitespace-nowrap lg:h-7 lg:grid-cols-[68px_minmax(0,1fr)_88px] lg:gap-3.5', on ? 'text-ink' : 'text-mute')}>
+            <li key={d.id} className={clsx('grid h-[26px] grid-cols-[68px_minmax(0,1fr)_84px] items-center gap-2.5 text-small whitespace-nowrap lg:h-7 lg:grid-cols-[68px_minmax(0,1fr)_88px] lg:gap-3.5', on ? 'text-ink' : 'text-mute')}>
               <span className="text-mute tnum">
-                {d.period > 4 ? periodLabel(d.period) : `${d.period}Q ${d.clock}`}
+                {d.period > 4 ? periodLabel(d.period) : `${periodLabel(d.period)} ${d.clock}`}
               </span>
               <span className="relative h-full border-r border-line bg-[repeating-linear-gradient(90deg,var(--color-line)_0_1px,transparent_1px_10%)]">
                 <span
@@ -55,8 +55,8 @@ export function Scoring({ raw, game }: { raw: Any; game: Game }) {
       <LineScore game={game} />
       <ol>
         {plays.map((p) => (
-          <li key={p.id} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-[9px]">
-            <b className="display text-[23px] whitespace-nowrap">
+          <li key={p.id} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-row">
+            <b className="display text-row whitespace-nowrap">
               {p.awayScore}–{p.homeScore}
             </b>
             <span title={p.text}>

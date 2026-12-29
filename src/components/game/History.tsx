@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { headshot, teamLogo, type Game } from '@/lib/espn'
 import { shortDate, ymd } from '@/lib/format'
 import { injuryText } from '@/lib/gameText'
+import { ownResult } from '@/lib/players'
 import { gameHref } from '../GameRow'
 import { Headshot, injuryTone, Logo, PersonText, personRow, Section } from '../ui'
 import { forSide, TeamHeading } from './teams'
@@ -16,7 +17,7 @@ export function LastFive({ raw, game }: { raw: Any; game: Game }) {
   if (!teams.some((t) => t.events?.length)) return null
   return (
     <Section title="Last five games">
-      <div className="grid gap-x-column gap-y-4 sm:grid-cols-2">
+      <div className="grid gap-x-column gap-y-4 sm:max-lg:grid-cols-2">
         {[game.away, game.home].map((side) => (
           <div key={side.id} className="min-w-0">
             <TeamHeading side={side} />
@@ -30,7 +31,7 @@ export function LastFive({ raw, game }: { raw: Any; game: Game }) {
                     {e.opponent?.abbreviation}
                   </span>
                   <span className={clsx('ml-auto tnum', e.gameResult === 'W' ? 'text-good' : e.gameResult === 'L' && 'text-bad')}>
-                    {e.gameResult} {e.score?.replace('-', '–')}
+                    {ownResult(e)}
                   </span>
                 </Link>
               ))}

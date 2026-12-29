@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { SportPage } from '@/components/SportPage'
 import { ErrorState, Headshot, Loading, rowLine, Section } from '@/components/ui'
 import { getLeaders, headshot, type LeaderCategory, type LeagueId } from '@/lib/espn'
+import { sentence } from '@/lib/football'
 import { useLeague } from '@/lib/sports'
 
 /** The categories worth showing, in order, three to a row. Anything else the feed sends is left out. */
@@ -57,11 +58,11 @@ const number = (v: string) => (/^\d{4,}$/.test(v) ? Number(v).toLocaleString() :
 function Category({ cat, league }: { cat: LeaderCategory; league: LeagueId }) {
   const [top, ...rest] = cat.leaders
   return (
-    <Section title={LABELS[cat.name] ?? cat.label}>
+    <Section title={LABELS[cat.name] ?? sentence(cat.label)}>
       <Link to={`/${league}/player/${top.athlete.id}`} className={`flex items-end gap-4 pt-3.5 hover:border-ink ${rowLine}`}>
         <Headshot src={headshot(league, top.athlete.id, 192)} className="h-24 w-[132px]" />
         <span className="min-w-0 pb-3">
-          <span className="display block text-[42px]">{number(top.value)}</span>
+          <span className="display block text-stat">{number(top.value)}</span>
           <span className="block truncate font-semibold">{top.athlete.name}</span>
           <span className="text-small text-mute">{top.team?.abbr}</span>
         </span>

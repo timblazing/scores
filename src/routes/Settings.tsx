@@ -32,7 +32,7 @@ export function SettingsPage() {
           </div>
           {!favs.length && <Empty>Their games take the top spot.</Empty>}
           <button type="button" onClick={openSearch} className={`${buttonStyle()} ${favs.length ? 'mt-8' : ''}`}>
-            Find a team
+            Add teams
           </button>
         </Section>
         <Section title="On Home">

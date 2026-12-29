@@ -25,9 +25,9 @@ type Tab = 'game' | 'box' | 'plays' | 'stats'
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'game', label: 'Game' },
-  { value: 'box', label: 'Box Score' },
-  { value: 'plays', label: 'Play-by-Play' },
-  { value: 'stats', label: 'Team Stats' },
+  { value: 'box', label: 'Box score' },
+  { value: 'plays', label: 'Play-by-play' },
+  { value: 'stats', label: 'Team stats' },
 ]
 
 export function GamePage() {
@@ -99,7 +99,7 @@ function GameView({ league, id }: { league: LeagueId; id: string }) {
 }
 
 const Columns = ({ left, right }: { left: ReactNode; right: ReactNode }) => (
-  <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+  <div className="grid gap-x-column gap-y-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
     <div className="min-w-0 space-y-8">{left}</div>
     <div className="min-w-0 space-y-8">{right}</div>
   </div>
@@ -129,7 +129,7 @@ function Preview({ raw, game }: { raw: Any; game: Game }) {
 /** One column on phones, in the order the blocks are given; two on desktop. */
 function Blocks({ blocks }: { blocks: { column: 'left' | 'right'; block: ReactNode }[] }) {
   return (
-    <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-x-14">
+    <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-x-column">
       {(['left', 'right'] as const).map((column) => (
         <div key={column} className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-8">
           {blocks.map((b, i) =>
