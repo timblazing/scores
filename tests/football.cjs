@@ -76,3 +76,20 @@ for (const [text, short] of [
 ])
   assert.equal(shortScore(text), short)
 console.log('Football: drives on the field, drive bars and scoring text passed')
+
+// What players' pages and rosters say (shared/players.ts).
+const { ownResult, rosterGroup, rosterMeta, seasonStats, statHead } = load('shared/players.ts')
+assert.equal(ownResult({ gameResult: 'L', score: '39-35' }), 'L 35–39', 'a loss puts its own team first')
+assert.equal(ownResult({ gameResult: 'W', score: '39-35' }), 'W 39–35')
+assert.equal(ownResult({ gameResult: 'L', score: '27-24 OT' }), 'L 24–27 OT')
+assert.equal(ownResult({ gameResult: 'T', score: '20-20' }), 'T 20–20')
+assert.equal(ownResult({}), '')
+assert.equal(rosterGroup('injuredReserveOrOut'), 'Injured reserve or out')
+assert.equal(rosterGroup('somethingNew'), 'Something new')
+assert.equal(rosterMeta({ jersey: '77', position: { displayName: 'Offensive Tackle' }, displayHeight: `6' 6"` }), `#77, offensive tackle, 6' 6"`)
+assert.equal(rosterMeta({ position: { displayName: 'Defensive Tackle' } }), 'Defensive tackle')
+assert.equal(statHead('LONG'), 'LNG')
+assert.deepEqual(
+  seasonStats([{ name: 'rushingAttempts', displayValue: '200', rank: 60, rankDisplayValue: '60th' }, { name: 'rushingYards', displayValue: '1,000', rank: 3, rankDisplayValue: '3rd' }]),
+  [{ value: '1,000', label: 'Rushing yards, 3rd' }, { value: '200', label: 'Carries' }],
+)

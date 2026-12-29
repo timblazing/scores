@@ -10,7 +10,9 @@ import { Story } from '@/components/Story'
 import { Display, Empty, ErrorState, FitName, injuryTone, Loading, Logo, Muted, PlayerRow, Rows, Rule, Section, Sections, TabBar, Tabs, Text, TextButton, toggleFollow, usePullRefresh } from '@/components/ui'
 import { getNews, getRoster, getTeamSchedule, hasLost, headshot, teamLogo, type Game, type LeagueId } from '@/lib/espn'
 import { useFavorites } from '@/lib/favorites'
+import { sentence } from '@/lib/football'
 import { time, shortDate, ymd } from '@/lib/format'
+import { rosterGroup, rosterMeta } from '@/lib/players'
 import { teamsSky } from '@/lib/teamSky'
 import { colors, ruled, sizes } from '@/theme'
 
@@ -179,22 +181,20 @@ function ScheduleRow({ g, teamId, last }: { g: Game; teamId: string; last: boole
   )
 }
 
-const GROUPS: Record<string, string> = { offense: 'Offense', defense: 'Defense', specialTeam: 'Special teams' }
-
 function Roster({ league, id }: { league: LeagueId; id: string }) {
   const q = useQuery({ queryKey: ['roster', league, id], queryFn: () => getRoster(league, id), staleTime: 10 * 60_000 })
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />
   const athletes: Any[] = q.data.athletes ?? []
   if (!athletes.length) return <Empty>No roster yet.</Empty>
-  const groups: { name: string; items: Any[] }[] = athletes[0]?.items ? athletes.map((g) => ({ name: GROUPS[g.position] ?? g.position, items: g.items })) : [{ name: 'Players', items: athletes }]
+  const groups: { name: string; items: Any[] }[] = athletes[0]?.items ? athletes.map((g) => ({ name: rosterGroup(g.position), items: g.items })) : [{ name: 'Players', items: athletes }]
   const coach = q.data.coach?.[0]
   return (
     <Sections>
       {groups
         .filter((g) => g.items.length)
         .map((g, i) => (
-          <Section key={g.name} title={g.name} note={i === 0 && coach ? `Coach ${coach.firstName} ${coach.lastName}` : undefined}>
+          <Section key={g.name} title={g.name} note={i === 0 && coach ? `Head coach ${coach.firstName} ${coach.lastName}` : undefined}>
             <Rows>
               {g.items.map((a) => (
                 <PlayerRow
@@ -202,11 +202,11 @@ function Roster({ league, id }: { league: LeagueId; id: string }) {
                   href={`/player/${league}/${a.id}`}
                   photo={headshot(league, a.id, 80)}
                   name={a.displayName}
-                  meta={[a.jersey && `#${a.jersey}`, a.position?.displayName, a.displayHeight, a.displayWeight].filter(Boolean).join(', ')}
+                  meta={rosterMeta(a)}
                   right={
                     a.injuries?.length ? (
                       <Text strong size={sizes.small} color={injuryTone(a.injuries[0].status)}>
-                        {a.injuries[0].status}
+                        {sentence(a.injuries[0].status)}
                       </Text>
                     ) : undefined
                   }

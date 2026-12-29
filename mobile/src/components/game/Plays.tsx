@@ -139,7 +139,7 @@ function BasketballPlays({ raw, game }: { raw: Any; game: Game }) {
         value={show}
         onChange={setShow}
         options={[
-          { value: 'all', label: 'All plays' },
+          { value: 'all', label: 'All' },
           { value: 'scores', label: 'Scores' },
         ]}
       />

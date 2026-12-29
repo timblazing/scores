@@ -59,12 +59,14 @@
   --text-clock: 22px;
   --text-name: 22px;
   --text-stat: 34px;
+  --text-title-phone: 46px;
   --text-title: 46px;
   --text-score: 54px;
 
   --radius-pill: 99px;
   --spacing-gutter: 16px;
   --spacing-column: 48px;
+  --spacing-row: 10px;
 }
 
 @layer theme {

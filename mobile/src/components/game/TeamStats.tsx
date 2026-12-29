@@ -53,7 +53,7 @@ interface StatRow {
 const FOOTBALL_TABLE: { name: string; label: string; subs?: [string, string][] }[] = [
   { name: 'firstDowns', label: '1st Downs', subs: [['thirdDownEff', '3rd down efficiency'], ['fourthDownEff', '4th down efficiency']] },
   { name: 'totalYards', label: 'Total Yards' },
-  { name: 'netPassingYards', label: 'Passing', subs: [['completionAttempts', 'Comp/Att'], ['yardsPerPass', 'Yards per pass'], ['interceptions', 'Interceptions thrown']] },
+  { name: 'netPassingYards', label: 'Passing', subs: [['completionAttempts', 'Comp/Att'], ['yardsPerPass', 'Yards per pass']] },
   { name: 'rushingYards', label: 'Rushing', subs: [['rushingAttempts', 'Rushing Attempts'], ['yardsPerRushAttempt', 'Yards per rush']] },
   { name: 'totalPenaltiesYards', label: 'Penalties' },
   { name: 'turnovers', label: 'Turnovers', subs: [['fumblesLost', 'Fumbles lost'], ['interceptions', 'Interceptions thrown']] },
@@ -68,7 +68,7 @@ function footballRows(ts: NonNullable<ReturnType<typeof teamStats>>) {
     const a = ts.away(name)
     if (a == null) return false
     used.add(name)
-    rows.push({ key: parent ? `${parent}.${name}` : name, label, a, h: ts.home(name) ?? '-', sub: !!parent })
+    rows.push({ key: parent ? `${parent}.${name}` : name, label, a, h: ts.home(name) ?? '–', sub: !!parent })
     return true
   }
   for (const group of FOOTBALL_TABLE) {

@@ -32,7 +32,7 @@ return`<div class="wc">${[['37%','Illinois'],['63%','North Carolina']].map(t=>`<
 const scoring=`<table class="ls"><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>T</th></tr><tr><td>Illinois</td><td>0</td><td></td><td></td><td></td><td>0</td></tr><tr><td>North Carolina</td><td>7</td><td></td><td></td><td></td><td>7</td></tr></table>${play('Shipp 38 yd pass from Burgess','1st 13:13','0–7')}`;
 const drives=`<div class="dc">${[['1st 13:13',25,71,GP[0],'Now',1],['1st 15:00',25,75,GP[1],'Touchdown',1,1]].map(d=>`<div class="dr${d[5]?' on':''}"><em>${d[0]}</em><div class="dl"><i style="${d[6]?'right':'left'}:${d[1]}%;width:${d[2]}%;background:${d[3]}"></i></div><span>${d[4]}</span></div>`).join('')}</div>`;
 const leaders=(...x)=>x.map(l=>pct(l[1],l[0],l[2])).join('');
-const GT=['Game','Box Score','Play-by-Play','Team Stats'],gtabs=`<div class="bar gt">${tabs(GT,'Game')}</div>`,gap='<div class="gap"></div>';
+const GT=['Game','Box score','Play-by-play','Team stats'],gtabs=`<div class="bar gt">${tabs(GT,'Game')}</div>`,gap='<div class="gap"></div>';
 const ILL=z=>duel('cfb',['356','Illinois','6-6',0,0,'0'],['153',z==='phone'?'N Carolina':'North Carolina','6-6',0,0,'7'],['1st 4:21','ABC',[3,3]],z);
 const lead=H('Leaders')+leaders(['Passing yards',[35,'D. Eisenmenger','QB','6/8'],[49,'T. Burgess','QB','3/3, 1 TD']],['Rushing yards',[20,'A. Laughery','RB','4 CAR'],[18,'J. Jefferson','RB','3 CAR']],['Receiving yards',[12,'B. Thurman','WR','2 REC'],[49,'J. Shipp','WR','3 REC, 1 TD']]);
 const rest=(w,h)=>H('Win chance')+chart(w,h)+gap+H('Scoring')+scoring+gap+H('Drives')+drives+gap+lead;
@@ -82,7 +82,7 @@ const RT=[['cfb','2641','Texas Tech','College football'],['cfb','251','Texas','C
 const RC=[['4429795','Jahmyr Gibbs','Lions, running back'],['4430878','Jaxon Smith-Njigba','Seahawks, receiver'],['3915511','Joe Burrow','Bengals, quarterback']].map(p=>U('Person',{logo:HS(p[0],120),name:p[1],meta:p[2]})).join('');
 desk('search','Search','none',DS(FOL,F3),`<div class="top fld"><span>Tex</span><u></u><i>Esc</i></div>${cols(H('Teams')+RT,H('Recent')+RC)}`);
 const sw=(t,on)=>`<div class="kv sws"><b>${t}</b>${U('Switch',{on})}</div>`,LGS=sw('NFL',true)+sw('College football',true)+sw('NBA',true);
-desk('settings','Settings','none',DS(FOL,F3),title('Settings')+cols(H('Following')+fol.map(t=>`<div class="fw">${U('Person',{logo:LG(t[0],t[1]),name:t[2],meta:t[3]})}<a>Unfollow</a></div>`).join('')+`<div class="gap"></div>${U('Button',{tone:'quiet',label:'Find a team'})}`,H('On Home')+LGS));
+desk('settings','Settings','none',DS(FOL,F3),title('Settings')+cols(H('Following')+fol.map(t=>`<div class="fw">${U('Person',{logo:LG(t[0],t[1]),name:t[2],meta:t[3]})}<a>Unfollow</a></div>`).join('')+`<div class="gap"></div>${U('Button',{tone:'quiet',label:'Add teams'})}`,H('On Home')+LGS));
 
 /* phone */
 phone('p-home','Scores','scores',PS([LIV.a,LIV.h],[.6]),`<div class="ptop">${live('phone')}</div>${H('Following')}${mine.join('')}<div class="gap"></div>${H('NBA','See all')}${nba.slice(1,4).map(g=>row('nba',g)).join('')}<div class="gap"></div>${H('CFB')}${cfb.map(g=>row('cfb',g)).join('')}`);

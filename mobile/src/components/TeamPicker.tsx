@@ -73,7 +73,7 @@ function Team({ team, last }: { team: TeamLite; last: boolean }) {
       }}
       style={{ width: '33.33%' }}
     >
-      <View style={[{ alignItems: 'center', gap: 8, paddingTop: 16, paddingBottom: 10, opacity: on ? 1 : 0.62 }, !last && ruled]}>
+      <View style={[{ alignItems: 'center', gap: 8, paddingTop: 16, paddingBottom: 10, opacity: on ? 1 : 0.5 }, !last && ruled]}>
         <Logo src={team.logo} size={60} />
         <View style={{ paddingBottom: 2, borderBottomWidth: 2, borderBottomColor: on ? colors.ink : 'transparent' }}>
           <Text strong size={sizes.small} numberOfLines={1}>

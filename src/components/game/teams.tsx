@@ -8,7 +8,7 @@ export const forSide = (list: Any[] | undefined, side: Side): Any => list?.find(
 
 /** A team's name over its half of a section. */
 export const TeamHeading = ({ side }: { side: Side }) => (
-  <h3 className="flex items-center gap-2.5 border-b border-line py-2.5">
+  <h3 className="flex items-center gap-2.5 border-b border-line py-row">
     <Logo src={side.logo} />
     <span className="display text-row">{side.name}</span>
   </h3>

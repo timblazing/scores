@@ -12,6 +12,7 @@ import { Empty, ErrorState, Fact, Headshot, injuryTone, Loading, Muted, Rows, Ru
 import { getAthlete, getAthleteGamelog, getAthleteOverview, headshot, type LeagueId } from '@/lib/espn'
 import { sentence } from '@/lib/football'
 import { shortDate, ymd } from '@/lib/format'
+import { ownResult, seasonStats } from '@/lib/players'
 import { teamsSky } from '@/lib/teamSky'
 import { colors, sizes } from '@/theme'
 
@@ -78,33 +79,6 @@ export const PlayerPhoto = ({ src }: { src?: string }) => (
     <Headshot src={src} width={200} height={146} />
   </View>
 )
-
-/** "Yards Per Rush Attempt" and the like, short enough to sit four across. */
-const SHORT: Record<string, string> = {
-  rushingAttempts: 'Carries',
-  rushingYards: 'Rush yds',
-  rushingTouchdowns: 'Rush TD',
-  yardsPerRushAttempt: 'Average',
-  receivingYards: 'Rec yds',
-  receivingTouchdowns: 'Rec TD',
-  yardsPerReception: 'Average',
-  passingYards: 'Pass yds',
-  passingTouchdowns: 'Pass TD',
-  avgPoints: 'Points',
-  avgRebounds: 'Rebounds',
-  avgAssists: 'Assists',
-  fieldGoalPct: 'Field goal %',
-}
-
-/** A rank past this says little. */
-const RANKED = 50
-
-const seasonStats = (stats: Any[]) =>
-  stats
-    .slice(0, 4)
-    // Yards and scores come before how often they carried it.
-    .sort((a, b) => Number(a.name === 'rushingAttempts') - Number(b.name === 'rushingAttempts'))
-    .map((s) => ({ value: s.displayValue, label: [SHORT[s.name] ?? sentence(s.shortDisplayName ?? s.displayName), s.rank && s.rank <= RANKED && s.rankDisplayValue].filter(Boolean).join(', ') }))
 
 /** ESPN sends a birthday as day/month/year. */
 function birthday(dob?: string) {
@@ -209,14 +183,14 @@ function GameLog({ league, log }: { league: LeagueId; log: Any }) {
   return (
     <Sections>
       {seasons.map((s) => (
-        <Section key={s.name} title={s.name}>
+        <Section key={s.name} title={sentence(s.name)}>
           <StatTable
             headers={['', ...(log.labels ?? [])]}
             rows={s.games.map(({ id, event: e, stats }) => ({
               key: id,
               href: `/game/${league}/${id}`,
               left: gameName(e, league),
-              cells: [`${e.gameResult ?? ''} ${e.score?.replace('-', '–').replace(/ \d*OT$/, '') ?? ''}`.trim(), ...stats],
+              cells: [ownResult(e).replace(/ \d*OT$/, ''), ...stats],
               tones: [e.gameResult === 'W' ? colors.good : e.gameResult === 'L' ? colors.bad : undefined],
             }))}
           />

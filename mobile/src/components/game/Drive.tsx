@@ -7,7 +7,7 @@ import { useFavorites } from '@/lib/favorites'
 import { BALL_ROW, endZoneText, fieldShape, YARD_NUMBERS } from '@/lib/field'
 import { playText, type DriveView } from '@/lib/football'
 import { gameColors } from '@/lib/sky'
-import { colors, fonts, ruled, sizes } from '@/theme'
+import { colors, fonts, ROW, ruled, sizes } from '@/theme'
 import { Display, Logo, Muted, Section, Text } from '../ui'
 
 type Any = any
@@ -78,7 +78,7 @@ export function MoreButton({ label, expanded, onPress }: { label: string; expand
 function PlayRow({ play, last }: { play: Any; last: boolean }) {
   const { text, yards } = playText(play)
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }, !last && ruled]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: ROW }, !last && ruled]}>
       <View style={{ flex: 1, gap: 1 }}>
         <Text>{text}</Text>
         <Muted tnum size={sizes.small}>

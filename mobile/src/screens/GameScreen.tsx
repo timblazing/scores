@@ -30,9 +30,9 @@ type Any = any
 
 const TABS = [
   { value: 'game', label: 'Game' },
-  { value: 'box', label: 'Box Score' },
-  { value: 'plays', label: 'Play-by-Play' },
-  { value: 'stats', label: 'Team Stats' },
+  { value: 'box', label: 'Box score' },
+  { value: 'plays', label: 'Play-by-play' },
+  { value: 'stats', label: 'Team stats' },
 ] as const
 type Tab = (typeof TABS)[number]['value']
 

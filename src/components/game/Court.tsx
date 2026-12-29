@@ -65,7 +65,7 @@ export function LatestPlays({ raw, game, onAll }: { raw: Any; game: Game; onAll:
   if (!last) return null
   return (
     <div>
-      <h2 className="display text-figure lg:text-[36px]">{courtText(last)}</h2>
+      <h2 className="display text-figure lg:text-clock">{courtText(last)}</h2>
       <div className="mt-[18px]">
         <Section title="Latest plays">
           <ol>
@@ -75,7 +75,7 @@ export function LatestPlays({ raw, game, onAll }: { raw: Any; game: Game; onAll:
               .map((p, i) => {
                 const side = [game.away, game.home].find((s) => s.id === String(p.team?.id))
                 return (
-                  <li key={p.id} className={clsx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-line py-[9px] not-first:border-t', i >= 4 && 'max-lg:hidden')}>
+                  <li key={p.id} className={clsx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-line py-row not-first:border-t', i >= 4 && 'max-lg:hidden')}>
                     <div>
                       <div>{courtText(p)}</div>
                       <div className="text-small text-mute tnum">{[side?.name, `${periodLabel(p.period?.number)} ${p.clock?.displayValue ?? ''}`].filter(Boolean).join(', ')}</div>

@@ -74,7 +74,7 @@ function PlayerCell({ slot, player, right, trailing }: { slot?: Slot; player?: F
   return (
     <Link href={`/fplayer/${slot.id}?league=${league ?? ''}`} asChild>
       <Pressable style={{ flex: 1 }}>
-        <View style={{ flexDirection: right ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, opacity: trailing ? 0.62 : 1 }}>
+        <View style={{ flexDirection: right ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, opacity: trailing ? 0.5 : 1 }}>
           <PlayerPhoto id={slot.id} player={player} />
           <View style={{ flex: 1, gap: 3, alignItems: right ? 'flex-end' : 'flex-start' }}>
             <Display numberOfLines={1} size={sizes.period}>

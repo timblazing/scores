@@ -45,7 +45,7 @@ export function Odds({ raw, game }: { raw: Any; game: Game }) {
           <tbody>
             {lines.map((l) => (
               <tr key={l.label} className="border-t border-line">
-                <td className="py-[9px] text-mute">{l.label}</td>
+                <td className="py-row text-mute">{l.label}</td>
                 {[l.away, l.home].map(([value, price], i) => (
                   <td key={i} className="text-right font-semibold whitespace-nowrap">
                     {value ?? '–'} {price && <span className="ml-1 text-small font-medium text-mute">{price}</span>}

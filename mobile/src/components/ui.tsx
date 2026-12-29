@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 import { LEAGUE_TITLES, teamLogo, type LeagueId } from '@/lib/espn'
 import { toggleFavorite, useFavorites, type Favorite } from '@/lib/favorites'
-import { colors, fonts, GUTTER, ruledAbove, SECTION_GAP, sizes } from '@/theme'
+import { colors, fonts, GUTTER, ROW, ruledAbove, SECTION_GAP, sizes } from '@/theme'
 
 interface TextLook {
   size?: number
@@ -129,7 +129,7 @@ export const Rule = () => <View style={{ height: 1, backgroundColor: colors.line
 export function TextButton({ children, onPress, label, color = colors.mute, expanded }: { children: string; onPress: () => void; label?: string; color?: string; expanded?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} hitSlop={14} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
-      <Text strong size={sizes.small} color={color}>
+      <Text strong color={color}>
         {children}
       </Text>
     </Pressable>
@@ -322,7 +322,7 @@ export function Rows({ children }: { children: ReactNode }) {
 /** A fact: its name on the left, its value on the right. */
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 24, paddingVertical: 11 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 24, paddingVertical: ROW }}>
       <Muted>{label}</Muted>
       <Text strong style={{ flexShrink: 1, textAlign: 'right' }}>
         {children}
@@ -345,7 +345,7 @@ export function PersonText({ name, meta }: { name: string; meta?: string }) {
   )
 }
 
-export const personRow = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 8 } as const
+export const personRow = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 } as const
 
 /** A player in a list, opening their page. `right` holds what else the list says about them. */
 export function PlayerRow({ href, photo, name, meta, right, onPress }: { href: Href; photo?: string; name: string; meta?: string; right?: ReactNode; onPress?: () => void }) {

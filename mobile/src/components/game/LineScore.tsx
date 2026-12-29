@@ -21,7 +21,7 @@ export function LineScore({ game }: { game: Game }) {
           {side.linescores[p - 1] ?? '–'}
         </Text>
       ))}
-      <Display size={26} style={total}>
+      <Display size={sizes.points} style={total}>
         {side.score}
       </Display>
     </View>

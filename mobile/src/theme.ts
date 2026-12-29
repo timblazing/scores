@@ -13,6 +13,8 @@ export const colors = {
   good: '#4cc38a',
   warn: '#f0b429',
   bad: '#ff6b61',
+  /** A tab that isn't open: lighter than muted text, since the bar's glass is over whatever scrolls by. */
+  idle: '#d4d4d8',
 }
 
 /** A fantasy position's colour, as text only. */
@@ -29,6 +31,9 @@ export const fonts = {
 export const sizes = { micro: 10, caption: 12, small: 14, body: 15, tab: 16, period: 18, row: 22, points: 24, figure: 28, clock: 22, stat: 34, title: 46, score: 54 }
 
 export const GUTTER = 16
+
+/** Above and below what's in a list's row. */
+export const ROW = 10
 
 /** Space between two sections. */
 export const SECTION_GAP = 32

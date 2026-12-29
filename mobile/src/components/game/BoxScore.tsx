@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { Game } from '@/lib/espn'
+import { statHead } from '@/lib/players'
 import { StatTable, type TableRow } from '../StatTable'
 import { Empty, Muted, Section, Sections, Tabs } from '../ui'
 import { forSide } from './teams'
@@ -40,7 +41,7 @@ export function BoxScore({ raw, game }: { raw: Any; game: Game }) {
 }
 
 function PlayerStats({ group, league }: { group: Any; league: string }) {
-  const labels: string[] = group.labels ?? group.names ?? []
+  const labels: string[] = (group.labels ?? group.names ?? []).map(statHead)
   const athletes: Any[] = group.athletes ?? []
   const nba = league === 'nba'
   const starters = nba ? athletes.filter((a) => a.starter) : athletes

@@ -53,7 +53,7 @@ function TeamLine({ side, game, star }: { side: Side; game: Game; star?: boolean
 export function GameRow({ game, dated, star }: { game: Game; dated?: boolean; star?: boolean }) {
   const status = rowStatus(game, dated)
   return (
-    <Link to={gameHref(game)} className="grid break-inside-avoid grid-cols-[minmax(0,1fr)_96px] items-center py-2.5">
+    <Link to={gameHref(game)} className="grid break-inside-avoid grid-cols-[minmax(0,1fr)_96px] items-center py-row">
       <div className="grid grid-cols-1 gap-1">
         <TeamLine side={game.away} game={game} star={star} />
         <TeamLine side={game.home} game={game} star={star} />
