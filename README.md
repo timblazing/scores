@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Archived (2026-12-29):** Scores has been folded into [Picks](https://github.com/timblazing/picks) at [jacobhays.beer/scores](https://jacobhays.beer/scores). The `scores.blasingame.dev` website and the companion iOS app / SideStore distribution have been retired.
+
 <p align="center">
   <img src="public/icon.svg" width="72" height="72" alt="" />
 </p>
@@ -6,7 +9,7 @@
 
 <p align="center">
   A fast, minimal, dark sports scores site for the <b>NFL</b>, <b>college football (FBS)</b> and the <b>NBA</b>.<br />
-  <a href="https://scores.blasingame.dev">scores.blasingame.dev</a>
+  Retired — now part of <a href="https://jacobhays.beer/scores">Picks</a>.
 </p>
 
 ![Home page with a followed team's live game under a sky in its teams' colours, then the other followed teams and lists for each sport](docs/screenshots/overview.png)
